@@ -19,7 +19,7 @@ The car values in the models are `assumed` until the owner measures them. Give e
 - The battery space: length, width, height, and its position (center offset to the left of the car center line).
 - The wheels: track (hub center to hub center), tyre diameter and width, and the room the front tyres need when they steer.
 - The camera model, when it is chosen.
-- The build height and the filament of the workshop printer, when the lab is ready.
+- The filament of the workshop printer (`[material]` in `print.toml`), when the lab is ready.
 
 ## Owner steps at assembly
 - The rev3 board underside is bare copper with `VBAT_RAW`. Put an insulating sheet (for example polyimide tape or fish paper) between the board and the standoffs and the deck (frame rev1: also the splice bolts). Frame rev2: the sheet must also cover the area above the deck cutout over the motor barrel (debris and heat).
