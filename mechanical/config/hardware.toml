@@ -75,6 +75,7 @@ source = "Tamiya TT-02 manual step 36 (layout); heights estimated 2026-11-28; ow
 
 [motor_plate]
 # 4 x M3 screw holes on a square pattern in the motor plate above the motor. clearance_d: the hole of the fitted part
+# Not a structural mount: the motor plate is a flimsy plastic part screwed to the chassis (owner 2026-11-30)
 pattern = 24.0
 clearance_d = 3.4
 status = "confirmed"

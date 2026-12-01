@@ -8,5 +8,6 @@ This directory holds stale files: done plans, superseded proposals, dated review
 | `esp32-firmware-proposal.md` | Phase 1 ASCII serial protocol proposal, superseded by micro-ROS (phase 2) |
 | `pcb/review/` | Dated review records of the rev A board: `opus_prelim/`, `opus_final/`, `fable_final/` |
 | `pcb/fab_README.md` | Notes for the committed rev A fab outputs. The repo no longer keeps fab outputs (`make pcb-fab` writes `build/fab/<BOARD>/`) |
+| `mechanical/` | Frame rev1 and frame rev2 (status unusable): models, parameters, tests, print findings |
 
 Archived files keep their old paths in their text.

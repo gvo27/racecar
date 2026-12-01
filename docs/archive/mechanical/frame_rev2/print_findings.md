@@ -16,3 +16,24 @@ Owner steps before the first print: `docs/mechanical/handoff.md` (the anchor pri
   - `[bed_height]`: 250 mm, now `confirmed` from the spec sheet (256 mm), with the same margin.
 - Effect on frame rev2: none. The deck is 232 x 132 mm and fits the bed with the old values. `MECH-BED` does not change.
 - Open (owner): the filament (`[material]`), the nozzle on the printer, and the slicer profile (layer height, walls, infill).
+- Moved (2026-11-30): the printer record is now `docs/workshop/inventory.toml`. `[process]` of `print.toml` points to it.
+
+## P-002: the snap pin does not reach through the deck (2026-11-30, verified)
+
+- Found: owner, on the car. The locking tab (snap pin) of the anchor does not reach through the deck slot. The deck is not held at the rear.
+- Design: the latch has almost no tolerance in Z (`docs/mechanical/handoff.md`, anchor print gate). The pin height comes from `top_z` of `[motor_plate_position]` (40 mm, assumed) and the deck height from `base_z` of `[body_posts]` (assumed). Neither value was measured.
+- Verification gap: all checks passed on the assumed values. No check tested the latch over the range of the assumed values, and no test print of the latch on the car came before the full print.
+
+## P-003: the deck conflicts with chassis parts at the front (2026-11-30, verified)
+
+- Found: owner, on the car. The deck hits chassis parts near the front. Frame rev1 has the same problem.
+- Verification gap: the chassis references (`refs.chassis`) model only the body posts, the battery, its holder and the wheels. The checks cannot find a conflict with a chassis part that has no envelope.
+
+## P-004: the motor plate is not a stable mount (2026-11-30, verified)
+
+- Found: owner, on the car. The motor plate is a flimsy plastic part screwed to the chassis. It cannot hold the rear of the deck in a stable position.
+- Verification gap: the design took the motor plate as a structural mount from a reference part (`tt02` reference STL) without a check of its stiffness on the car.
+
+## Result
+
+Frame rev2 is unusable (owner, 2026-11-30). It is archived: `docs/archive/mechanical/README.md`.
