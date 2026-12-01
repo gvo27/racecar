@@ -25,7 +25,7 @@ There are no project MCP servers (context7 was removed: the free tier was too re
   claude plugin marketplace add <owner>/<repo>@<ref>
   claude plugin install <plugin>@<marketplace> --scope project
   ```
-- `make checks` runs `deploy/tests` with the uv dev tools, without docker. CI runs the same in `.github/workflows/checks.yml` for each change. `make unit` runs the same tests in the ROS test image.
+- `make checks` runs `deploy/tests` with the uv dev tools, without docker. CI runs the same in `.github/workflows/checks.yml` for each change. `make unit` runs the same tests in the ROS test image. `make smoke` runs `make checks`: the workflow of the user skill `engineering-workflow` uses this name.
 - Project skills for one subproject are in `<subproject>/.claude/skills/` (`pcb/`, `firmware/`, `deploy/`, `mechanical/`). Claude Code loads them the first time it reads a file in that folder, so their descriptions cost no context in other sessions. A rule with `paths:` outside the folder points to their `SKILL.md`. Skills for all of the repo stay in `.claude/skills/`.
 - CAD (`mechanical/`): no third-party CAD plugin or MCP server (owner 2026-11-27). The project skill `mech-design` and the agent `mech-reviewer` take the useful ideas of pzfreo/build123d-mcp (a check gate before export, a hole inventory, a STEP diff between revisions, previews) without third-party code in the agent loop. API lookup: the build123d docs and source at the pinned tag (`mechanical/.claude/skills/mech-design/references/build123d-notes.md`).
 - `make context` runs the check script of the user skill `project-context` (dead pointers, orphan docs, size budgets). It prints WARN and exits 0 when the skill is not installed.

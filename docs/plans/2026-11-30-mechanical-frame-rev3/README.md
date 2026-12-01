@@ -1,6 +1,12 @@
 # Plan: frame rev3 for the TT-02 (staged)
 
-Status: active (2026-11-30, staged). No design work starts before the owner gives the new anchor design. Draft PR stacked on `mech-workshop-print` (#32).
+Status: active (2026-11-30, staged). No design work starts before the owner gives the new anchor design.
+
+## Files
+- `features.json`: the scope and the status of each feature (the owner of the status). It is empty until the owner approves the feature list.
+- `progress.md`: the current state and the session log. Read it first.
+
+The steps and the verification improvements in this file are staged notes. They are input for the feature list, not approved features.
 
 ## Context
 Frame rev1 and frame rev2 are unusable on the car (owner, 2026-11-30). Status, reasons and the archived code: `docs/archive/mechanical/README.md`. The findings of rev2: `docs/archive/mechanical/frame_rev2/print_findings.md` (P-002 to P-004). The plan of rev1 and rev2: `docs/archive/plans/2026-11-27-mechanical-frame.md`.
@@ -54,4 +60,5 @@ Outside this repo (candidates, not vetted yet; vet each with skill `upstream-res
 - An independent oracle (https://github.com/500ft/autonomous-racing-systems/pull/26): a second model must agree with the first (mass properties) before a part is accepted.
 
 ## Verification of this plan
-- `make checks` and `make context` pass. No code changes in this PR.
+- `make smoke`, `make checks` and `make context` pass.
+- The verification of each feature goes into `features.json` when the owner approves the list.
