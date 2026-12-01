@@ -1,12 +1,20 @@
 # Progress: mechanical-frame-rev3
 
 ## Current state
-- Verified now: the plan folder and `make smoke` exist. The session scripts are equal to the `setup-shop` templates. No rev3 model, config or test exists.
-- Active feature: none. The feature list is empty until the owner approves it.
-- Blocker: the owner must approve the repo update (2026-12-01 entry) before the rev3 plan starts.
-- Next step: after the owner approves the repo update, write the rev3 plan from the owner message of 2026-12-01, and propose the feature list.
+- Verified now: the owner anchor STL and the lidar datasheet are in the repo and measured. The plan and a list of 9 features are written. No rev3 model, config or test exists.
+- Active feature: none. All features are `blocked` until the owner approves the list.
+- Blocker: the owner must approve the feature list, with four M4 fasteners.
+- Next step: after the owner approves the list, record the approval here, set the features to `not_started`, commit, and start `gate-framework`. Get the open inputs in `README.md` before `vehicle-fit` and `cable-holes`.
 
 ## Session log
+
+### 2026-12-01 (plan)
+- Goal: write the rev3 plan from the owner message. The owner approved the repo update and the start of the plan.
+- Done: saved the anchor STL (same bytes as the upload) and the datasheet PDF. Measured the anchor. Read the lidar drawing (pages 8, 9, 13). The owner chose the official lidar values: 3.20 mm holes, not 4 mm. Reviewed upstream check frameworks. Did a plan-view estimate of the layout. Wrote the proposed feature list, which replaces the staged steps. The staged notes are in git history.
+- Verification run: mesh measurement in the CAD image (watertight, circle fit residual 0.0 mm). `make checks` and `make context` (results in PR #34). No model exists, so `make mech-check` was not run for rev3.
+- Commits: branch `mech-frame-rev3`.
+- Risk: no measured height, vehicle width or plug size. The layout is an estimate, with little room near the wing nuts. No independent review ran.
+- Next step: see "Current state".
 
 ### 2026-12-01
 - Goal: skill `setup-shop` and migration tasks 1 to 3 of the PR #34 comment, before the rev3 plan. The owner dropped tasks 4 to 6.
