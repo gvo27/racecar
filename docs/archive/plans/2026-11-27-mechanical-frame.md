@@ -1,6 +1,6 @@
 # Plan: mechanical/ subproject, build123d frame for the TT-02 (rev1, rev2)
 
-Status: active (2026-11-27; A in main (#26); B (#27) and C (#29) in mech-dev; D rev1 open (#30); D2 rev2 open, stacked on #30; integration PR #28)
+Status: done (2026-11-30). Phases A to D2 complete: A in main (#26), B (#27), C (#29), D rev1 (#30) and D2 rev2 (#31) in mech-dev, integration PR #28. The owner found frame rev1 and frame rev2 unusable on the car (2026-11-30). Both are archived: `docs/archive/mechanical/README.md`. Next: frame rev3 plan in `docs/plans/`.
 
 ## Context
 `mechanical/` is a scaffold (ADR 0001 reserves it for 3D-printed mounts). We need a printed frame that carries the rev3 power board and the Pi 5 on the TT-02 chassis, with rail blocks for the camera and the lidar. The workflow copies `pcb/`: a design skill, TDD and checks, a read-only review agent, CI. Claude designs and checks on the Linux VM with build123d. The owner imports the STEP file in SolidWorks (Win11) for the final human review. Infrastructure comes first, then the frame. This is an iterative design: placeholder values now, measured values later.

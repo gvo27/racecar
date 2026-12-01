@@ -1,12 +1,12 @@
 # Print process limits for the checks (mm, g/cm3, degC). Every table has status and source.
-# The printer is at the workshop (owner 2026-11-27). The process and the material are not chosen yet.
+# The printer: docs/workshop/inventory.toml. The filament is not chosen yet.
 
 [process]
 kind = "FDM"
 nozzle = 0.4
 layer_height = 0.2
 status = "assumed"
-source = "owner 2026-11-27: printer model not known; start value for a common FDM printer"
+source = "workshop printer: docs/workshop/inventory.toml (stock nozzle 0.4 mm). Nozzle on the printer and layer height not confirmed"
 
 [limits]
 # min_wall: 4 perimeters of a 0.4 mm nozzle. hole_comp: add to a printed hole diameter (FDM holes print small)
@@ -20,12 +20,12 @@ source = "generic FDM start values, not measured on the workshop printer"
 x = 250.0
 y = 250.0
 status = "confirmed"
-source = "owner 2026-11-27: the 3D printer at the workshop prints 250 x 250 mm"
+source = "owner 2026-11-27: the 3D printer at the workshop prints 250 x 250 mm. The Bambu Lab X1 Carbon spec sheet gives 256 x 256 mm: the owner value keeps a margin"
 
 [bed_height]
 z = 250.0
-status = "assumed"
-source = "start value; owner to give the build height of the workshop printer"
+status = "confirmed"
+source = "Bambu Lab X1 Carbon spec sheet: 256 mm build height (the full height only without the AMS, Bambu Lab wiki). 250 mm keeps the same margin as x and y"
 
 [material]
 name = "PETG"

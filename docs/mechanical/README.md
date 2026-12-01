@@ -6,3 +6,4 @@ The 3D-printed parts of the car. Code: [mechanical/](../../mechanical/README.md)
 | --- | --- |
 | [conventions.md](conventions.md) | Units, coordinate frame, labels, colors, file types, check ids |
 | [handoff.md](handoff.md) | The loop Linux, GitHub, SolidWorks, and what the owner measures |
+| [../archive/mechanical/](../archive/mechanical/README.md) | Frame rev1 and frame rev2: archived, status unusable, with the print findings |

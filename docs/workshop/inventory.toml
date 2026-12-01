@@ -1,0 +1,13 @@
+# Workshop inventory: machines and tools at the workshop (not the techctcarvera mill lab, docs/techctcarvera/).
+# Every table has status = "confirmed" or "assumed" and a source. No program reads this file yet.
+# The print limits that the checks read are in mechanical/config/print.toml.
+
+[printer]
+kind = "FDM 3D printer"
+manufacturer = "Bambu Lab"
+model = "X1 Carbon"
+build_volume = [256.0, 256.0, 256.0]
+nozzle_stock = 0.4
+nozzle_options = [0.2, 0.6, 0.8]
+status = "confirmed"
+source = "owner 2026-11-28: printer model. build_volume and nozzles: Bambu Lab X1 Carbon spec sheet (https://public-cdn.bambulab.com/store/bambulab-X1-carbon-tech-specs.pdf). The full height only without the AMS (https://wiki.bambulab.com/en/knowledge-sharing/print-volume-limitations). The nozzle on the printer now is not confirmed"
