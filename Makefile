@@ -57,10 +57,12 @@ RECOMMENDED := gh
 PYTHON_MIN  := 3.12
 # Other git repos that open and close also sync and check (fast-forward only).
 EXTRA_REPOS :=
+# Options for the context check (skill project-context) in make close and make context.
+CONTEXT_ARGS := --exclude docs/archive
 COMPOSE  := docker compose -f deploy/car/compose.yaml --env-file deploy/car/.env.generated
 
 .DEFAULT_GOAL := help
-.PHONY: help open close context checks smoke msgs-sync config-check plugins-reset check-host setup clean build pcb-rules pcb-sch pcb-all flash monitor fw-image config models compiledb unit check-dev dev-setup \
+.PHONY: help open close context checks smoke msgs-sync config-check check-host setup clean build pcb-rules pcb-sch pcb-all flash monitor fw-image config models compiledb unit check-dev dev-setup \
         ros-image ros-test ros-test-image ros-test-run ros-shell car-up car-down car-ps car-logs car-pull \
         car-shutdown install-host teleop calibrate tune test rangefinder viz lidar-imu lidar-snapshot lidar-record mcu unit-run \
         drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-release erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom \
@@ -70,20 +72,17 @@ help:            ## list targets (grouped in README.md)
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-21s %s\n", $$1, $$2}'
 
 # ---- Claude Code session (not the car setup: that is make setup) -----------------------------
-open: check-host  ## start a Claude Code session: git fast-forward, uv sync + direnv allow, missing plugins, checklist; safe to rerun
+open: check-host  ## start a Claude Code session: git fast-forward, uv sync + direnv allow, missing plugins, make smoke, next step of each plan; safe to rerun
 	uv run --no-project python scripts/open.py . $(EXTRA_REPOS)
 
-close: plugins-reset  ## end a Claude Code session: clean caches, report uncommitted/unpushed work and done plans; safe to rerun
-	uv run --no-project python scripts/close.py . $(EXTRA_REPOS)
+close:           ## end a Claude Code session: clean caches, remove session-only plugin enables, report open work, done plans, missing session logs, context drift; safe to rerun
+	uv run --no-project python scripts/close.py . $(EXTRA_REPOS) $(CONTEXT_ARGS)
 
 # check script of the user skill project-context (not in the repo; WARN when missing)
-CONTEXT_CHECK ?= $(HOME)/.claude/skills/project-context/scripts/context_check.py
+CONTEXT_CHECK ?= $(or $(CLAUDE_CONFIG_DIR),$(HOME)/.claude)/skills/project-context/scripts/context_check.py
 context:         ## report context drift: dead pointers, orphan docs, size budgets (user skill project-context); changes nothing
-	@if [ -f "$(CONTEXT_CHECK)" ]; then uv run --no-project python "$(CONTEXT_CHECK)" --exclude docs/archive .; \
+	@if [ -f "$(CONTEXT_CHECK)" ]; then uv run --no-project python "$(CONTEXT_CHECK)" $(CONTEXT_ARGS) .; \
 	else echo "WARN    $(CONTEXT_CHECK) not found: install the user skill project-context"; fi
-
-plugins-reset:   ## remove the session-only plugin enables (local scope) from .claude/settings.local.json; safe to rerun
-	@uv run --no-project python scripts/plugins_reset.py
 
 check-host:      ## check the host tools outside .venv (git, make, uv, direnv, docker); fails if a required one is missing
 	@fail=0; \

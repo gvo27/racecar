@@ -9,13 +9,24 @@ Steps, safe to run again:
   2. env: uv sync (pyproject.toml), direnv allow (.envrc).
   3. plugins: install each plugin that settings.json enables and that is not installed.
      Skip the plugins of the builtin marketplace (<name>@builtin). Claude Code manages them.
-  4. Print a checklist. Write the stamp <git dir>/make-open.stamp if no step failed.
+  4. Suggest: each plugin that settings.json sets to false, with the command that turns it on
+     for this session (local scope). The project value overrides the user value.
+     make close turns the plugin off again.
+     Each manual skill of the project (.claude/skills/, disable-model-invocation: true).
+     This step only reads files. --no-plugins does not skip it.
+  5. smoke: if the Makefile has a smoke target, run make smoke. A failure is a FAIL:
+     fix the old state before new work.
+  6. plans: one INFO line for each active plan in docs/plans/ (a file, or a folder with
+     the status in README.md). For a plan folder, the line names the active feature of
+     features.json and the first "Next step:" line of progress.md. Reads files only.
+  7. Print a checklist. Write the stamp <git dir>/make-open.stamp if no step failed.
 Each line is: STATUS message. Exit 1 if a step failed. Standard library only.
 The script never resets, rebases, stashes, or pushes.
 """
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -46,6 +57,12 @@ ENV = {
 }
 ENV["GIT_TERMINAL_PROMPT"] = "0"
 STAMP = "make-open.stamp"
+LOCAL_SETTINGS = ".claude/settings.local.json"  # local scope: make close drops its enables
+SKILL_DESC = 120  # characters of a skill description in a suggestion line
+SMOKE_TIMEOUT = 300  # a smoke check takes seconds; this only stops a hang
+SMOKE_TARGET = re.compile(r"^smoke\s*:(?!=)", re.MULTILINE)  # a target, not smoke := x
+ACTIVE = re.compile(r"^\W*status\W*:?\W*active\b", re.IGNORECASE | re.MULTILINE)
+NEXT_STEP = re.compile(r"^\W*next step\W*:\s*(.+?)\s*$", re.IGNORECASE | re.MULTILINE)
 
 
 def run(cmd, cwd=None, timeout=None):
@@ -105,6 +122,12 @@ def sync_git(repo, name, lines, reloads, stale):
             " Rebase or merge by hand"
         )
         return True
+    return fast_forward(repo, name, branch, behind, lines, reloads)
+
+
+def fast_forward(repo, name, branch, behind, lines, reloads):
+    """Fast-forward to upstream and add the reloads that the changed paths need.
+    Return False if the merge failed."""
     old = out(repo, "rev-parse", "HEAD")
     r = git(repo, "merge", "--ff-only", "--quiet", "@{u}")
     if r.returncode != 0:
@@ -145,21 +168,82 @@ def setup_env(repo, lines):
     return ok
 
 
-def enabled(path):
-    """The plugin ids that a settings file enables. Builtin plugins are not included."""
+def plugin_map(path):
+    """The enabledPlugins map of a settings file, without builtin plugins. {} if unreadable."""
     try:
         plugins = json.loads(path.read_text()).get("enabledPlugins") or {}
     except (OSError, ValueError, AttributeError):
-        return []
+        return {}
     if not isinstance(plugins, dict):
-        return []
-    return sorted(k for k, v in plugins.items() if v and not k.endswith(BUILTIN))
+        return {}
+    return {k: v for k, v in plugins.items() if not k.endswith(BUILTIN)}
+
+
+def enabled(path):
+    """The plugin ids that a settings file enables. Builtin plugins are not included."""
+    return sorted(k for k, v in plugin_map(path).items() if v)
+
+
+def config_dir():
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+
+
+def suggest_plugins(repo, lines):
+    """Name each plugin that is off by default and the command that turns it on.
+    The project value of a plugin overrides its user value."""
+    merged = {
+        **plugin_map(config_dir() / "settings.json"),
+        **plugin_map(repo / ".claude/settings.json"),
+    }
+    off = sorted(k for k, v in merged.items() if v is False)
+    local = plugin_map(repo / LOCAL_SETTINGS)
+    for plugin in off:
+        if local.get(plugin) is True:
+            lines.append(
+                f"INFO plugins: on for this session: {plugin} (local scope). make close turns it off"
+            )
+        else:
+            lines.append(
+                f"INFO plugins: off by default: {plugin}. On for this session:"
+                f" claude plugin install {plugin} --scope local"
+            )
+    if any(local.get(p) is not True for p in off):
+        lines.append("INFO plugins: after an install, type /reload-plugins in Claude Code")
+
+
+def frontmatter(path):
+    """The top-level keys of a SKILL.md frontmatter. Folded values join to one line."""
+    try:
+        text = path.read_text(errors="replace")
+    except OSError:
+        return {}
+    head = text.split("\n---", 1)[0].splitlines() if text.startswith("---") else []
+    keys, key = {}, None
+    for line in head[1:]:
+        if line[:1] in (" ", "\t") and key:
+            keys[key] = f"{keys[key]} {line.strip()}".strip()
+        elif ":" in line:
+            key, _, value = line.partition(":")
+            key, value = key.strip(), value.strip()
+            keys[key] = "" if value in (">", "|", ">-", "|-") else value.strip("\"'")
+    return keys
+
+
+def suggest_skills(repo, lines):
+    """Name each manual skill of the project. Claude does not load it on its own."""
+    for path in sorted((repo / ".claude/skills").glob("*/SKILL.md")):
+        keys = frontmatter(path)
+        if keys.get("disable-model-invocation", "").lower() != "true":
+            continue
+        name = keys.get("name") or path.parent.name
+        desc = keys.get("description", "")
+        desc = desc if len(desc) <= SKILL_DESC else desc[: SKILL_DESC - 3] + "..."
+        lines.append(f"INFO skills: manual skill /{name}" + (f": {desc}" if desc else ""))
 
 
 def install_plugins(repo, lines, reloads):
     """Install the enabled plugins that are missing. Return False if an install failed."""
-    config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
-    wanted = [(p, "user") for p in enabled(config / "settings.json")]
+    wanted = [(p, "user") for p in enabled(config_dir() / "settings.json")]
     wanted += [(p, "project") for p in enabled(repo / ".claude/settings.json")]
     if not wanted:
         return True
@@ -195,10 +279,65 @@ def install_plugins(repo, lines, reloads):
     return ok
 
 
-def write_stamp(repo):
+def run_smoke(repo, lines):
+    """Run make smoke if the Makefile has the target. Return False if it failed."""
+    makefile = repo / "Makefile"
+    if not makefile.is_file() or not SMOKE_TARGET.search(makefile.read_text()):
+        return True
+    r = run(["make", "-s", "smoke"], cwd=repo, timeout=SMOKE_TIMEOUT)
+    if r.returncode == 0:
+        lines.append("OK   smoke: make smoke passed")
+        return True
+    detail = ((r.stderr or r.stdout).strip().splitlines() or ["no output"])[-1]
+    lines.append(f"FAIL smoke: make smoke failed ({detail}). Fix the old state before new work")
+    return False
+
+
+def head(path, n=10):
+    try:
+        return "\n".join(path.read_text(errors="replace").splitlines()[:n])
+    except OSError:
+        return ""
+
+
+def active_feature(folder):
+    """Return 'feature <id> (<status>)' for the first feature that is not passing, or ''."""
+    try:
+        features = json.loads((folder / "features.json").read_text()).get("features", [])
+    except (OSError, ValueError, AttributeError):
+        return ""
+    todo = [f for f in features if isinstance(f, dict) and f.get("status") != "passing"]
+    # in_progress first, else the first in list order (the priority)
+    f = min(todo, key=lambda f: f.get("status") != "in_progress", default=None)
+    return f"feature {f.get('id')} ({f.get('status')})" if f else ""
+
+
+def show_plans(repo, lines):
+    """Write one INFO line for each active plan: the feedforward for the session."""
+    plans = repo / "docs/plans"
+    found = [(f, f) for f in plans.glob("*.md")] + [
+        (f.parent, f) for f in plans.glob("*/README.md")
+    ]
+    for folder, status_file in sorted(found):
+        if not ACTIVE.search(head(status_file)):
+            continue
+        if folder == status_file:  # a plan file: no handoff files
+            lines.append(f"INFO plan: {folder.relative_to(repo)}")
+            continue
+        parts = [active_feature(folder)]
+        if m := NEXT_STEP.search(head(folder / "progress.md", 40)):
+            parts.append(f"Next step: {m.group(1)}")
+        detail = ". ".join(p for p in parts if p)
+        lines.append(f"INFO plan: {folder.relative_to(repo)}/" + (f": {detail}" if detail else ""))
+
+
+def stamp_path(repo):
     path = Path(out(repo, "rev-parse", "--git-path", STAMP))
-    path = path if path.is_absolute() else repo / path
-    path.write_text("")
+    return path if path.is_absolute() else repo / path
+
+
+def write_stamp(repo):
+    stamp_path(repo).write_text("")
 
 
 def main(argv):
@@ -210,8 +349,12 @@ def main(argv):
         ok &= sync_git(repo, name, lines, reloads, stale)
     project = repos[0]
     ok &= setup_env(project, lines)
+    ok &= run_smoke(project, lines)
     if plugins:
         ok &= install_plugins(project, lines, reloads)
+    suggest_plugins(project, lines)
+    suggest_skills(project, lines)
+    show_plans(project, lines)
     lines += [f"TODO type {c} in Claude Code" for c in sorted(reloads)]
     if ok and "." not in stale:  # no stamp after a failed fetch: the hook keeps reminding
         write_stamp(project)
