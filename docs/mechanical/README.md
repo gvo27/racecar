@@ -1,6 +1,6 @@
 # Mechanical parts: reference
 
-The 3D-printed parts of the car. Code: [mechanical/](../../mechanical/README.md).
+The 3D-printed parts of the car. Code: [mechanical/](../../mechanical/README.md). The printer and the workshop tools: `docs/workshop/inventory.toml`.
 
 | File | Content |
 | --- | --- |
