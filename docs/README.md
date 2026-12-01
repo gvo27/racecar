@@ -23,6 +23,7 @@ One line for each entry. Folders have their own README.
 | [pcb/](pcb/README.md) | Power board context: plan, conventions, BOM, review records |
 | [mechanical/](mechanical/README.md) | 3D-printed parts: conventions, SolidWorks handoff, releases |
 | [techctcarvera/](techctcarvera/README.md) | The lab directory: mill limits, tools, CAM template |
+| [workshop/](workshop/README.md) | The workshop: 3D printer and tools (inventory) |
 | [datasheets/](datasheets/) | Part datasheets and digests |
 | [plans/](plans/) | Plans in progress (done plans go to `archive/plans/`) |
 | [archive/](archive/README.md) | Stale plans, proposals and reviews |

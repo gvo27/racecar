@@ -1,13 +1,12 @@
 # Print process limits for the checks (mm, g/cm3, degC). Every table has status and source.
-# The printer is a Bambu Lab X1 Carbon at the workshop (owner 2026-11-28). The filament is not chosen yet.
+# The printer: docs/workshop/inventory.toml. The filament is not chosen yet.
 
 [process]
 kind = "FDM"
-printer = "Bambu Lab X1 Carbon"
 nozzle = 0.4
 layer_height = 0.2
 status = "assumed"
-source = "owner 2026-11-28: Bambu Lab X1 Carbon at the workshop. Its standard nozzle is 0.4 mm hardened steel (Bambu Lab X1 Carbon spec sheet). Nozzle fitted and layer height not confirmed"
+source = "workshop printer: docs/workshop/inventory.toml (stock nozzle 0.4 mm). Nozzle on the printer and layer height not confirmed"
 
 [limits]
 # min_wall: 4 perimeters of a 0.4 mm nozzle. hole_comp: add to a printed hole diameter (FDM holes print small)
