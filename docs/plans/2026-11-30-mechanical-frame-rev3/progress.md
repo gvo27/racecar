@@ -1,12 +1,20 @@
 # Progress: mechanical-frame-rev3
 
 ## Current state
-- Verified now: the plan and the 9 approved features. The owner authorized the implementation on 2026-12-01. No rev3 model, config or test exists.
-- Active feature: none. All features are `not_started`.
+- Verified now: the gate framework (`mechanical/src/rccar_mech/gates.py`): profiles, roles, contracts and the 5 result states. `make mech-check MODEL=test_bracket` gives the same findings as before. No rev3 model exists.
+- Active feature: `gate-framework` (`in_progress`, waits for the evaluator verdict).
 - Blocker: none.
-- Next step: start `gate-framework` on branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Next step: after Accept, set `gate-framework` to `passing` and start `components`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
+
+### 2026-12-01 (gate-framework)
+- Goal: feature `gate-framework`.
+- Done: gate registry, component contracts, `[profile]` table in the design file, 5 result states, `check --release`. `make mech-release` refuses a `not_checked` gate. The base checks run as 9 base gates.
+- Verification run: `make mech-test` (69 passed), `make mech-check MODEL=test_bracket` (exit 0, same findings, mass and hashes as before), `make checks` (312 passed), `make context` (no findings). Evaluator: Revise for the handoff (this entry).
+- Commits: f8b27ac, 99a26f7 on `mech-frame-rev3-build`.
+- Risk: `make mech-release` was not run end to end, because it writes the tracked release folder. A CLI test covers the refusal.
+- Next step: see "Current state".
 
 ### 2026-12-01 (authorization)
 - Goal: record the cable hole request and the authorization.
