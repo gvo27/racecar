@@ -34,8 +34,8 @@ def stud_hole_d(lock, print_cfg: dict) -> float:
 
 
 def grip(chassis, lock, cfg: dict) -> float:
-    """Shelf, deck and the washer under the wing nut."""
-    return chassis.anchor.shelf_t + cfg["deck_t"] + lock.washer_t
+    """Head washer, shelf, deck and the washer under the wing nut."""
+    return lock.head_washer_t + chassis.anchor.shelf_t + cfg["deck_t"] + lock.top_washer_t
 
 
 def bolt_length(chassis, lock, cfg: dict) -> float:
@@ -44,13 +44,15 @@ def bolt_length(chassis, lock, cfg: dict) -> float:
 
 
 def stud(chassis, lock, cfg: dict, x: float, y: float) -> Shape:
-    """One stud: bolt head below the shelf, shank, and the washer and the hex nut on the shelf top. Round envelopes
-    (across the corners of the hexagons)."""
+    """One stud: washer and bolt head below the shelf, shank, and the washer and the hex nut on the shelf top. Round
+    envelopes (across the corners of the hexagons)."""
     z_bot = chassis.shelf_top_z - chassis.anchor.shelf_t
     length = bolt_length(chassis, lock, cfg)
     hex_r = lock.head_s / 3**0.5
-    s = Pos(x, y, z_bot - lock.head_k / 2) * Cylinder(hex_r, lock.head_k)
-    s += Pos(x, y, z_bot + length / 2) * Cylinder(lock.thread_d / 2, length)
+    s = Pos(x, y, z_bot - lock.head_washer_t / 2) * Cylinder(lock.head_washer_od / 2, lock.head_washer_t)
+    z_head = z_bot - lock.head_washer_t  # head top
+    s += Pos(x, y, z_head - lock.head_k / 2) * Cylinder(hex_r, lock.head_k)
+    s += Pos(x, y, z_head + length / 2) * Cylinder(lock.thread_d / 2, length)
     z = chassis.shelf_top_z
     s += Pos(x, y, z + lock.washer_t / 2) * Cylinder(lock.washer_od / 2, lock.washer_t)
     z += lock.washer_t
@@ -60,10 +62,10 @@ def stud(chassis, lock, cfg: dict, x: float, y: float) -> Shape:
 
 def wing(lock, x: float, y: float, z_deck_top: float) -> Shape:
     """The washer and the wing nut envelope on the deck top (rings around the shank)."""
-    w = Pos(x, y, z_deck_top + lock.washer_t / 2) * (
-        Cylinder(lock.washer_od / 2, lock.washer_t) - Cylinder(lock.thread_d / 2, lock.washer_t)
+    w = Pos(x, y, z_deck_top + lock.top_washer_t / 2) * (
+        Cylinder(lock.top_washer_od / 2, lock.top_washer_t) - Cylinder(lock.thread_d / 2, lock.top_washer_t)
     )
-    z = z_deck_top + lock.washer_t
+    z = z_deck_top + lock.top_washer_t
     w += Pos(x, y, z + lock.wing_h / 2) * (
         Cylinder(lock.wing_span / 2, lock.wing_h) - Cylinder(lock.thread_d / 2, lock.wing_h)
     )

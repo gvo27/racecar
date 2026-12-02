@@ -9,6 +9,14 @@
 
 ## Session log
 
+### 2026-12-02 (washers, owner decision)
+- Goal: owner answers to review items 1 and 2: washers everywhere, radial clearance checks, minimum anchor extension with a 2 mm margin, keep the unmodified anchor, a STEP copy of the anchor.
+- Done: washers in the lock (head ISO 7089, top ISO 7093 M5) and on the anchor-to-chassis bolts ([anchor_bolts]); component `tt02_extended_anchors` (shelf +1.5 mm, legs unchanged); MECH-LOCK washer fit checks; MECH-ANCHOR cuts out the extension band and checks that it is leg section only; `mechanical/reference/tt02_anchor_owner.step` and README.
+- Verification run: `make mech-test` (188 passed), `make mech-check` for 4 models (exit 0, frame_rev3 top 142.9 mm with the lidar), `make checks` (313 passed), `make context` (no findings).
+- Commits: branch `mech-frame-rev3-build`.
+- Risk: the M5 fender washer on the M4 bolt is an assumed store part. `anchor-pair` and `deck-lock` changed after their Accept: re-evaluate.
+- Next step: see "Current state".
+
 ### 2026-12-02 (reviews)
 - Goal: skill `simplify`, code review, `mech-reviewer`, PR.
 - Done: simplify (shared overlap, corner and copy helpers, session test fixture). Code review: 6 findings fixed (mesh distance memory, MECH-CABLE and MECH-RANGE reporting, partial payload profile, release files). mech-reviewer: fixed the insert depth (5.7 mm insert + 1), a standoff height check, coupon configs that start from `frame_rev3.toml`, the owner measurement list, the nyloc claim. The clamp stack questions go to the owner.

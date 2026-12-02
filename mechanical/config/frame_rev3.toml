@@ -143,7 +143,7 @@ gates = [
 
 [profile.components]
 "lock.deck" = "m4_stud_wing"
-"chassis" = "tt02_owner_anchors"
+"chassis" = "tt02_extended_anchors"
 "screw.lidar" = "m3_csk_insert"
 "sensor.lidar" = "slamtec_mapper"
 "board.power" = "pcb_rev3"

@@ -26,4 +26,4 @@ gates = [
 
 [profile.components]
 "lock.deck" = "m4_stud_wing"
-"chassis" = "tt02_owner_anchors"
+"chassis" = "tt02_extended_anchors"

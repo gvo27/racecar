@@ -180,6 +180,15 @@ free_from_edge = 10.0
 status = "confirmed"
 source = "owner 2026-12-01: 268 mm end to end, centered, longitudinal; space below each shelf is free at more than 10 mm from the (outer) edge, with room for a wrench"
 
+[anchor_bolts]
+# the owner's 4 mm bolts and nuts from the anchor legs to the chassis, with a washer on the inner face of each leg
+# (ISO 7089 size from bd_warehouse). margin: free edge around each washer on the face that it bears on
+thread = "M4-0.7"
+washer = "iso7089"
+margin = 2.0
+status = "confirmed"
+source = "owner 2026-12-01 (4 mm bolts and nuts); owner 2026-12-02: add washers, check their radial clearance, extend the anchor by the minimum with a 2 mm margin, keep the unmodified anchor available"
+
 [anchor_height]
 # shelf top above the ground and the X center of the pair in the car frame
 shelf_top_z = 60.0
@@ -228,6 +237,13 @@ source = "leads: IEC 60603-7 plug width 11.68 mm (rj45-modularjack.com guide); 8
 # wrench_w: head width of the open-end wrench for the 7 mm bolt head. lengths: bolt lengths in a store
 thread = "M4-0.7"
 clear_d = 4.5
+# washers: stud = under the stud nut on the shelf, head = under the bolt head below the shelf, top = under the wing nut.
+# The top washer is an M5 fender washer (ISO 7093 M5, 15 mm, sits on the M4 bolt): its ring must bear on solid deck
+# past the stud-nut pocket, also over the longer rear pockets (MECH-LOCK)
+stud_washer = "iso7089"
+head_washer = "iso7089"
+top_washer = "iso7093"
+top_washer_size = "M5"
 wing_span = 20.0
 wing_span_range = [18.0, 22.0]
 wing_h = 10.5
@@ -253,6 +269,10 @@ source = "store lengths are an estimate; owner to confirm the screws that the st
 # the same lock with M5 parts: only for the swap test of the gates (lock coupon), not for the car
 thread = "M5-0.8"
 clear_d = 5.5
+stud_washer = "iso7089"
+head_washer = "iso7089"
+top_washer = "iso7093"
+top_washer_size = "M6"
 wing_span = 26.0
 wing_h = 13.0
 wing_m = 6.5

@@ -4,6 +4,7 @@ and meets the contract of its kind (gates.Components). A profile selects them by
 Kinds: lock (a deck stud lock), screw (a sensor screw), sensor, chassis, board, connector.
 """
 
+import dataclasses
 from dataclasses import dataclass
 
 from bd_warehouse.fastener import CounterSunkScrew, HexHeadScrew, HexNut, PlainWasher
@@ -74,6 +75,10 @@ class StudLock:
     washer_id: float
     washer_od: float
     washer_t: float
+    head_washer_od: float
+    head_washer_t: float
+    top_washer_od: float
+    top_washer_t: float
     wing_span: float
     wing_h: float
     wing_m: float
@@ -82,7 +87,7 @@ class StudLock:
     lengths: tuple[float, ...]
 
     def min_length(self, grip: float) -> float:
-        """Shortest bolt for a grip (shelf + deck + washer below the wing nut): full wing nut thread + 2 pitches."""
+        """Shortest bolt for a grip (head washer + shelf + deck + top washer): full wing nut thread + 2 pitches."""
         return grip + self.wing_m + 2 * self.pitch
 
     def length(self, grip: float) -> float | None:
@@ -96,7 +101,10 @@ def stud_lock(facts: dict, table: str = "deck_lock") -> StudLock:
     t = lk["thread"]
     screw = HexHeadScrew(t, 20, "iso4017", simple=True).screw_data
     nut = HexNut(t, "iso4032", simple=True).nut_data
-    washer = PlainWasher(t.split("-")[0], "iso7089").washer_data
+    size = t.split("-")[0]
+    washer = PlainWasher(size, lk["stud_washer"]).washer_data
+    head_w = PlainWasher(size, lk["head_washer"]).washer_data
+    top_w = PlainWasher(lk.get("top_washer_size", size), lk["top_washer"]).washer_data
     return StudLock(
         name=f"{table}_{t}",
         thread=t,
@@ -110,6 +118,10 @@ def stud_lock(facts: dict, table: str = "deck_lock") -> StudLock:
         washer_id=washer["d1"],
         washer_od=washer["d2"],
         washer_t=washer["h"],
+        head_washer_od=head_w["d2"],
+        head_washer_t=head_w["h"],
+        top_washer_od=top_w["d2"],
+        top_washer_t=top_w["h"],
         wing_span=lk["wing_span"],
         wing_h=lk["wing_h"],
         wing_m=lk["wing_m"],
@@ -209,18 +221,33 @@ class Chassis:
     tyre_w: float
     steer_margin: float
     axle_offset_x: float
+    owner_anchor: AnchorGeometry  # the owner STL geometry (equal to anchor when the anchor is not extended)
+    shelf_raise: float  # the shelf is this much higher above the chassis holes than on the owner anchor
+    leg_extra: float  # the legs reach this much lower than on the owner anchor
+    bolt_washer_od: float  # washer of the anchor-to-chassis bolts, on the inner face of each leg
+    bolt_washer_t: float
+    washer_margin: float
 
 
-def tt02_owner_anchors(facts: dict) -> Chassis:
+def tt02_owner_anchors(facts: dict, extend: bool = False) -> Chassis:
+    """The owner anchors as printed and fitted. extend: raise the shelf and lengthen the legs by the minimum that
+    gives each anchor-to-chassis washer the margin of [anchor_bolts] on the leg face (the chassis holes stay)."""
     hw = _hw(facts)
-    a = {k: v for k, v in hw["anchor_owner"].items() if k not in ("status", "source")}
-    sp, h, w = hw["anchor_span"], hw["anchor_height"], hw["wheels"]
+    owner = AnchorGeometry(**{k: v for k, v in hw["anchor_owner"].items() if k not in ("status", "source")})
+    sp, h, w, ab = hw["anchor_span"], hw["anchor_height"], hw["wheels"], hw["anchor_bolts"]
+    bw = PlainWasher(ab["thread"].split("-")[0], ab["washer"]).washer_data
+    r, m = bw["d2"] / 2, ab["margin"]
+    raise_, extra = 0.0, 0.0
+    if extend:
+        raise_ = max(0.0, (owner.hole_z + r + m) + owner.shelf_t)  # washer top + margin up to the shelf underside
+        extra = max(0.0, -(owner.hole_z - r - m) - owner.depth)
+    anchor = dataclasses.replace(owner, hole_z=owner.hole_z - raise_, depth=owner.depth + raise_ + extra)
     return Chassis(
-        "tt02_owner_anchors",
-        AnchorGeometry(**a),
+        "tt02_extended_anchors" if extend else "tt02_owner_anchors",
+        anchor,
         sp["span"],
         h["center_x"],
-        h["shelf_top_z"],
+        h["shelf_top_z"] + raise_,
         sp["free_from_edge"],
         hw["tt02"]["wheelbase"],
         w["track"],
@@ -228,6 +255,12 @@ def tt02_owner_anchors(facts: dict) -> Chassis:
         w["tyre_w"],
         w["steer_margin"],
         w["axle_offset_x"],
+        owner,
+        raise_,
+        extra,
+        bw["d2"],
+        bw["h"],
+        m,
     )
 
 
@@ -291,6 +324,7 @@ COMPONENTS.add("lock", "m5_stud_wing", lambda facts: stud_lock(facts, "deck_lock
 COMPONENTS.add("screw", "m3_csk_insert", m3_csk_insert)
 COMPONENTS.add("sensor", "slamtec_mapper", slamtec_mapper)
 COMPONENTS.add("chassis", "tt02_owner_anchors", tt02_owner_anchors)
+COMPONENTS.add("chassis", "tt02_extended_anchors", lambda facts: tt02_owner_anchors(facts, extend=True))
 COMPONENTS.add("board", "pcb_rev3", pcb_rev3)
 COMPONENTS.add("board", "pi5", pi5)
 COMPONENTS.add("connector", "jst_xh", jst_xh)

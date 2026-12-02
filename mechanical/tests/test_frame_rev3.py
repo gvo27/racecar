@@ -8,7 +8,7 @@ import pytest
 import trimesh
 from build123d import Box, Pos, Rot
 
-from rccar_mech import checks, frame_gates, meshdist, models
+from rccar_mech import checks, components, frame_gates, meshdist, models, params
 from rccar_mech.models import frame_rev3 as model
 from rccar_mech.parts import anchor as anchor_part
 
@@ -54,14 +54,16 @@ def test_anchor_pair_passes(built):
 
 
 def test_chassis_holes_of_the_model(built):
-    asm, _, _, comp = built
-    ch = comp["chassis"]
+    asm = built[0]
     for label in ("anchor_front", "anchor_rear"):
         part = frame_gates.by_label(asm)[label]
         holes = [h for h in checks.holes(part) if abs(h.diameter - 5.0) < 1e-6]
         assert len(holes) == 2
         assert abs(holes[0].y - holes[1].y) == pytest.approx(66.0)
-        assert {round(h.z, 6) for h in holes} == {round(ch.shelf_top_z - 9.0, 6)}
+        # the chassis holes stay where the chassis has them: the owner shelf top minus 9.0 (the extension raises
+        # only the shelf)
+        owner_top = built[2]["hardware.toml"]["anchor_height"]["shelf_top_z"]
+        assert {round(h.z, 6) for h in holes} == {round(owner_top - 9.0, 6)}
 
 
 def test_anchor_pair_is_268_end_to_end_and_centered(built):
@@ -156,3 +158,62 @@ def test_studs_do_not_touch_the_chassis_zone(built):
     labels = {p.label for p in parts}
     assert {"ref_stud_fl", "ref_stud_fr", "ref_stud_rl", "ref_stud_rr"} <= labels
     assert {"ref_chassis_zone_front", "ref_chassis_zone_rear"} <= labels
+
+
+# ---- extended anchor and washers ---------------------------------------------------------------------------------
+
+
+def test_extension_is_the_minimum_for_the_washer_margin(built):
+    """Chassis bolt washer ISO 7089 M4 (OD 9) at 5.0 mm below the shelf underside, margin 2.0: the shelf rises
+    4.5 + 2.0 - 5.0 = 1.5 mm. The leg bottom already has 16 - 9 - 4.5 = 2.5 mm, so the legs are not longer."""
+    ch = built[3]["chassis"]
+    assert ch.name == "tt02_extended_anchors"
+    assert (ch.shelf_raise, ch.leg_extra) == pytest.approx((1.5, 0.0))
+    assert ch.anchor.hole_z == pytest.approx(ch.owner_anchor.hole_z - 1.5)
+
+
+def test_washers_fit_the_extended_anchors(built):
+    asm, cfg, _, comp = built
+    assert frame_gates.washer_fits(asm, comp["chassis"], comp["lock.deck"], cfg) == []
+
+
+def test_owner_anchor_has_no_room_for_the_chassis_washer(built):
+    """The unmodified anchor stays available (profile chassis = tt02_owner_anchors), but its chassis bolt washers
+    come within 0.5 mm of the shelf underside."""
+    _, cfg, facts, comp = built
+    owner = components.tt02_owner_anchors(facts)
+    asm = model.assemble(owner, comp["lock.deck"], cfg, facts["print.toml"])
+    errs = frame_gates.washer_fits(asm, owner, comp["lock.deck"], cfg)
+    assert len(errs) == 4 and all("not on the leg face" in f.message for f in errs)
+    assert frame_gates.anchor_findings(asm, owner, cfg, stud_d(built)) == []
+
+
+def test_material_in_the_extension_band_fails(built):
+    _, cfg, _, comp = built
+    ch = comp["chassis"]
+    part = anchor_part.anchor(ch, cfg, stud_d(built), 1)
+    gusset = Pos(ch.center_x + ch.span / 2 - 10, 0, ch.shelf_top_z - ch.anchor.shelf_t - 0.75) * Box(4, 10, 1.5)
+    errs = anchor_errors(built, with_front(built, part + gusset))
+    assert any("shelf raise band" in f.message for f in errs)
+
+
+def test_head_washer_over_the_shelf_edge_fails(built):
+    _, cfg, facts, comp = built
+    near = {**cfg, "stud_x": 108.0}
+    asm = model.assemble(comp["chassis"], comp["lock.deck"], near, facts["print.toml"])
+    errs = frame_gates.washer_fits(asm, comp["chassis"], comp["lock.deck"], near)
+    assert any("not on the shelf underside" in f.message for f in errs)
+
+
+def test_reference_step_is_the_checked_owner_anchor(built):
+    """mechanical/reference/tt02_anchor_owner.step (for SolidWorks) is the parametric owner anchor that MECH-ANCHOR
+    compares with the owner STL: same volume and box."""
+    from build123d import import_step
+
+    step = import_step(params.repo_path("mechanical/reference/tt02_anchor_owner.step"))
+    base = anchor_part.base(built[3]["chassis"].owner_anchor)
+    assert sum(s.volume for s in step.solids()) == pytest.approx(base.volume, abs=1e-3)
+    bs, bb = step.bounding_box(), base.bounding_box()
+    assert (bs.min - bb.min).length < 1e-3 and (bs.max - bb.max).length < 1e-3
+    owner = trimesh.load(str(params.repo_path("mechanical/reference/tt02_anchor_owner.stl")))
+    assert base.volume == pytest.approx(owner.volume, abs=0.1)

@@ -183,3 +183,10 @@ def test_fixed_part_over_the_deck_blocks_the_path(built):
     asm, cfg, _ = variant(built, extra={"ref_chassis_bar": bar})
     assert checks.interference(checks.parts(asm)) == []
     assert any("ref_chassis_bar" in f.message for f in gate("PATH", built, asm, cfg))
+
+
+def test_small_top_washer_over_the_pocket_fails(built):
+    """An M4 fender washer (OD 12): its outer ring lies over the stud-nut pocket, not on solid deck."""
+    small = dataclasses.replace(built[3]["lock.deck"], top_washer_od=12.0, top_washer_t=1.1)
+    asm, cfg, lk = variant(built, lock=small)
+    assert any("not on solid material" in f.message for f in gate("LOCK", built, asm, cfg, lk))

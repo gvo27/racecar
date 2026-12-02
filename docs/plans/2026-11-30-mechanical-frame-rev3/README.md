@@ -120,8 +120,8 @@ Still open. None of them blocks `gate-framework` or `components`. A missing valu
 
 ## Open after review (2026-12-02, mech-reviewer)
 The gates pass, but these physical points need an owner decision before a print:
-1. The wing-nut washer (ISO 7089, OD 9) sits fully over the stud-nut pocket (Ø10.2), on a 2.0 mm skin. A hand-tight wing nut can bend the skin, and it can lose preload. Options: a fender washer (ISO 7093 / DIN 9021, OD 12) plus a smaller pocket, or a thicker deck at the studs. MECH-LOCK must also check the washer ring over solid material through the deck.
-2. No washer under the bolt head below the 4 mm owner shelf: the 7 mm hex head can crush the PETG. Add a washer under the head and a "snug" torque for the stud nut.
+1. Done (owner 2026-12-02: add washers, check their radial clearance). The wing-nut washer is an M5 fender washer (ISO 7093 M5, OD 15): an M4 fender washer (OD 12) still lay over the pocket. MECH-LOCK checks that its bearing ring is on solid deck through the full thickness, and its edge margin.
+2. Done (owner 2026-12-02). A washer under each bolt head (ISO 7089) and a washer on each anchor-to-chassis bolt. Tighten the stud nut snug only. MECH-LOCK checks that each washer lies on its face with a 2 mm margin. The chassis bolt washers need the shelf 1.5 mm higher (minimum + 2 mm margin): profile chassis `tt02_extended_anchors`. The unmodified anchor stays available (`tt02_owner_anchors`, and `mechanical/reference/tt02_anchor_owner.step`).
 3. The rear holes have play along X only. An anchor can sit about 0.5 mm off in Y or turn on its 5 mm chassis holes. Options: oval rear holes, or the ISO 273 coarse clearance (4.8 mm). Then add a Y and a yaw case to MECH-PATH.
 4. Print: the pocket ceilings are bridges with a hole (rear about 12 x 10 mm). The deck is 248 mm on a 250 mm bed (no brim). Confirm the usable bed area, or print on the diagonal.
 5. The lidar base may have fins underneath (datasheet page 13): a flat seat can close them.

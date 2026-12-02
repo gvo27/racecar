@@ -12,7 +12,7 @@ from collections import deque
 
 import numpy as np
 import trimesh
-from build123d import Axis, Box, Compound, Cylinder, Face, Pos, Rot, Shape, Vector, extrude
+from build123d import Axis, Box, Compound, Cylinder, Face, Plane, Pos, Rot, Shape, Vector, Wire, extrude
 
 from rccar_mech import checks, meshdist, params
 from rccar_mech.gates import REGISTRY, NotChecked
@@ -95,11 +95,43 @@ def compare_with_stl(local: Shape, ref: trimesh.Trimesh, tol_d: float, tol_v: fl
     return out
 
 
+def _slab(z0: float, z1: float) -> Shape:
+    """A large box between two heights (STL frame of an anchor)."""
+    return Pos(0, 0, (z0 + z1) / 2) * Box(1000, 1000, z1 - z0)
+
+
+def remove_extension(local: Shape, chassis) -> tuple[Shape, list[str]]:
+    """An extended anchor (STL frame) back to the owner shape: cut out the band that raises the shelf and the band
+    that lengthens the legs, and close the gaps. Each band must be leg material only (the leg section times the band
+    height). Returns the owner shape and the differences in the bands."""
+    o, raise_, extra = chassis.owner_anchor, chassis.shelf_raise, chassis.leg_extra
+    if raise_ <= 0 and extra <= 0:
+        return local, []
+    msgs = []
+    leg_area = 2 * (o.leg_x1 - o.leg_x0) * o.leg_t
+    top = -o.shelf_t
+    bands = []
+    if raise_ > 0:
+        bands.append(("shelf raise", top - raise_, top, raise_))
+    if extra > 0:
+        bottom = top - raise_ - (o.depth - o.shelf_t)
+        bands.append(("leg extension", bottom - extra, bottom, extra))
+    for what, z0, z1, h in bands:
+        v = checks.overlap(local, _slab(z0, z1))
+        if abs(v - leg_area * h) > 1e-3:
+            msgs.append(f"{what} band {v:.2f} mm3, need the leg section only ({leg_area * h:.2f} mm3)")
+    upper = as_shape(local.intersect(_slab(top, 1000)))
+    lower = as_shape(local.intersect(_slab(top - raise_ - (o.depth - o.shelf_t), top - raise_)))
+    if upper is None or lower is None:
+        return local, [*msgs, "anchor has no shelf or no legs"]
+    return upper + Pos(0, 0, raise_) * lower, msgs
+
+
 def anchor_findings(asm, chassis, cfg, stud_d: float) -> list[checks.Finding]:
     parts = by_label(asm)
     a = chassis.anchor
     ref = trimesh.load(str(params.repo_path(a.stl)), force="mesh")
-    tol_d, tol_v = stl_tolerance(ref, a)
+    tol_d, tol_v = stl_tolerance(ref, chassis.owner_anchor)
     out = []
     for name, end in anchor_part.ends(cfg).items():
         label = f"anchor_{name}"
@@ -110,6 +142,8 @@ def anchor_findings(asm, chassis, cfg, stud_d: float) -> list[checks.Finding]:
         local = anchor_part.pose(chassis, end).inverse() * part
         for c in anchor_part.stud_cutters(a, anchor_part.studs_stl(cfg, chassis, end), stud_d + 0.1):
             local = local + c  # fill the approved stud holes
+        local, band_msgs = remove_extension(local, chassis)
+        out += [_err("MECH-ANCHOR", label, m) for m in band_msgs]
         out += [_err("MECH-ANCHOR", label, m) for m in compare_with_stl(local, ref, tol_d, tol_v)]
         out += _anchor_holes(label, part, chassis, stud_d)
     if not out and len(anchor_part.ends(cfg)) == 2:
@@ -164,7 +198,7 @@ def _anchor(ctx):
 def wrench_zone(lock, cfg, chassis, x: float, y: float) -> Shape:
     """Room for an open-end wrench on a stud head below the shelf: a disc of the wrench width around the head, and
     a band of the same width from the head to the side of the car (the wrench handle)."""
-    z_top = chassis.shelf_top_z - chassis.anchor.shelf_t
+    z_top = chassis.shelf_top_z - chassis.anchor.shelf_t - lock.head_washer_t
     h = lock.head_k + 2 * cfg["wrench_head_gap"]
     zc = z_top - h / 2
     reach = chassis.anchor.shelf_x / 2 + lock.wrench_w  # past the side of the shelf
@@ -177,7 +211,7 @@ def wrench_zone(lock, cfg, chassis, x: float, y: float) -> Shape:
 
 def hand_zone(lock, x: float, y: float, z_deck_top: float) -> Shape:
     """The wing sweep and the finger room around it, from the deck top to the top of the wing nut."""
-    h = lock.washer_t + lock.wing_h
+    h = lock.top_washer_t + lock.wing_h
     return Pos(x, y, z_deck_top + h / 2) * Cylinder(lock.wing_span / 2 + lock.finger_room, h)
 
 
@@ -185,7 +219,7 @@ def lock_below_shelf(asm, chassis, lock, cfg) -> list[checks.Finding]:
     parts = by_label(asm)
     out = []
     edge = chassis.span / 2
-    head_r = lock.head_s / math.sqrt(3)  # hexagon: across corners / 2
+    head_r = max(lock.head_s / math.sqrt(3), lock.head_washer_od / 2)  # hexagon across corners / 2, or the washer
     blockers = [p for lbl, p in parts.items() if lbl.startswith(("ref_chassis_zone", "anchor_"))]
     for x, y in anchor_part.studs_car(cfg):
         where = f"stud ({x:.1f}, {y:.1f})"
@@ -239,7 +273,7 @@ def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
         return [_err("MECH-LOCK", "deck", "missing part")]
     deck = parts["deck"]
     out = []
-    grip = chassis.anchor.shelf_t + cfg["deck_t"] + lock.washer_t
+    grip = lock.head_washer_t + chassis.anchor.shelf_t + cfg["deck_t"] + lock.top_washer_t
     if lock.length(grip) is None:
         msg = f"no store length for grip {grip:.2f} mm: need {lock.min_length(grip):.2f}, longest {max(lock.lengths)}"
         out.append(_err("MECH-LOCK", "bolt", msg))
@@ -249,6 +283,7 @@ def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
     if abs(top - z_deck_top) > NUM_TOL:
         out.append(_err("MECH-LOCK", "deck", f"top z {top:.3f}, need {z_deck_top:.3f} (deck_t on the shelf)"))
     min_wall = print_cfg["limits"]["min_wall"]
+    margin = chassis.washer_margin
     hole = lock.clear_d + print_cfg["limits"]["hole_comp"]
     filled = Face(top_face.outer_wire())
     others = {lbl: p for lbl, p in parts.items() if lbl != "deck"}
@@ -259,7 +294,7 @@ def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
         if stud is None:
             out.append(_err("MECH-LOCK", where, "missing stud"))
             continue
-        need_top = z_deck_top + lock.washer_t + lock.wing_m + 2 * lock.pitch
+        need_top = z_deck_top + lock.top_washer_t + lock.wing_m + 2 * lock.pitch
         if stud.bounding_box().max.Z < need_top - NUM_TOL:
             msg = f"bolt end z {stud.bounding_box().max.Z:.2f} below the full wing nut thread {need_top:.2f}"
             out.append(_err("MECH-LOCK", where, msg))
@@ -270,13 +305,19 @@ def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
         if wall < min_wall - NUM_TOL:
             out.append(_err("MECH-LOCK", where, f"wall above the pocket {wall:.2f} < {min_wall} mm"))
         zt = top_face.center().Z
-        disc = (Pos(x, y, zt + 0.5) * Cylinder(lock.washer_od / 2, 1)).faces().sort_by(Axis.Z)[0]
+        disc = (Pos(x, y, zt + 0.5) * Cylinder(lock.top_washer_od / 2 + margin, 1)).faces().sort_by(Axis.Z)[0]
         if abs(_area(disc.intersect(filled)) - disc.area) > 1e-3:
-            out.append(_err("MECH-LOCK", where, "washer is over an edge of the deck"))
-        r_in = lock.washer_od / 2 - cfg["washer_bearing_min"]
-        ring = (Pos(x, y, zt + 0.5) * (Cylinder(lock.washer_od / 2, 1) - Cylinder(r_in, 1))).faces().sort_by(Axis.Z)[0]
+            out.append(_err("MECH-LOCK", where, f"top washer with its {margin} mm margin is over an edge of the deck"))
+        r_out = lock.top_washer_od / 2
+        r_in = r_out - cfg["washer_bearing_min"]
+        ring = (Pos(x, y, zt + 0.5) * (Cylinder(r_out, 1) - Cylinder(r_in, 1))).faces().sort_by(Axis.Z)[0]
         if abs(_area(ring.intersect(top_face)) - ring.area) > 1e-3:
             msg = f"washer ring of {cfg['washer_bearing_min']} mm is not fully on the deck (hole or slot under it)"
+            out.append(_err("MECH-LOCK", where, msg))
+        column = Pos(x, y, zt - cfg["deck_t"] / 2) * (Cylinder(r_out, cfg["deck_t"]) - Cylinder(r_in, cfg["deck_t"]))
+        solid = checks.overlap(column, deck)
+        if solid < column.volume - checks.VOL_TOL:
+            msg = f"washer ring is not on solid material through the deck ({column.volume - solid:.1f} mm3 open)"
             out.append(_err("MECH-LOCK", where, msg))
         zone = hand_zone(lock, x, y, z_deck_top)
         for lbl, p in others.items():
@@ -288,10 +329,61 @@ def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
     return out
 
 
+def _face_holds(face: Face, disc: Face) -> bool:
+    """The disc lies fully on the face (holes in the face filled: a washer bridges its own bolt hole)."""
+    return abs(_area(disc.intersect(Face(face.outer_wire()))) - disc.area) <= 1e-3
+
+
+def _plane_face(shape: Shape, normal: tuple, point: tuple) -> Face | None:
+    """The planar face of a shape with this outward normal whose plane contains the point and whose box holds it."""
+    for f in shape.faces():
+        n = f.normal_at()
+        if any(abs(c - want) > 1e-6 for c, want in zip((n.X, n.Y, n.Z), normal, strict=True)):
+            continue
+        b = f.bounding_box()
+        lo, hi = (b.min.X, b.min.Y, b.min.Z), (b.max.X, b.max.Y, b.max.Z)
+        if all(lo[i] - NUM_TOL <= point[i] <= hi[i] + NUM_TOL for i in range(3)):
+            return f
+    return None
+
+
+def _disc(center: tuple, normal: tuple, r: float) -> Face:
+    """A disc face of radius r in the plane through center with this normal."""
+    return Face(Wire.make_circle(r, Plane(origin=center, z_dir=normal)))
+
+
+def washer_fits(asm, chassis, lock, cfg) -> list[checks.Finding]:
+    """Radial room of the washers on the anchors, with the washer margin: the stud head washer on the shelf underside,
+    and the washer of each anchor-to-chassis bolt on the inner face of its leg (STL frame of the anchor)."""
+    parts = by_label(asm)
+    a, m = chassis.anchor, chassis.washer_margin
+    out = []
+    for name, end in anchor_part.ends(cfg).items():
+        part = parts.get(f"anchor_{name}")
+        if part is None:
+            continue
+        local = anchor_part.pose(chassis, end).inverse() * part
+        for sx in (1, -1):
+            point = (sx * a.hole_x, -a.leg_t, a.hole_z)
+            face = _plane_face(local, (0, -1, 0), point)
+            disc = _disc(point, (0, -1, 0), chassis.bolt_washer_od / 2 + m)
+            if face is None or not _face_holds(face, disc):
+                msg = f"chassis bolt washer (OD {chassis.bolt_washer_od}) with its {m} mm margin is not on the leg face"
+                out.append(_err("MECH-LOCK", f"anchor_{name} bolt x {point[0]:+.0f}", msg))
+        for x, y in anchor_part.studs_stl(cfg, chassis, end):
+            point = (x, y, -a.shelf_t)
+            face = _plane_face(local, (0, 0, -1), point)
+            disc = _disc(point, (0, 0, -1), lock.head_washer_od / 2 + m)
+            if face is None or not _face_holds(face, disc):
+                msg = f"head washer (OD {lock.head_washer_od}) with its {m} mm margin is not on the shelf underside"
+                out.append(_err("MECH-LOCK", f"anchor_{name} stud ({x:.1f}, {y:.1f})", msg))
+    return out
+
+
 @REGISTRY.gate("MECH-LOCK", roles=("chassis", "lock.deck"), summary="stud, wrench room, wing nut and fingers")
 def _lock(ctx):
     ch, lk = ctx.component("chassis"), ctx.component("lock.deck")
-    out = lock_below_shelf(ctx.asm, ch, lk, ctx.cfg)
+    out = lock_below_shelf(ctx.asm, ch, lk, ctx.cfg) + washer_fits(ctx.asm, ch, lk, ctx.cfg)
     if "deck" in by_label(ctx.asm):
         out += lock_on_deck(ctx.asm, ch, lk, ctx.cfg, ctx.facts["print.toml"])
     return out
