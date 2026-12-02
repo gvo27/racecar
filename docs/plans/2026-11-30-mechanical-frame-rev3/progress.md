@@ -1,12 +1,20 @@
 # Progress: mechanical-frame-rev3
 
 ## Current state
-- Verified now: the owner anchor STL and the lidar datasheet are in the repo and measured. The plan and a list of 9 features are written. No rev3 model, config or test exists.
-- Active feature: none. All features are `blocked` until the owner approves the list.
-- Blocker: the owner must approve the feature list, with four M4 fasteners.
-- Next step: after the owner approves the list, record the approval here, set the features to `not_started`, commit, and start `gate-framework`. Get the open inputs in `README.md` before `vehicle-fit` and `cable-holes`.
+- Verified now: the owner anchor STL and the lidar datasheet are in the repo and measured. The plan and the 9 features are written. The owner approved the feature list with four M4 fasteners on 2026-12-01. No rev3 model, config or test exists.
+- Active feature: none. All features are `blocked`.
+- Blocker: the owner must authorize the implementation. Do not start a feature before that.
+- Next step: after the authorization, record it here, set the features to `not_started`, commit, and start `gate-framework`. Get the open inputs in `README.md` before `cable-holes` and `vehicle-fit`.
 
 ## Session log
+
+### 2026-12-01 (owner answers)
+- Goal: update the plan with the owner answers. The owner said: do not implement before authorization.
+- Done: recorded the approval of the feature list. Changed the features with the owner answers (approved by the same owner message): battery out of scope, so `vehicle-fit` checks deck removal and not a battery path. The lock has no anti-turn feature, because a wrench holds the head in the free zone below the shelf. The deck stays 80 mm wide or less. The cable holes serve the servo, the motor and a future encoder. The lidar ports point to the center, so the ears lie along X. The wing nut is a store part.
+- Verification run: `make checks` and `make context` (results in PR #34).
+- Commits: branch `mech-frame-rev3`.
+- Risk: the lidar with the ears along X needs about 20 mm more length (estimate). The plug sizes, the wing nut and the wrench are not measured.
+- Next step: see "Current state".
 
 ### 2026-12-01 (plan)
 - Goal: write the rev3 plan from the owner message. The owner approved the repo update and the start of the plan.

@@ -13,7 +13,7 @@
       ],
       "status": "blocked",
       "evidence": [],
-      "notes": "Waits for the owner to approve the feature list."
+      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
     },
     {
       "id": "components",
@@ -27,65 +27,67 @@
       ],
       "status": "blocked",
       "evidence": [],
-      "notes": "Waits for the owner to approve the feature list."
+      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
     },
     {
       "id": "anchor-pair",
       "title": "Owner anchor pair",
-      "behavior": "Two copies of the owner anchor face each other, 268 mm end to end, centered on the car. The only changes are the lock holes and the features that stop the bolt heads from turning.",
+      "behavior": "Two copies of the owner anchor face each other, 268 mm end to end, centered on the car. The only change is the lock holes, in the free zone below the shelf, with room for a wrench on each bolt head.",
       "verification": [
         "make mech-test: exit 0. MECH-ANCHOR compares the base anchor with mechanical/reference/tt02_anchor_owner.stl: bounding box, volume, and surface distance in both directions, each in a tolerance set from the STL mesh",
         "The holes found in the model are 5.0 mm, 66.0 mm apart and 9.0 mm below the shelf top",
         "Bad cases fail: 267 mm span, an anchor that is not turned, a moved chassis hole, a wider shelf",
+        "Bad cases fail: a lock hole 10 mm or less from the outer shelf edge, and a head without wrench room",
         "MECH-INTERFERE passes between the lock heads and the chassis bolts and nuts"
       ],
       "status": "blocked",
       "evidence": [],
-      "notes": "Waits for the owner to approve the feature list."
+      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
     },
     {
       "id": "deck-lock",
       "title": "One-piece deck with four M4 locks",
-      "behavior": "A one-piece deck rests on both shelves. Four upward M4 bolts with washers and wing nuts hold it, and it releases by hand.",
+      "behavior": "A one-piece deck rests on both shelves. Four upward M4 bolts with washers and store wing nuts hold it. It comes off by hand when a wrench holds each bolt head.",
       "verification": [
         "make mech-test: exit 0. MECH-MATE, MECH-LOCK and MECH-CONT each have a good case and bad cases",
-        "Bad cases fail: a hole moved by 1 mm, a short bolt, a head that can turn, a blocked wing nut, a washer over an edge, a deck in two solids, a deck that does not touch one shelf",
+        "Bad cases fail: a hole moved by 1 mm, a short bolt, a blocked wrench, a blocked wing nut or finger zone, a washer over an edge, a deck in two solids, a deck that does not touch one shelf",
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate",
-        "MECH-BED passes with the 250 x 250 mm bed. The half width over each shelf is 40 mm or less",
+        "MECH-BED passes with the 250 x 250 mm bed. The half width of the deck is 40 mm or less over its full length",
         "The same gates pass on a small test joint with another fastener size. Only its profile and components change"
       ],
       "status": "blocked",
       "evidence": [],
-      "notes": "Waits for the owner to approve the feature list."
+      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
     },
     {
       "id": "payload-lidar",
       "title": "Boards and lidar",
-      "behavior": "The deck holds the power board, the Pi 5 and the lidar. The lidar sits directly on the deck, its optical band is free, and it is the highest part.",
+      "behavior": "The deck holds the power board, the Pi 5 and the lidar. The lidar sits directly on the deck with its ports to the center of the car. Its optical band is free, and it is the highest part.",
       "verification": [
         "make mech-test: exit 0. The board holes come from the KiCad file, and the lidar holes from the datasheet facts",
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. MECH-FOV checks a 360 degree band from 43.40 to 74.90 mm above the seat, with the lidar itself excluded",
         "Bad cases fail: a part 1 mm into the band, a part higher than the lidar, a raised lidar seat, a 66 mm lidar hole distance",
+        "The lidar yaw and the port side are in the component facts. The yaw for the laser frame is recorded for a later interface change. This feature does not change the URDF",
         "MECH-CONT finds a path from each payload to the chassis. MECH-INTERFERE passes with the lidar screws and nuts",
         "The owner looks at the model in SolidWorks. Record the result"
       ],
       "status": "blocked",
       "evidence": [],
-      "notes": "Waits for the owner to approve the feature list."
+      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
     },
     {
       "id": "cable-holes",
       "title": "Cable holes for complete plugs",
-      "behavior": "The inner deck has cable holes. Each listed plug goes through its hole, not only its wire, and the lidar plugs have room.",
+      "behavior": "The inner deck has cable holes for the wires down to the servo, the DC motor, a future encoder and similar parts. Each listed plug goes through its hole, not only its wire. The lidar plugs on the deck have room.",
       "verification": [
         "The owner confirmed the cable list. Each plug size has a status and a source",
         "make mech-test: exit 0. MECH-CABLE moves each plug solid, with its clearance, through the hole and finds no overlap",
-        "Bad cases fail: a hole for the wire only, a hole that is too small after hole_comp, a blind hole, a blocked hole, a blocked lidar plug",
+        "Bad cases fail: a hole for the wire only, a hole that is too small after hole_comp, a blind hole, a blocked hole, a blocked lidar plug. A plug with no confirmed size gives not_checked",
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. MECH-WALL and MECH-CONT also pass for the deck with slots and cutouts. The gates cover slots, which MECH-HOLE cannot find"
       ],
       "status": "blocked",
       "evidence": [],
-      "notes": "Waits for the owner to approve the feature list."
+      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
     },
     {
       "id": "hole-labels",
@@ -99,35 +101,36 @@
       ],
       "status": "blocked",
       "evidence": [],
-      "notes": "Waits for the owner to approve the feature list."
+      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
     },
     {
       "id": "vehicle-fit",
-      "title": "Vehicle fit, battery swap and ranges",
-      "behavior": "The deck stays inside the vehicle footprint and clear of the tyres. The deck and the battery come out along free paths. The fit passes over the range of each assumed value.",
+      "title": "Vehicle fit, deck removal and ranges",
+      "behavior": "The deck and its payload stay inside the confirmed envelope above the shelves. The deck lifts off along a free path. The fit passes over the range of each assumed value.",
       "verification": [
-        "The owner measurements are in hardware.toml, with the date. The owner confirmed the battery swap method and the body posts",
+        "The owner statements and measurements are in hardware.toml, with the date and the source",
         "make mech-test: exit 0. MECH-PATH, MECH-FOOT and MECH-RANGE each have a good case and bad cases",
-        "Bad cases fail: a blocked battery path, a deck wider than the car, a tyre that touches the deck at full travel, a value that fits at nominal but not at one end of its range",
+        "Bad cases fail: a part in the lift path of the deck, a deck or payload part wider than 80 mm, a value that fits at nominal but not at one end of its range",
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. No gate that the release needs is not_checked"
       ],
       "status": "blocked",
       "evidence": [],
-      "notes": "Waits for the owner to approve the feature list."
+      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
     },
     {
       "id": "owner-fit",
       "title": "Coupons, full print and fit on the car",
-      "behavior": "The printed parts fit the car, the plugs go through, the labels are readable, the battery swap works, and the wing nuts stay tight in a drive.",
+      "behavior": "The printed parts fit the car, the plugs go through, the labels are readable, the deck comes off and goes back on, and the wing nuts stay tight in a drive.",
       "verification": [
         "The owner prints and fits the coupons: hole gauge, anchor end with lock, deck strip with text and cable hole. Each result is a P-NNN finding",
+        "The owner confirms the free zone below the shelf, the wrench room and the finger room on the anchor coupon",
         "The full print starts only after all coupons pass",
-        "The owner fits the full frame, swaps the battery and passes each plug through its hole. Record the results",
+        "The owner fits the full frame, removes and refits the deck, and passes each plug through its hole. Record the results",
         "The owner does a drive with marked nuts and records if a nut moved. An agent never starts the car"
       ],
       "status": "blocked",
       "evidence": [],
-      "notes": "Waits for the owner to approve the feature list. Only the owner can do these steps. The evaluator cannot run them."
+      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation. Only the owner can do these steps. The evaluator cannot run them."
     }
   ]
 }
