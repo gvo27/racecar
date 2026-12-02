@@ -137,14 +137,19 @@ status = "assumed"
 source = "retailer value (docs/datasheets/slamtec_mapper_M2M1_datasheet.md, [RET]); owner to weigh"
 
 [wheels]
-# hub centers on the wheelbase ([tt02]), centered between the body posts. steer_margin: room for the front wheel sweep
+# hub centers on the wheelbase ([tt02]), centered between the body posts. steer_margin: room for the front wheel sweep.
+# axle_offset_x: shift of both axles along X from the anchor pair center. Its range covers the 251 mm short wheelbase
+# setting (each axle about 3 mm in) and 1 mm placement. steer_margin range: about 13 mm inward sweep of a 66 mm tyre at
+# 25 degrees of steer (estimate), so up to 14 mm
 track = 160.0
 track_range = [156.0, 164.0]
 tyre_d = 66.0
 tyre_d_range = [64.0, 68.0]
 tyre_w = 26.0
 steer_margin = 10.0
-steer_margin_range = [8.0, 12.0]
+steer_margin_range = [8.0, 14.0]
+axle_offset_x = 0.0
+axle_offset_x_range = [-4.0, 4.0]
 status = "assumed"
 source = "tyre 26/66 mm (Tamiya kit page 58716); track at the hub centers estimated from the 182-187 mm width over the tyres; axle positions assume the posts are centered on the wheelbase; owner to measure"
 
@@ -167,7 +172,9 @@ status = "confirmed"
 source = "owner STL (printed and fitted with 4 mm bolts and nuts, owner 2026-12-01); mesh measurement 2026-12-01: watertight, 10787 mm3, circle fit residual 0.0 mm"
 
 [anchor_span]
-# outer end to outer end of the pair (chassis faces), centered on the car, along X
+# outer end to outer end of the pair (chassis faces), centered on the car, along X.
+# Owner statements 2026-12-01 for the fit: the deck stays inside the vehicle footprint in the top view (MECH-FOOT), and
+# the tyres, the suspension and the steering do not touch a deck that rests on the shelves
 span = 268.0
 free_from_edge = 10.0
 status = "confirmed"

@@ -208,6 +208,7 @@ class Chassis:
     tyre_d: float
     tyre_w: float
     steer_margin: float
+    axle_offset_x: float
 
 
 def tt02_owner_anchors(facts: dict) -> Chassis:
@@ -226,6 +227,7 @@ def tt02_owner_anchors(facts: dict) -> Chassis:
         w["tyre_d"],
         w["tyre_w"],
         w["steer_margin"],
+        w["axle_offset_x"],
     )
 
 

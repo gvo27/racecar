@@ -849,7 +849,7 @@ def tyre_boxes(chassis, z0: float, h: float) -> list[tuple[str, Shape]]:
     for name, sx, sy in (("fl", 1, 1), ("fr", 1, -1), ("rl", -1, 1), ("rr", -1, -1)):
         m = chassis.steer_margin if sx > 0 else 0.0
         length, width = chassis.tyre_d + 2 * m, chassis.tyre_w + 2 * m
-        x, y = chassis.center_x + sx * chassis.wheelbase / 2, sy * chassis.track / 2
+        x, y = chassis.center_x + chassis.axle_offset_x + sx * chassis.wheelbase / 2, sy * chassis.track / 2
         out.append((f"tyre_{name}", Pos(x, y, z0 + h / 2) * Box(length, width, h)))
     return out
 
@@ -865,13 +865,14 @@ def footprint(asm, chassis, cfg) -> list[checks.Finding]:
     zb = min(p.bounding_box().min.Z for p in parts.values())
     zt = max(p.bounding_box().max.Z for p in parts.values())
     tyres = tyre_boxes(chassis, zb - 1, zt - zb + 2)
+    cx = chassis.center_x + chassis.axle_offset_x  # the wheelbase center
     for lbl, p in parts.items():
         if lbl.startswith("ref_") and not lbl.startswith(MOVING):
             continue  # chassis zones, studs and wing nuts: on the anchors
         b = p.bounding_box()
         if (
             max(abs(b.min.Y), abs(b.max.Y)) > half_w + NUM_TOL
-            or max(abs(b.min.X - chassis.center_x), abs(b.max.X - chassis.center_x)) > half_l + NUM_TOL
+            or max(abs(b.min.X - cx), abs(b.max.X - cx)) > half_l + NUM_TOL
         ):
             out.append(_err("MECH-FOOT", lbl, f"outside the footprint (|y| <= {half_w:.1f}, |x| <= {half_l:.1f})"))
         for name, t in tyres:

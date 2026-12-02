@@ -14,8 +14,8 @@ deck_t = 6.5
 deck_length = 248.0
 end_half_width = 40.0
 mid_half_width = 90.0
-mid_x_front = 82.0
-mid_x_rear = -94.0
+mid_x_front = 79.0
+mid_x_rear = -91.0
 corner_r = 6.0
 # stud holes: round at the front anchor, slots along X at the rear anchor (+-span_tol of the 268 mm span).
 # pocket under each hole for the stud washer and nut: radial gap, gap above the nut
@@ -45,7 +45,7 @@ pcb_y = 0.0
 pcb_rot = 0.0
 pcb_standoff_h = 8.0
 pcb_standoff_od = 8.0
-pi_x = 38.0
+pi_x = 36.0
 pi_y = 59.0
 pi_rot = 90.0
 pi_standoff_h = 6.0
@@ -53,7 +53,7 @@ pi_standoff_od = 6.0
 # lidar: center on the deck top, arrow direction (degrees from +X). -90: the arrow to the right, so the ears lie along
 # X and the ports (right of the arrow) face the rear (owner: cables to the center of the car). The laser frame then
 # has a -90 degree yaw (interface change, outside this plan). The front body edge stays out of the finger room.
-# lidar_y -5: the strip between the lidar and the Pi takes the Pi label. lidar_x 57 and mid_x_front 82: clear of
+# lidar_y -5: the strip between the lidar and the Pi takes the Pi label. lidar_x 57 and mid_x_front 79: clear of
 # the front finger rooms and the steered tyres at the ends of the assumed ranges (MECH-RANGE)
 lidar_x = 57.0
 lidar_y = -5.0
@@ -101,6 +101,7 @@ range_checks = [
     { file = "hardware.toml", table = "wheels", key = "track", gates = ["MECH-FOOT"] },
     { file = "hardware.toml", table = "wheels", key = "tyre_d", gates = ["MECH-FOOT"] },
     { file = "hardware.toml", table = "wheels", key = "steer_margin", gates = ["MECH-FOOT"] },
+    { file = "hardware.toml", table = "wheels", key = "axle_offset_x", gates = ["MECH-FOOT"] },
     { file = "hardware.toml", table = "mapper_ears", key = "thickness", gates = ["MECH-MOUNT", "MECH-INTERFERE"] },
     { file = "hardware.toml", table = "mapper_ears", key = "width", gates = ["MECH-INTERFERE", "MECH-CABLE"] },
     { file = "hardware.toml", table = "mapper_ears", key = "reach", gates = ["MECH-INTERFERE", "MECH-LOCK"] },
