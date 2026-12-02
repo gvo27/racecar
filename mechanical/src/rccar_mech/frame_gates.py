@@ -514,7 +514,7 @@ def _fov(ctx):
 
 # ---- MECH-CABLE ---------------------------------------------------------------------------------------------------
 
-STAY = ("deck", "ref_wing")  # parts that a plug may pass by: the deck (checked by the plug sweep), the wing nuts
+STAY = ("deck",)  # the deck is checked by the plug sweep; every other part blocks the plug column
 
 
 def plug_box(

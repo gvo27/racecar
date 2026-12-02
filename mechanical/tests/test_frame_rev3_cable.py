@@ -137,3 +137,12 @@ def test_plug_without_a_size_is_not_checked(built):
 
 def test_no_part_overlaps(built):
     assert checks.interference(checks.parts(built[0])) == []
+
+
+def test_hole_under_a_wing_nut_fails(built):
+    """The wing nuts stay on while a plug goes through: a hole in a wing nut column is blocked."""
+    _, cfg, facts, comp = built
+    moved = copy.deepcopy(cfg)
+    hole(moved, "jst_rear")["x"], hole(moved, "jst_rear")["y"] = -100.0, 20.0
+    asm = model.assemble_all(comp, moved, facts)
+    assert any("blocked by ref_wing_rl" in f.message for f in errs(built, asm, moved))
