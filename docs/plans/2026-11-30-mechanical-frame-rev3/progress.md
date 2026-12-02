@@ -2,9 +2,9 @@
 
 ## Current state
 - Verified now: the gate framework (`mechanical/src/rccar_mech/gates.py`): profiles, roles, contracts and the 5 result states. `make mech-check MODEL=test_bracket` gives the same findings as before. No rev3 model exists.
-- Active feature: `gate-framework` (`in_progress`, waits for the evaluator verdict).
+- Active feature: `components` (`in_progress`). `gate-framework` is `passing`.
 - Blocker: none.
-- Next step: after Accept, set `gate-framework` to `passing` and start `components`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Next step: `components`: facts with status and source, component contracts for the rev3 roles. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
 

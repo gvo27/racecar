@@ -11,13 +11,14 @@
         "The existing checks run as gates. make mech-check MODEL=test_bracket: exit 0, with the same findings as before the change",
         "A test changes the fastener, the sensor and the chassis one at a time, only in the profile and the component. The gate code does not change, and a wrong component fails its gate"
       ],
-      "status": "in_progress",
+      "status": "passing",
       "evidence": [
         "make mech-test: 69 passed (ruff check and format clean). tests/test_gates.py: unknown gate, missing role, duplicate id, duplicate gate in a profile, empty selection, unknown role kind, unknown component and a broken contract each give an error",
         "test_release_refuses_not_checked: a gate with a value that is not measured gives not_checked; mech-check exits 0, mech-check --release exits 1. make mech-release runs check --release",
         "make mech-check MODEL=test_bracket: exit 0, 9 base gates pass. report.json findings, errors, warnings, holes, mass and file hashes are equal to the run before the change",
         "test_swap_one_component_in_the_profile: the fastener (m3, m4_wrong), the sensor (tall) and the chassis (tt02) change one at a time, only in the profile; the gate code does not change; only the gate of the changed role changes state, and each wrong component fails its gate",
-        "make checks: 312 passed. make context: no findings"
+        "make checks: 312 passed. make context: no findings",
+        "feature-evaluator 2026-12-01: Revise (progress.md handoff), fixed in 67785b8, then Accept (all rubric categories 2). make mech-release not run end to end: it writes the tracked release folder"
       ],
       "notes": ""
     },
@@ -32,7 +33,7 @@
         "The bolt length is calculated from the stud stack and the wing nut, and it is a store length. A stack that needs a length that is not stocked fails",
         "An STL export test at the pinned build123d shows that a smaller tolerance reduces the deviation of a curved part"
       ],
-      "status": "not_started",
+      "status": "in_progress",
       "evidence": [],
       "notes": ""
     },
