@@ -4,9 +4,17 @@
 - Verified now: gate framework, components, anchor pair and deck lock (`passing`). Model `frame_rev3` has the deck on four M4 studs, the power board, the Pi 5 and the lidar (16 gates pass). Models `lock_coupon` and `lock_joint` pass. No cable holes or labels yet.
 - Active feature: `cable-holes` (`in_progress`). `gate-framework`, `components`, `anchor-pair` and `deck-lock` are `passing`. `payload-lidar` is `blocked`: all agent steps pass, the owner SolidWorks look is open.
 - Blocker: `payload-lidar` waits for the owner to look at `build/mech/frame_rev3/frame_rev3.step` in SolidWorks.
-- Next step: `cable-holes`. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Next step: after the evaluator gives Accept for `cable-holes`, start `hole-labels`. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
+
+### 2026-12-01 (cable-holes)
+- Goal: feature `cable-holes`.
+- Done: `parts/cable.py` (slots sized from the connector components), 4 holes in `frame_rev3.toml`, gate MECH-CABLE.
+- Verification run: `make mech-test` (150 passed), `make mech-check MODEL=frame_rev3` (exit 0, 17 gates), `make checks` (312 passed), `make context` (no findings).
+- Commits: branch `mech-frame-rev3-build`.
+- Risk: the JST pin count and the USB-A and RJ45 plug sizes are `assumed`. The cable bend radius is not checked.
+- Next step: see "Current state".
 
 ### 2026-12-01 (payload-lidar)
 - Goal: feature `payload-lidar`.

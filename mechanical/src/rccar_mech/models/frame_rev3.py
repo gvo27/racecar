@@ -7,8 +7,8 @@ from build123d import Box, Color, Compound, Cylinder, Pos, Shape
 
 from rccar_mech import checks, components, params
 from rccar_mech.parts import anchor as anchor_part
+from rccar_mech.parts import cable, payload, place
 from rccar_mech.parts import deck as deck_part
-from rccar_mech.parts import payload, place
 
 STL_TOLERANCE = 0.01
 ANCHOR_COLOR = Color(0.2, 0.45, 0.85)
@@ -111,6 +111,8 @@ def assemble(
         add(f"ref_chassis_zone_{name}", lambda end=end: chassis_zone(chassis, cfg, end), CHASSIS_COLOR)
     top = chassis.shelf_top_z + cfg["deck_t"]
     adds, cuts, refs = payload_parts(load[0], cfg, load[1], top) if load else ([], [], {})
+    if load and cfg.get("cable_holes"):
+        cuts += cable.cutters(cfg, load[0], print_cfg, chassis.shelf_top_z)
 
     def make_deck():
         d = deck(chassis, lock, cfg, print_cfg)
@@ -153,7 +155,7 @@ def acceptance(asm: Compound, cfg: dict) -> list[checks.Finding]:
 
 # ---- payload ------------------------------------------------------------------------------------------------------
 
-PAYLOAD_ROLES = ("board.power", "board.compute", "sensor.lidar", "screw.lidar")
+PAYLOAD_ROLES = ("board.power", "board.compute", "sensor.lidar", "screw.lidar", "connector.cable", "connector.usb_eth")
 BOARD_COLOR = Color(0.2, 0.55, 0.2, 0.45)
 LIDAR_COLOR = Color(0.6, 0.2, 0.6, 0.45)
 

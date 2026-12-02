@@ -59,6 +59,22 @@ lidar_yaw = -90.0
 # smallest thread length of a lidar screw in its insert
 screw_engage = 4.0
 
+# cable holes (owner): 2 or 3 holes for a JST header on the center line, away from the edges, and one hole for a
+# USB-A or an Ethernet plug near the Pi and the power board. Each slot takes the whole plug of its connector
+# component, cable_clearance on each side and hole_comp. along: the long axis of the slot. cable_plug_len: the plug
+# length that must pass (free column above and below the hole, and the plug zone at the lidar ports).
+# cable_edge_min: smallest distance from a hole to the deck edge. cable_web_min: smallest web between two holes
+cable_clearance = 0.5
+cable_plug_len = 25.0
+cable_edge_min = 15.0
+cable_web_min = 3.0
+cable_holes = [
+    { name = "jst_rear", connector = "connector.cable", x = -98.0, y = 0.0, along = "y" },
+    { name = "jst_center_rear", connector = "connector.cable", x = -14.0, y = 0.0, along = "x" },
+    { name = "jst_center_front", connector = "connector.cable", x = 10.0, y = 0.0, along = "x" },
+    { name = "usb_eth", connector = "connector.usb_eth", x = -14.0, y = 24.0, along = "x" },
+]
+
 [profile]
 gates = [
     "MECH-LABEL",
@@ -77,6 +93,7 @@ gates = [
     "MECH-PATH",
     "MECH-MOUNT",
     "MECH-FOV",
+    "MECH-CABLE",
 ]
 
 [profile.components]
@@ -86,3 +103,5 @@ gates = [
 "sensor.lidar" = "slamtec_mapper"
 "board.power" = "pcb_rev3"
 "board.compute" = "pi5"
+"connector.cable" = "jst_xh"
+"connector.usb_eth" = "usb_a_rj45"

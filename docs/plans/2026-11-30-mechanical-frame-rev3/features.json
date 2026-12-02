@@ -134,7 +134,14 @@
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. MECH-WALL and MECH-CONT also pass for the deck with slots and cutouts. The gates cover slots, which MECH-HOLE cannot find"
       ],
       "status": "in_progress",
-      "evidence": [],
+      "evidence": [
+        "Step 1: the plug sizes are facts with status and source: [jst_xh] (confirmed, JST catalog page 96, docs/datasheets/connector_jst_xh.md), [jst_xh_count] 4 pins (assumed, owner to confirm), [plug_usb_a] and [plug_rj45] (assumed, owner to measure the cables). The owner gave the cable use on 2026-12-01 (servo, motor, future encoder; one USB-A and Ethernet hole); the exact plug sizes are not confirmed",
+        "make mech-test: 150 passed (ruff clean). tests/test_frame_rev3_cable.py: test_cable_holes_pass (MECH-CABLE on the model), 3 JST holes on the center line and 1 USB-A/RJ45 hole (owner: 2 or 3, and one), deck still one solid",
+        "Bad cases fail with the named reason: hole for the wire only ('meets the deck'), slot without hole_comp ('meets the deck'), blind hole ('meets the deck' at jst_rear), part over a hole ('blocked by ref_block'), hole near the deck edge ('from the deck edge'), two holes too close ('web' between the center holes), hole too close to a lidar insert hole ('web'), part in the lidar plug zone ('lidar ports'), plug with no size (NotChecked, so the gate state is not_checked)",
+        "During the work the good case found that a rectangular plug does not fit a round-ended slot of the same length. The straight part of each slot now has the plug width. The edge and web checks measure the hole voids of the deck (not the plug rectangle), against every other hole, slot and pocket",
+        "make mech-check MODEL=frame_rev3: exit 0, 17 gates pass (with MECH-CABLE, MECH-WALL and MECH-CONT on the deck with slots), printed mass 332.4 g. Iso picture looked at: two JST slots on the center line between the board and the lidar, the USB-A/RJ45 slot beside them toward the Pi, one JST slot behind the board",
+        "make checks: 312 passed. make context: no findings"
+      ],
       "notes": ""
     },
     {

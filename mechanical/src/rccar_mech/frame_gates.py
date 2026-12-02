@@ -11,10 +11,10 @@ from collections import deque
 
 import numpy as np
 import trimesh
-from build123d import Axis, Box, Compound, Cylinder, Face, Pos, Shape
+from build123d import Axis, Box, Compound, Cylinder, Face, Pos, Rot, Shape, Vector, extrude
 
 from rccar_mech import checks, meshdist, params
-from rccar_mech.gates import REGISTRY
+from rccar_mech.gates import REGISTRY, NotChecked
 from rccar_mech.parts import anchor as anchor_part
 from rccar_mech.parts import payload
 
@@ -510,3 +510,121 @@ def fov(asm, lidar, chassis, cfg) -> list[checks.Finding]:
 @REGISTRY.gate("MECH-FOV", roles=("sensor.lidar", "chassis"), summary="optical band free, lidar highest and lowest")
 def _fov(ctx):
     return fov(ctx.asm, ctx.component("sensor.lidar"), ctx.component("chassis"), ctx.cfg)
+
+
+# ---- MECH-CABLE ---------------------------------------------------------------------------------------------------
+
+STAY = ("deck", "ref_wing")  # parts that a plug may pass by: the deck (checked by the plug sweep), the wing nuts
+
+
+def plug_box(
+    plug, along: str, clearance: float, x: float, y: float, zc: float, length: float, grow: float = 0.0
+) -> Shape:
+    """The plug section plus its clearance on each side (and grow), length along z, centered at zc."""
+    w, t = plug.width + 2 * clearance + grow, plug.thickness + 2 * clearance + grow
+    sx, sy = (w, t) if along == "x" else (t, w)
+    return Pos(x, y, zc) * Box(sx, sy, length)
+
+
+def cable(asm, cfg, comp, chassis, print_cfg) -> list[checks.Finding]:
+    """Each plug of the design file goes through its hole: the plug section with its clearance moves straight down
+    from above the deck to below it and meets no material. Above and below the deck its column is free of other
+    parts. Each hole is at least cable_edge_min from the deck edge and min_wall from other holes. The plug zone at
+    the lidar ports is free."""
+    parts = by_label(asm)
+    deck = parts.get("deck")
+    if deck is None:
+        return [_err("MECH-CABLE", "deck", "missing part")]
+    z0 = chassis.shelf_top_z
+    z1 = z0 + cfg["deck_t"]
+    ln = cfg["cable_plug_len"]
+    filled = Face(deck_top_face(deck).outer_wire())
+    others = {lbl: p for lbl, p in parts.items() if not lbl.startswith(STAY)}
+    out = []
+    for h in cfg["cable_holes"]:
+        where = f"{h['name']} ({h['x']:.1f}, {h['y']:.1f})"
+        plug = comp[h["connector"]]
+        if any(v is None for v in (plug.width, plug.thickness)):
+            raise NotChecked(f"{plug.name}: plug size")
+        # the printed slot is hole_comp smaller than the CAD slot: the CAD slot must take the plug, the clearance
+        # and hole_comp (0.01 mm less, so that equal faces do not count as an overlap)
+        grow = print_cfg["limits"]["hole_comp"] - 0.01
+        box = plug_box(plug, h["along"], cfg["cable_clearance"], h["x"], h["y"], 0, cfg["deck_t"], grow)
+        for dz in (z0 - cfg["deck_t"] / 2, (z0 + z1) / 2, z1 + cfg["deck_t"] / 2):
+            v = checks._volume(deck.intersect(Pos(0, 0, dz) * box))
+            if v > checks.VOL_TOL:
+                out.append(_err("MECH-CABLE", where, f"{plug.name} with clearance meets the deck ({v:.2f} mm3)"))
+                break
+        column = plug_box(
+            plug, h["along"], cfg["cable_clearance"], h["x"], h["y"], z0 + cfg["deck_t"] / 2, 2 * ln + cfg["deck_t"]
+        )
+        for lbl, p in others.items():
+            if checks._volume(column.intersect(p)) > checks.VOL_TOL:
+                out.append(_err("MECH-CABLE", where, f"plug path blocked by {lbl}"))
+    out += _hole_voids(deck, cfg, filled, z0, z1)
+    out += _lidar_plug_zone(parts, cfg, comp, chassis)
+    return out
+
+
+def _hole_voids(deck, cfg, filled, z0: float, z1: float) -> list[checks.Finding]:
+    """Measured on the deck: the void of each cable hole (the deck outline minus the deck) is at least
+    cable_edge_min from the deck edge and cable_web_min from every other void (other holes, slots, pockets)."""
+    prism = extrude(filled, amount=z1 - z0, dir=(0, 0, -1))
+    voids = list((prism - deck).solids())
+    edge_wire = filled.outer_wire()
+    out = []
+    for h in cfg["cable_holes"]:
+        where = f"{h['name']} ({h['x']:.1f}, {h['y']:.1f})"
+        mine = [v for v in voids if v.is_inside(Vector(h["x"], h["y"], (z0 + z1) / 2))]
+        if len(mine) != 1:
+            out.append(_err("MECH-CABLE", where, f"{len(mine)} holes at the hole position, need 1"))
+            continue
+        v = mine[0]
+        edge = v.distance_to(edge_wire)
+        if edge < cfg["cable_edge_min"] - NUM_TOL:
+            out.append(_err("MECH-CABLE", where, f"{edge:.1f} mm from the deck edge, need {cfg['cable_edge_min']}"))
+        for o in voids:
+            if o is v or checks._bbox_gap(o.bounding_box(), v.bounding_box()) >= cfg["cable_web_min"]:
+                continue
+            d = v.distance_to(o)
+            if d < cfg["cable_web_min"] - NUM_TOL:
+                c = o.bounding_box().center()
+                msg = f"web {d:.2f} mm to the hole at ({c.X:.1f}, {c.Y:.1f}), need {cfg['cable_web_min']}"
+                out.append(_err("MECH-CABLE", where, msg))
+    return out
+
+
+def _lidar_plug_zone(parts, cfg, comp, chassis) -> list[checks.Finding]:
+    """Room for the plugs at the lidar port side: a box of cable_plug_len out from the port face, as wide as the
+    body, from the seat up to the optical band."""
+    lid = comp.get("sensor.lidar")
+    if lid is None or "ref_lidar" not in parts:
+        return []
+    z_seat = chassis.shelf_top_z + cfg["deck_t"]
+    # ports_side -1: the ports are right of the arrow (arrow yaw - 90)
+    a = math.radians(cfg["lidar_yaw"] + 90 * lid.ports_side)
+    d = lid.body / 2 + cfg["cable_plug_len"] / 2
+    cx, cy = cfg["lidar_x"] + d * math.cos(a), cfg["lidar_y"] + d * math.sin(a)
+    zone = (
+        Pos(cx, cy, z_seat + lid.window_z0 / 2)
+        * Rot(0, 0, math.degrees(a))
+        * Box(cfg["cable_plug_len"], lid.body, lid.window_z0)
+    )
+    out = []
+    for lbl, p in parts.items():
+        if lbl.startswith(("ref_lidar", "ref_screw_lidar", "deck")):
+            continue
+        v = checks._volume(zone.intersect(p))
+        if v > checks.VOL_TOL:
+            out.append(_err("MECH-CABLE", "lidar ports", f"plug zone blocked by {lbl} ({v:.2f} mm3)"))
+    return out
+
+
+@REGISTRY.gate(
+    "MECH-CABLE",
+    roles=("connector.cable", "connector.usb_eth", "chassis", "sensor.lidar"),
+    summary="each plug goes through its hole, holes away from edges and each other, lidar plugs have room",
+)
+def _cable(ctx):
+    comp = {r: ctx.component(r) for r in ("connector.cable", "connector.usb_eth", "sensor.lidar")}
+    return cable(ctx.asm, ctx.cfg, comp, ctx.component("chassis"), ctx.facts["print.toml"])

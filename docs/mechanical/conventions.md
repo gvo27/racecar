@@ -48,7 +48,8 @@
 | MECH-CONT | Each printed part is one solid, and each carried part has a path of touching parts to the chassis (frame rev3) |
 | MECH-PATH | The deck lifts off the studs with no collision, also with the rear studs at the span tolerance (frame rev3) |
 | MECH-MOUNT | The deck has each payload mount hole (board files, lidar datasheet, placement of the design file), and a store screw fits the lidar insert (frame rev3) |
-| MECH-FOV | The lidar sits on the deck top, no other part reaches its optical band, and the lidar is the highest part (frame rev3) |
+| MECH-FOV | The lidar sits on the deck top, no other part reaches its optical band, and the lidar is the highest part. Its ports point to the car center (frame rev3) |
+| MECH-CABLE | Each plug with its clearance goes through its cable hole, the plug column and the lidar plug zone are free, and the holes keep their distance from the edge and from other holes (frame rev3) |
 
 ## Gates and profiles
 - `make mech-check` runs gates (`mechanical/src/rccar_mech/gates.py`). A gate is one registered check with an id, the roles that it needs and a function that returns findings.
