@@ -116,7 +116,7 @@ def test_chassis_anchor_from_the_owner_stl_facts(comp):
 
 def test_unknown_component_name():
     with pytest.raises(gates.GateError):
-        components.COMPONENTS.resolve({"lock.deck": "m5_stud_wing"}, {})
+        components.COMPONENTS.resolve({"lock.deck": "m6_stud_wing"}, {})
 
 
 def _max_deviation(tmp_path, tol, r):

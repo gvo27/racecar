@@ -1,4 +1,4 @@
-"""Frame rev3: two owner anchors, four M4 studs, the deck (later features) and the payload. Parameters:
+"""Frame rev3: two owner anchors, four M4 studs with wing nuts, the one-piece deck and the payload. Parameters:
 config/frame_rev3.toml. Plan: docs/plans/2026-11-30-mechanical-frame-rev3/README.md"""
 
 import copy
@@ -7,9 +7,11 @@ from build123d import Box, Color, Compound, Cylinder, Pos, Shape
 
 from rccar_mech import checks, components, params
 from rccar_mech.parts import anchor as anchor_part
+from rccar_mech.parts import deck as deck_part
 
 STL_TOLERANCE = 0.01
 ANCHOR_COLOR = Color(0.2, 0.45, 0.85)
+DECK_COLOR = Color(0.95, 0.55, 0.1)
 CHASSIS_COLOR = Color(0.35, 0.35, 0.35, 0.5)
 STEEL = Color(0.6, 0.6, 0.62)
 CORNERS = {(1, 1): "fl", (1, -1): "fr", (-1, 1): "rl", (-1, -1): "rr"}
@@ -26,7 +28,7 @@ def resolve(cfg: dict) -> tuple[dict, dict]:
 
 
 def stud_hole_d(lock, print_cfg: dict) -> float:
-    return lock.clear_d + print_cfg["limits"]["hole_comp"]
+    return deck_part.hole_d(lock, print_cfg)
 
 
 def grip(chassis, lock, cfg: dict) -> float:
@@ -34,11 +36,20 @@ def grip(chassis, lock, cfg: dict) -> float:
     return chassis.anchor.shelf_t + cfg["deck_t"] + lock.washer_t
 
 
+def bolt_length(chassis, lock, cfg: dict) -> float:
+    """The store length for the grip. Without one: the longest store length (the gate reports it)."""
+    return lock.length(grip(chassis, lock, cfg)) or max(lock.lengths)
+
+
+def corner(x: float, y: float) -> str:
+    return CORNERS[(1 if x > 0 else -1, 1 if y > 0 else -1)]
+
+
 def stud(chassis, lock, cfg: dict, x: float, y: float) -> Shape:
     """One stud: bolt head below the shelf, shank, and the washer and the hex nut on the shelf top. Round envelopes
     (across the corners of the hexagons)."""
     z_bot = chassis.shelf_top_z - chassis.anchor.shelf_t
-    length = lock.length(grip(chassis, lock, cfg)) or lock.min_length(grip(chassis, lock, cfg))
+    length = bolt_length(chassis, lock, cfg)
     hex_r = lock.head_s / 3**0.5
     s = Pos(x, y, z_bot - lock.head_k / 2) * Cylinder(hex_r, lock.head_k)
     s += Pos(x, y, z_bot + length / 2) * Cylinder(lock.thread_d / 2, length)
@@ -47,6 +58,18 @@ def stud(chassis, lock, cfg: dict, x: float, y: float) -> Shape:
     z += lock.washer_t
     s += Pos(x, y, z + lock.nut_m / 2) * Cylinder(lock.nut_s / 3**0.5, lock.nut_m)
     return s
+
+
+def wing(lock, x: float, y: float, z_deck_top: float) -> Shape:
+    """The washer and the wing nut envelope on the deck top (rings around the shank)."""
+    w = Pos(x, y, z_deck_top + lock.washer_t / 2) * (
+        Cylinder(lock.washer_od / 2, lock.washer_t) - Cylinder(lock.thread_d / 2, lock.washer_t)
+    )
+    z = z_deck_top + lock.washer_t
+    w += Pos(x, y, z + lock.wing_h / 2) * (
+        Cylinder(lock.wing_span / 2, lock.wing_h) - Cylinder(lock.thread_d / 2, lock.wing_h)
+    )
+    return w
 
 
 def chassis_zone(chassis, cfg: dict, end: int) -> Shape:
@@ -58,19 +81,36 @@ def chassis_zone(chassis, cfg: dict, end: int) -> Shape:
     return anchor_part.pose(chassis, end) * zone
 
 
-def assemble(chassis, lock, cfg: dict, print_cfg: dict, anchors: dict | None = None) -> Compound:
-    """The assembly. anchors: label -> a replacement part (tests of the gates)."""
+def deck(chassis, lock, cfg: dict, print_cfg: dict) -> Shape:
+    return deck_part.deck(cfg, lock, print_cfg, anchor_part.studs_car(cfg), chassis.shelf_top_z)
+
+
+def assemble(
+    chassis, lock, cfg: dict, print_cfg: dict, replace: dict | None = None, extra: dict | None = None
+) -> Compound:
+    """The assembly. replace: label -> a replacement part, or None to remove it. extra: label -> an added part.
+    Both are for the tests of the gates."""
+    replace = replace or {}
     d = stud_hole_d(lock, print_cfg)
     out = []
-    for name, end in anchor_part.ENDS.items():
-        label = f"anchor_{name}"
-        part = (anchors or {}).get(label) or anchor_part.anchor(chassis, cfg, d, end)
-        out.append(_named(copy.copy(part), label, ANCHOR_COLOR))
-        out.append(_named(chassis_zone(chassis, cfg, end), f"ref_chassis_zone_{name}", CHASSIS_COLOR))
+
+    def add(label, make, color):
+        part = replace[label] if label in replace else make()
+        if part is not None:
+            out.append(_named(copy.copy(part), label, color))
+
+    for name, end in anchor_part.ends(cfg).items():
+        add(f"anchor_{name}", lambda end=end: anchor_part.anchor(chassis, cfg, d, end), ANCHOR_COLOR)
+        add(f"ref_chassis_zone_{name}", lambda end=end: chassis_zone(chassis, cfg, end), CHASSIS_COLOR)
+    add("deck", lambda: deck(chassis, lock, cfg, print_cfg), DECK_COLOR)
+    top = chassis.shelf_top_z + cfg["deck_t"]
     for x, y in anchor_part.studs_car(cfg):
-        corner = CORNERS[(1 if x > 0 else -1, 1 if y > 0 else -1)]
-        out.append(_named(stud(chassis, lock, cfg, x, y), f"ref_stud_{corner}", STEEL))
-    return Compound(children=out, label="frame_rev3")
+        c = corner(x, y)
+        add(f"ref_stud_{c}", lambda x=x, y=y: stud(chassis, lock, cfg, x, y), STEEL)
+        add(f"ref_wing_{c}", lambda x=x, y=y: wing(lock, x, y, top), STEEL)
+    for label, part in (extra or {}).items():
+        out.append(_named(copy.copy(part), label, CHASSIS_COLOR))
+    return Compound(children=out, label=cfg.get("name", "frame_rev3"))
 
 
 def build(cfg: dict) -> Compound:
@@ -80,5 +120,5 @@ def build(cfg: dict) -> Compound:
 
 def acceptance(asm: Compound, cfg: dict) -> list[checks.Finding]:
     labels = {p.label for p in checks.parts(asm)}
-    need = {"anchor_front", "anchor_rear"}
+    need = {f"anchor_{n}" for n in cfg["ends"]} | {"deck"}
     return [checks.Finding("MECH-PARTS", "error", n, "missing part") for n in sorted(need - labels)]

@@ -224,6 +224,19 @@ lengths = [6.0, 8.0, 10.0, 12.0, 16.0, 20.0]
 status = "assumed"
 source = "store lengths are an estimate; owner to confirm the screws that the store sells"
 
+[deck_lock_m5]
+# the same lock with M5 parts: only for the swap test of the gates (lock coupon), not for the car
+thread = "M5-0.8"
+clear_d = 5.5
+wing_span = 26.0
+wing_h = 13.0
+wing_m = 6.5
+finger_room = 10.0
+wrench_w = 21.0
+lengths = [10.0, 12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0]
+status = "assumed"
+source = "DIN 315 M5 values from https://www.fasten.it/en/norms/norm/din_315 (not the standard); clear_d ISO 273 medium (secondary); wrench_w and lengths are estimates"
+
 # ---- fasteners -------------------------------------------------------------------------------------------------------
 [fasteners]
 # m3_insert_hole: hole for an M3 heat-set insert. m25_pilot: hole for an M2.5 thread-forming screw into plastic

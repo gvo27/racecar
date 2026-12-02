@@ -285,6 +285,7 @@ def usb_a_and_rj45(facts: dict) -> Plug:
 
 
 COMPONENTS.add("lock", "m4_stud_wing", stud_lock)
+COMPONENTS.add("lock", "m5_stud_wing", lambda facts: stud_lock(facts, "deck_lock_m5"))
 COMPONENTS.add("screw", "m3_csk_insert", m3_csk_insert)
 COMPONENTS.add("sensor", "slamtec_mapper", slamtec_mapper)
 COMPONENTS.add("chassis", "tt02_owner_anchors", tt02_owner_anchors)

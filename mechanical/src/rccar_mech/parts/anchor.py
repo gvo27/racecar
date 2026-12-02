@@ -28,9 +28,14 @@ def pose(chassis, end: int) -> Location:
     return Pos(x, 0, chassis.shelf_top_z) * Rot(0, 0, -90 * end)
 
 
+def ends(cfg: dict) -> dict[str, int]:
+    """The anchors of the model (design file `ends`, for example ["front", "rear"])."""
+    return {n: ENDS[n] for n in cfg["ends"]}
+
+
 def studs_car(cfg: dict) -> list[tuple[float, float]]:
-    """(x, y) of the four studs in the car frame (design file: stud_x, stud_y)."""
-    return [(e * cfg["stud_x"], s * cfg["stud_y"]) for e in (1, -1) for s in (1, -1)]
+    """(x, y) of the studs in the car frame (design file: stud_x, stud_y), two at each anchor of the model."""
+    return [(e * cfg["stud_x"], s * cfg["stud_y"]) for e in ends(cfg).values() for s in (1, -1)]
 
 
 def studs_stl(cfg: dict, chassis, end: int) -> list[tuple[float, float]]:

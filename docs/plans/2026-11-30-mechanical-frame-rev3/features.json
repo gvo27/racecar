@@ -83,7 +83,15 @@
         "The same gates pass on a small test joint with another fastener size. Only its profile and components change"
       ],
       "status": "in_progress",
-      "evidence": [],
+      "evidence": [
+        "make mech-test: 118 passed (ruff clean). tests/test_frame_rev3_deck.py: MECH-MATE, MECH-LOCK (below the shelf and on the deck), MECH-CONT and MECH-PATH each pass on the model (test_good_deck_passes) and fail on bad cases",
+        "Bad cases fail with the named reason: hole moved 1 mm ('no deck hole'), threaded deck hole ('no deck hole' at the front, 'slot narrower' at the rear), short bolt ('no store length', 'below the full wing nut'), pocket that touches the stud nut ('gap'), thin wall above the pocket ('wall above the pocket'), blocked wrench ('wrench'), blocked finger room ('finger room'), washer over an edge, deck in two solids ('2 solids'), deck 0.5 mm above the shelves (MECH-CONT and MECH-MATE), round rear holes with a 1 mm span error (MECH-PATH), a fixed part 3 mm over the deck (MECH-PATH)",
+        "During the work the rear-slot test found a gap in MECH-MATE: a slot of thread width passed, because the probe had the shank diameter. The gate now probes with the clearance diameter",
+        "make mech-check MODEL=frame_rev3: exit 0, 14 gates pass, printed mass 282.3 g, top z 66.5 mm (refs 77.9 mm). make mech-check MODEL=lock_coupon: exit 0. Iso picture looked at: narrow deck ends on the shelves, wide middle, four stud and wing envelopes",
+        "test_deck_fits_the_bed_and_the_width_limits: MECH-BED passes on the 250 x 250 bed (deck 248 x 144 mm), length 268 mm or less, width over each anchor 80 mm or less",
+        "tests/test_lock_coupon.py: the same 8 gates pass on the M4 lock coupon. With only the profile changed to m5_stud_wing, MECH-LOCK fails ('wall above the pocket': the M5 nut needs a deeper pocket); with deck_t 8.0 all 8 gates pass. [deck_lock_m5] is assumed (DIN 315 M5 from fasten.it)",
+        "make checks: 312 passed. make context: no findings"
+      ],
       "notes": ""
     },
     {

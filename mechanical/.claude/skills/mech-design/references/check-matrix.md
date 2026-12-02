@@ -18,7 +18,10 @@ The automatic checks run as gates in `make mech-check MODEL=<model>` (`gates.py`
 | MECH-EXPORT | The STEP and STL files exist. A warning if the model has no printed part | - |
 | MECH-ACCEPT | The `acceptance()` findings of the model | What the acceptance list does not name |
 | MECH-ANCHOR | Each anchor, moved back to the STL frame with its stud holes filled, equals the owner STL: box, volume and surface distance both ways, in a tolerance from the STL mesh. The chassis holes, the span, the center and the width match the facts | A wrong fact in `[anchor_owner]` that the STL also has. The fit on the car |
-| MECH-LOCK | Below the shelf: each stud head is outside the chassis zone (`free_from_edge`), and an open-end wrench has room from the side of the car, clear of the chassis zone and the anchor legs | The real wrench and the real chassis parts: confirm on the anchor coupon |
+| MECH-LOCK | Below the shelf: each stud head is outside the chassis zone (`free_from_edge`), and an open-end wrench has room from the side of the car. On the deck: a store bolt length takes the full wing nut thread, the deck clears the stud (`lock_min_gap`), the wall above the pocket is at least `min_wall`, the wing washer bears on the deck and is not over an edge, and no other part is in the wing sweep or the finger room | The real wrench, wing nut and fingers: confirm on the lock coupon. Loosening under vibration |
+| MECH-MATE | Each stud axis goes through a shelf hole and a deck hole of the clearance size (rear: a slot of that width over the span tolerance). The deck bottom rests on each shelf | Hole position errors along the slot. The clamp force |
+| MECH-CONT | Each printed part is one solid. Each carried part (deck, payload) reaches a chassis zone through touching parts | Strength and stiffness of the path. A contact of zero area counts as a contact |
+| MECH-PATH | The deck and the carried parts lift straight up past the fixed parts (anchors, studs, chassis) in steps of `path_step`, also with the rear studs moved by `span_tol` | A path that is not straight up. A feature thinner than `path_step` |
 
 ## Manual review (the checks cannot do this)
 - Look at the iso PNG and the SVG views. Is the shape the intent? Are the ref envelopes at the correct places?

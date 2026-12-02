@@ -1,12 +1,20 @@
 # Progress: mechanical-frame-rev3
 
 ## Current state
-- Verified now: the gate framework and the rev3 components (both `passing`). Model `frame_rev3` has the two owner anchors, the four stud envelopes and the chassis zones. MECH-ANCHOR and MECH-LOCK (below the shelf) pass. No deck yet.
+- Verified now: gate framework, components and the anchor pair (`passing`). Model `frame_rev3` has the deck on four M4 studs with wing nuts (14 gates pass). Model `lock_coupon` is the lock test print. No payload yet.
 - Active feature: `deck-lock` (`in_progress`). `gate-framework`, `components` and `anchor-pair` are `passing`.
 - Blocker: none.
-- Next step: `deck-lock`: deck plate, stud holes and rear slots, pockets, wing nuts; gates MECH-MATE, MECH-LOCK (deck), MECH-CONT, MECH-PATH; lock coupon with an M5 swap test. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Next step: after the evaluator gives Accept for `deck-lock`, start `payload-lidar`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
+
+### 2026-12-01 (deck-lock)
+- Goal: feature `deck-lock`.
+- Done: `parts/deck.py` (outline, round front holes, rear slots, nut pockets), wing nut envelopes, gates MECH-MATE, MECH-CONT, MECH-PATH and MECH-LOCK on the deck, model `lock_coupon`, M5 lock for the swap test.
+- Verification run: `make mech-test` (118 passed), `make mech-check` for `frame_rev3` and `lock_coupon` (exit 0), `make checks` (312 passed), `make context` (no findings).
+- Commits: branch `mech-frame-rev3-build`.
+- Risk: the deck is 6.5 mm thick and spans 208 mm between the shelves. No check proves its stiffness. The finger room (10 mm all round) is `assumed`.
+- Next step: see "Current state".
 
 ### 2026-12-01 (anchor-pair)
 - Goal: feature `anchor-pair`.

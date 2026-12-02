@@ -43,7 +43,10 @@
 | MECH-ACCEPT | Gate that runs the `acceptance()` of the model. Its findings keep their own ids (for example MECH-HOLE) |
 | MECH-PARTS | A part that the model needs is missing (model acceptance) |
 | MECH-ANCHOR | The owner anchor pair equals the owner STL and the anchor facts (frame rev3) |
-| MECH-LOCK | The deck stud locks: room for the head and the wrench below the shelf (frame rev3) |
+| MECH-LOCK | The deck stud locks: head and wrench room below the shelf, bolt length, pocket and hole gaps, wall above the pocket, washer on the deck, wing sweep and finger room (frame rev3) |
+| MECH-MATE | Each stud axis goes through a shelf hole and a deck hole or slot of the clearance size, and the deck rests on each shelf (frame rev3) |
+| MECH-CONT | Each printed part is one solid, and each carried part has a path of touching parts to the chassis (frame rev3) |
+| MECH-PATH | The deck lifts off the studs with no collision, also with the rear studs at the span tolerance (frame rev3) |
 
 ## Gates and profiles
 - `make mech-check` runs gates (`mechanical/src/rccar_mech/gates.py`). A gate is one registered check with an id, the roles that it needs and a function that returns findings.

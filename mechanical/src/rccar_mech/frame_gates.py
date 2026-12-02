@@ -1,15 +1,17 @@
 """Gates of the rev3 frame. They read the parts of the assembly by label and the facts of the components.
 Expected values come from the facts, the owner STL and the design file, never from the layout code of the model.
 
-Labels: anchor_front, anchor_rear (printed), ref_chassis_zone_front, ref_chassis_zone_rear (chassis and its bolts
-and nuts below the shelf), ref_stud_<fl|fr|rl|rr> (one stud: bolt, washers, nuts).
+Labels: anchor_front, anchor_rear, deck (printed), ref_chassis_zone_<front|rear> (chassis and its bolts and nuts
+below the shelf), ref_stud_<fl|fr|rl|rr> (bolt, washer and nut on the shelf), ref_wing_<corner> (washer and wing nut
+on the deck).
 """
 
 import math
+from collections import deque
 
 import numpy as np
 import trimesh
-from build123d import Box, Cylinder, Pos, Shape
+from build123d import Axis, Box, Compound, Cylinder, Face, Pos, Shape
 
 from rccar_mech import checks, meshdist, params
 from rccar_mech.gates import REGISTRY
@@ -21,6 +23,22 @@ NUM_TOL = 1e-3  # mm
 
 def _err(gate, where, msg):
     return checks.Finding(gate, "error", where, msg)
+
+
+def _area(shapes) -> float:
+    if shapes is None:
+        return 0.0
+    if isinstance(shapes, Shape):
+        return shapes.area
+    return sum(x.area for x in shapes)
+
+
+def as_shape(x) -> Shape | None:
+    """The result of a boolean as one shape (a ShapeList becomes a Compound), or None."""
+    if x is None or isinstance(x, Shape):
+        return x
+    items = list(x)
+    return Compound(items) if items else None
 
 
 def by_label(asm) -> dict[str, Shape]:
@@ -73,7 +91,7 @@ def anchor_findings(asm, chassis, cfg, stud_d: float) -> list[checks.Finding]:
     ref = trimesh.load(str(params.repo_path(a.stl)), force="mesh")
     tol_d, tol_v = stl_tolerance(ref, a)
     out = []
-    for name, end in anchor_part.ENDS.items():
+    for name, end in anchor_part.ends(cfg).items():
         label = f"anchor_{name}"
         if label not in parts:
             out.append(_err("MECH-ANCHOR", label, "missing part"))
@@ -84,7 +102,7 @@ def anchor_findings(asm, chassis, cfg, stud_d: float) -> list[checks.Finding]:
             local = local + c  # fill the approved stud holes
         out += [_err("MECH-ANCHOR", label, m) for m in compare_with_stl(local, ref, tol_d, tol_v)]
         out += _anchor_holes(label, part, chassis, stud_d)
-    if not out:
+    if not out and len(anchor_part.ends(cfg)) == 2:
         out += _pair(parts, chassis)
     return out
 
@@ -130,7 +148,7 @@ def _anchor(ctx):
     return anchor_findings(ctx.asm, ctx.component("chassis"), ctx.cfg, stud_d)
 
 
-# ---- MECH-LOCK (below the shelf) ---------------------------------------------------------------------------------
+# ---- MECH-LOCK ----------------------------------------------------------------------------------------------------
 
 
 def wrench_zone(lock, cfg, chassis, x: float, y: float) -> Shape:
@@ -145,6 +163,16 @@ def wrench_zone(lock, cfg, chassis, x: float, y: float) -> Shape:
     y_end = side * reach
     zone += Pos(x, (y + y_end) / 2, zc) * Box(lock.wrench_w, abs(y_end - y), h)
     return zone
+
+
+def hand_zone(lock, x: float, y: float, z_deck_top: float) -> Shape:
+    """The wing sweep and the finger room around it, from the deck top to the top of the wing nut."""
+    h = lock.washer_t + lock.wing_h
+    return Pos(x, y, z_deck_top + h / 2) * Cylinder(lock.wing_span / 2 + lock.finger_room, h)
+
+
+def _corner(x, y) -> str:
+    return {(1, 1): "fl", (1, -1): "fr", (-1, 1): "rl", (-1, -1): "rr"}[(1 if x > 0 else -1, 1 if y > 0 else -1)]
 
 
 def lock_below_shelf(asm, chassis, lock, cfg) -> list[checks.Finding]:
@@ -167,6 +195,210 @@ def lock_below_shelf(asm, chassis, lock, cfg) -> list[checks.Finding]:
     return out
 
 
+def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
+    """Bolt length, pocket and hole gaps, wall above the pocket, washer on the deck, wing sweep and finger room."""
+    parts = by_label(asm)
+    if "deck" not in parts:
+        return [_err("MECH-LOCK", "deck", "missing part")]
+    deck = parts["deck"]
+    out = []
+    grip = chassis.anchor.shelf_t + cfg["deck_t"] + lock.washer_t
+    if lock.length(grip) is None:
+        msg = f"no store length for grip {grip:.2f} mm: need {lock.min_length(grip):.2f}, longest {max(lock.lengths)}"
+        out.append(_err("MECH-LOCK", "bolt", msg))
+    top = deck.bounding_box().max.Z
+    z_deck_top = chassis.shelf_top_z + cfg["deck_t"]
+    if abs(top - z_deck_top) > NUM_TOL:
+        out.append(_err("MECH-LOCK", "deck", f"top z {top:.3f}, need {z_deck_top:.3f} (deck_t on the shelf)"))
+    pocket_depth = lock.washer_t + lock.nut_m + cfg["pocket_gap_z"]
+    min_wall = print_cfg["limits"]["min_wall"]
+    if cfg["deck_t"] - pocket_depth < min_wall - NUM_TOL:
+        out.append(_err("MECH-LOCK", "deck", f"wall above the pocket {cfg['deck_t'] - pocket_depth:.2f} < {min_wall}"))
+    hole = lock.clear_d + print_cfg["limits"]["hole_comp"]
+    top_face = deck.faces().filter_by(Axis.Z).sort_by(Axis.Z)[-1]
+    filled = Face(top_face.outer_wire())
+    others = {lbl: p for lbl, p in parts.items() if lbl != "deck"}
+    for x, y in anchor_part.studs_car(cfg):
+        c = _corner(x, y)
+        where = f"stud {c} ({x:.1f}, {y:.1f})"
+        stud = parts.get(f"ref_stud_{c}")
+        if stud is None:
+            out.append(_err("MECH-LOCK", where, "missing stud"))
+            continue
+        need_top = z_deck_top + lock.washer_t + lock.wing_m + 2 * lock.pitch
+        if stud.bounding_box().max.Z < need_top - NUM_TOL:
+            msg = f"bolt end z {stud.bounding_box().max.Z:.2f} below the full wing nut thread {need_top:.2f}"
+            out.append(_err("MECH-LOCK", where, msg))
+        gap = deck.distance_to(stud)
+        if gap < cfg["lock_min_gap"] - NUM_TOL:
+            out.append(_err("MECH-LOCK", where, f"deck to stud gap {gap:.3f} < {cfg['lock_min_gap']} mm"))
+        play = 0.0 if x > 0 else cfg["span_tol"]
+        ring = (lock.washer_od - hole) / 2 - play
+        if ring < cfg["washer_bearing_min"] - NUM_TOL:
+            out.append(_err("MECH-LOCK", where, f"washer bears on {ring:.2f} mm < {cfg['washer_bearing_min']} mm"))
+        disc = (Pos(x, y, top_face.center().Z + 0.5) * Cylinder(lock.washer_od / 2, 1)).faces().sort_by(Axis.Z)[0]
+        if abs(_area(disc.intersect(filled)) - disc.area) > 1e-3:
+            out.append(_err("MECH-LOCK", where, "washer is over an edge of the deck"))
+        zone = hand_zone(lock, x, y, z_deck_top)
+        for lbl, p in others.items():
+            if lbl in (f"ref_stud_{c}", f"ref_wing_{c}"):
+                continue
+            v = checks._volume(zone.intersect(p))
+            if v > checks.VOL_TOL:
+                out.append(_err("MECH-LOCK", where, f"wing nut or finger room blocked: {v:.2f} mm3 of {lbl}"))
+    return out
+
+
 @REGISTRY.gate("MECH-LOCK", roles=("chassis", "lock.deck"), summary="stud, wrench room, wing nut and fingers")
 def _lock(ctx):
-    return lock_below_shelf(ctx.asm, ctx.component("chassis"), ctx.component("lock.deck"), ctx.cfg)
+    ch, lk = ctx.component("chassis"), ctx.component("lock.deck")
+    out = lock_below_shelf(ctx.asm, ch, lk, ctx.cfg)
+    if "deck" in by_label(ctx.asm):
+        out += lock_on_deck(ctx.asm, ch, lk, ctx.cfg, ctx.facts["print.toml"])
+    return out
+
+
+# ---- MECH-MATE ----------------------------------------------------------------------------------------------------
+
+
+def mate(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
+    """Each stud axis goes through a shelf hole and a deck hole (or slot) of the fastener clearance size. The deck
+    bottom rests on each shelf top."""
+    parts = by_label(asm)
+    d = lock.clear_d + print_cfg["limits"]["hole_comp"]
+    deck = parts.get("deck")
+    out = []
+    if deck is None:
+        return [_err("MECH-MATE", "deck", "missing part")]
+    z0 = chassis.shelf_top_z
+    if abs(deck.bounding_box().min.Z - z0) > NUM_TOL:
+        out.append(_err("MECH-MATE", "deck", f"bottom z {deck.bounding_box().min.Z:.3f}, shelf top {z0:.3f}"))
+    for name, end in anchor_part.ends(cfg).items():
+        a = parts.get(f"anchor_{name}")
+        if a is None:
+            out.append(_err("MECH-MATE", f"anchor_{name}", "missing part"))
+            continue
+        if deck.distance_to(a) > NUM_TOL:
+            out.append(
+                _err("MECH-MATE", f"anchor_{name}", f"deck does not touch the shelf ({deck.distance_to(a):.3f})")
+            )
+        a_holes = [h for h in checks.holes(a) if abs(abs(h.axis[2]) - 1) < 1e-6]
+        d_holes = [h for h in checks.holes(deck) if abs(abs(h.axis[2]) - 1) < 1e-6]
+        for x, y in anchor_part.studs_car(cfg):
+            if x * end <= 0:
+                continue
+            where = f"stud ({x:.1f}, {y:.1f})"
+            if not any(math.dist((h.x, h.y), (x, y)) <= NUM_TOL and abs(h.diameter - d) <= NUM_TOL for h in a_holes):
+                out.append(_err("MECH-MATE", where, f"no shelf hole d {d:.3f} on the stud axis"))
+            play = 0.0 if x > 0 else cfg["span_tol"]
+            if play == 0.0:
+                if not any(
+                    math.dist((h.x, h.y), (x, y)) <= NUM_TOL and abs(h.diameter - d) <= NUM_TOL for h in d_holes
+                ):
+                    out.append(_err("MECH-MATE", where, f"no deck hole d {d:.3f} on the stud axis"))
+            else:
+                z1 = z0 + cfg["deck_t"]
+                for dx in (-play, 0.0, play):
+                    inner = Pos(x + dx, y, (z0 + z1) / 2) * Cylinder(d / 2 - 0.05, z1 - z0)
+                    v = checks._volume(deck.intersect(inner))
+                    if v > checks.VOL_TOL:
+                        msg = f"slot narrower than the clearance d {d:.3f} at dx {dx:+.2f} ({v:.3f} mm3)"
+                        out.append(_err("MECH-MATE", where, msg))
+                probe = Pos(x, y, (z0 + z1) / 2) * Cylinder(d / 2 + 0.05, z1 - z0)
+                if checks._volume(deck.intersect(probe)) <= checks.VOL_TOL:
+                    out.append(_err("MECH-MATE", where, f"slot wider than the clearance d {d:.3f}"))
+    return out
+
+
+@REGISTRY.gate("MECH-MATE", roles=("chassis", "lock.deck"), summary="stud axes through shelf and deck, faces touch")
+def _mate(ctx):
+    return mate(ctx.asm, ctx.component("chassis"), ctx.component("lock.deck"), ctx.cfg, ctx.facts["print.toml"])
+
+
+# ---- MECH-CONT ----------------------------------------------------------------------------------------------------
+
+CARRIED = ("deck", "ref_pcb", "ref_pi", "ref_lidar", "ref_screw")  # parts that the deck carries
+
+
+def continuity(asm, cfg) -> list[checks.Finding]:
+    """Each printed part is one solid. Each payload part has a path of touching parts to a chassis zone."""
+    parts = by_label(asm)
+    out = []
+    for lbl, p in parts.items():
+        if not lbl.startswith("ref_") and len(p.solids()) != 1:
+            out.append(_err("MECH-CONT", lbl, f"{len(p.solids())} solids, need 1"))
+    labels = list(parts)
+    adj = {lbl: set() for lbl in labels}
+    for i, a in enumerate(labels):
+        for b in labels[i + 1 :]:
+            if checks._bbox_gap(parts[a].bounding_box(), parts[b].bounding_box()) > NUM_TOL:
+                continue
+            if parts[a].distance_to(parts[b]) <= NUM_TOL:
+                adj[a].add(b)
+                adj[b].add(a)
+    ground = {lbl for lbl in labels if lbl.startswith("ref_chassis_zone")}
+    seen, todo = set(ground), deque(ground)
+    while todo:
+        for n in adj[todo.popleft()] - seen:
+            seen.add(n)
+            todo.append(n)
+    for lbl in labels:
+        if lbl.startswith(CARRIED) and lbl not in seen:
+            out.append(_err("MECH-CONT", lbl, "no path of touching parts to the chassis"))
+    for name in anchor_part.ends(cfg):
+        if "deck" in parts and f"anchor_{name}" not in adj["deck"]:
+            out.append(_err("MECH-CONT", "deck", f"does not touch anchor_{name}"))
+    return out
+
+
+@REGISTRY.gate("MECH-CONT", summary="one solid per printed part, a load path from each payload to the chassis")
+def _cont(ctx):
+    return continuity(ctx.asm, ctx.cfg)
+
+
+# ---- MECH-PATH ----------------------------------------------------------------------------------------------------
+
+FIXED = ("anchor_", "ref_stud_", "ref_chassis_")  # parts that stay on the car when the deck comes off
+
+
+def removal_path(asm, cfg, dx_rear: float = 0.0) -> list[checks.Finding]:
+    """The deck (with the parts that it carries, wing nuts off) lifts straight up past the stud tops. dx_rear moves
+    the rear studs along X (span tolerance)."""
+    parts = by_label(asm)
+    if "deck" not in parts:
+        return [_err("MECH-PATH", "deck", "missing part")]
+    moving = [p for lbl, p in parts.items() if lbl.startswith(CARRIED)]
+    fixed = []
+    for lbl, p in parts.items():
+        if lbl.startswith(FIXED):
+            fixed.append(Pos(dx_rear, 0, 0) * p if (lbl.startswith("ref_stud_r") and dx_rear) else p)
+    top = max(p.bounding_box().max.Z for p in fixed)
+    lift = top - parts["deck"].bounding_box().min.Z + cfg["path_lift"]
+    out = []
+    for m in moving:
+        for f in fixed:
+            fb, mb = f.bounding_box(), m.bounding_box()
+            if fb.max.Z <= mb.min.Z - NUM_TOL or checks._bbox_gap(mb, fb) > lift:
+                continue
+            # the part of m above the footprint of f (smaller booleans)
+            cx, cy = (fb.min.X + fb.max.X) / 2, (fb.min.Y + fb.max.Y) / 2
+            crop = Pos(cx, cy, (mb.min.Z + mb.max.Z) / 2) * Box(
+                fb.max.X - fb.min.X + 2, fb.max.Y - fb.min.Y + 2, mb.max.Z - mb.min.Z + 2
+            )
+            piece = as_shape(m.intersect(crop))
+            if piece is None or checks._volume(piece) <= checks.VOL_TOL:
+                continue
+            steps = math.ceil((fb.max.Z - mb.min.Z) / cfg["path_step"])
+            for i in range(steps + 1):
+                v = checks._volume((Pos(0, 0, i * cfg["path_step"]) * piece).intersect(f))
+                if v > checks.VOL_TOL:
+                    msg = f"hits {f.label} at lift {i * cfg['path_step']:.1f} mm (rear studs dx {dx_rear:+.1f})"
+                    out.append(_err("MECH-PATH", m.label, msg))
+                    break
+    return out
+
+
+@REGISTRY.gate("MECH-PATH", summary="the deck lifts off the studs, also at the span tolerance")
+def _path(ctx):
+    tol = ctx.cfg["span_tol"]
+    return [f for dx in (0.0, -tol, tol) for f in removal_path(ctx.asm, ctx.cfg, dx)]
