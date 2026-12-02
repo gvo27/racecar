@@ -10,7 +10,7 @@ import numpy as np
 import trimesh
 from build123d import Shape
 
-CHUNK = 2000  # points per block of the distance calculation
+BLOCK = 2_000_000  # point-triangle pairs per block of the distance calculation (memory bound)
 
 
 def mesh(shape: Shape, tolerance: float) -> trimesh.Trimesh:
@@ -63,8 +63,9 @@ def max_distance(points: np.ndarray, target: trimesh.Trimesh) -> float:
     tri = target.triangles
     a, b, c = tri[:, 0], tri[:, 1], tri[:, 2]
     worst = 0.0
-    for i in range(0, len(points), CHUNK):
-        worst = max(worst, float(_closest(points[i : i + CHUNK], a, b, c).min(axis=1).max()))
+    chunk = max(1, BLOCK // max(1, len(tri)))
+    for i in range(0, len(points), chunk):
+        worst = max(worst, float(_closest(points[i : i + chunk], a, b, c).min(axis=1).max()))
     return worst
 
 

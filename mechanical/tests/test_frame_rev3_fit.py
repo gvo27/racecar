@@ -112,3 +112,10 @@ def test_value_outside_its_range_is_an_error(built):
     f2["hardware.toml"]["pi5_heights"]["top_range"] = [18.0, 20.0]
     with pytest.raises(ValueError, match="outside its range"):
         frame_gates.range_cases(f2, cfg)
+
+
+def test_partial_payload_profile_is_an_error(built):
+    cfg = copy.deepcopy(built[1])
+    del cfg["profile"]["components"]["connector.usb_eth"]
+    with pytest.raises(gates.GateError, match="connector.usb_eth"):
+        model.build(cfg)

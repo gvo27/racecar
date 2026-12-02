@@ -558,12 +558,13 @@ def cable(asm, cfg, comp, chassis, print_cfg) -> list[checks.Finding]:
     ln = cfg["cable_plug_len"]
     filled = Face(deck_top_face(deck).outer_wire())
     others = {lbl: p for lbl, p in parts.items() if not lbl.startswith(STAY)}
-    out = []
+    out, unmeasured = [], []
     for h in cfg["cable_holes"]:
         where = f"{h['name']} ({h['x']:.1f}, {h['y']:.1f})"
         plug = comp[h["connector"]]
         if any(v is None for v in (plug.width, plug.thickness)):
-            raise NotChecked(f"{plug.name}: plug size")
+            unmeasured.append(f"{h['name']}: {plug.name} plug size")
+            continue
         # the printed slot is hole_comp smaller than the CAD slot: the CAD slot must take the plug, the clearance
         # and hole_comp (0.01 mm less, so that equal faces do not count as an overlap)
         grow = print_cfg["limits"]["hole_comp"] - 0.01
@@ -580,6 +581,8 @@ def cable(asm, cfg, comp, chassis, print_cfg) -> list[checks.Finding]:
             if checks.overlap(column, p) > checks.VOL_TOL:
                 out.append(_err("MECH-CABLE", where, f"plug path blocked by {lbl}"))
     out += _hole_voids(deck, cfg, filled, z0, z1)
+    if unmeasured and not any(f.severity == "error" for f in out):
+        raise NotChecked("; ".join(unmeasured))
     out += _lidar_plug_zone(parts, cfg, comp, chassis)
     return out
 
@@ -905,7 +908,7 @@ RANGE_SUFFIX = "_range"
 
 
 def range_cases(facts: dict, cfg: dict) -> tuple[list[tuple[str, str, str, float]], list[str]]:
-    """(cases, missing). A case is (table, key, value) at one end of an assumed range. cfg range_checks lists the
+    """(cases, missing). A case is (file, table, key, value) at one end of an assumed range. cfg range_checks lists the
     (file, table, key) values that change the fit. An assumed value there without a range is missing."""
     cases, missing = [], []
     for item in cfg["range_checks"]:
@@ -956,6 +959,9 @@ def range_findings(ctx, cases, registry=None) -> list[checks.Finding]:
 def _range(ctx):
     cases, missing = range_cases(ctx.facts, ctx.cfg)
     out = range_findings(ctx, cases)
-    if not out and missing:
+    if missing and not out:
         raise NotChecked(f"assumed values without a range: {missing}")
+    if missing:
+        msg = f"assumed values without a range (the gate is not_checked after the errors): {missing}"
+        out.append(checks.Finding("MECH-RANGE", "warning", "range_checks", msg))
     return out

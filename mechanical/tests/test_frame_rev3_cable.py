@@ -144,3 +144,14 @@ def test_hole_under_a_wing_nut_fails(built):
     hole(moved, "jst_rear")["x"], hole(moved, "jst_rear")["y"] = -100.0, 20.0
     asm = model.assemble_all(comp, moved, facts)
     assert any("blocked by ref_wing_rl" in f.message for f in errs(built, asm, moved))
+
+
+def test_unmeasured_plug_keeps_the_other_findings(built):
+    """One plug without a size and another hole with a real error: the error is reported, not hidden as not_checked."""
+    _, cfg, facts, comp = built
+    unknown = dataclasses.replace(comp["connector.usb_eth"], width=None)
+    moved = copy.deepcopy(cfg)
+    hole(moved, "jst_center_rear")["y"] = -76.0
+    asm = model.assemble_all(comp, moved, facts)
+    out = errs(built, asm, moved, comp={**comp, "connector.usb_eth": unknown})
+    assert any("from the deck edge" in f.message for f in out)

@@ -6,6 +6,7 @@ import copy
 from build123d import Box, Color, Compound, Cylinder, Pos, Shape
 
 from rccar_mech import checks, components, params
+from rccar_mech.gates import GateError
 from rccar_mech.parts import anchor as anchor_part
 from rccar_mech.parts import cable, payload, place
 from rccar_mech.parts import deck as deck_part
@@ -145,7 +146,11 @@ def build_from(cfg: dict, facts: dict, comp: dict) -> Compound:
 
 def build(cfg: dict) -> Compound:
     facts, comp = resolve(cfg)
-    if all(r in comp for r in PAYLOAD_ROLES):
+    have = [r for r in PAYLOAD_ROLES if r in comp]
+    if have and len(have) != len(PAYLOAD_ROLES):
+        missing = [r for r in PAYLOAD_ROLES if r not in comp]
+        raise GateError(f"the profile has part of the payload roles, missing {missing}")
+    if have:
         return assemble_all(comp, cfg, facts)
     return assemble(comp["chassis"], comp["lock.deck"], cfg, facts["print.toml"])
 
