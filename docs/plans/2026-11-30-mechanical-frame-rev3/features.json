@@ -156,7 +156,7 @@
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. The text uses a font file with a fixed version, so each build gives the same shape",
         "The top view picture shows readable text. The owner confirms it on a coupon (recorded in owner-fit)"
       ],
-      "status": "in_progress",
+      "status": "passing",
       "evidence": [
         "make mech-test: 166 passed (ruff clean). tests/test_frame_rev3_labels.py: MECH-TEXT passes on the model; each group (stud, pcb, pi, lidar) has a label, and the kinds CLR, INS and PIL are all used. MECH-TEXT reads each value from the deck holes (minus hole_comp for a clearance hole) and compares it with the label and with the fact size",
         "Bad cases fail with the named reason: wrong size ('the holes are ...'), missing label ('no label'), label on the wrong group ('the holes are M3 INS Ø4.0'), text off the deck ('off the deck'), text over a hole ('over a hole'), text 1 mm from a slot ('from a hole or pocket'), text under the board ('hidden under ref_pcb_rev3'), 4 mm text ('mean stroke'), no engraving ('not engraved'); label next to the wrong group ('nearer to the pcb holes'), label far from its group ('limit'), 0.1 mm engraving ('mm deep <')",
@@ -164,7 +164,8 @@
         "During the work: a label cut through a hole hid the overlap (the voids merged); MECH-TEXT now flags an engraving void that reaches below the label depth. The Pi label came within 2.3 mm of the USB slot (MECH-CABLE found it) and moved 1.5 mm. MECH-TEXT went from 35 s to 5 s per run with local crops and the glyph bounding box",
         "make mech-check: frame_rev3 exit 0 (18 gates, printed mass 332.1 g), lock_coupon and lock_joint exit 0. New picture build/mech/frame_rev3/frame_rev3_top.png (near top view of the printed parts) looked at: the four labels are readable",
         "Owner check of the text on a coupon: not done (owner-fit). make checks: 312 passed. make context: no findings",
-        "Evaluator Revise 1 fixed: MECH-TEXT checks that each label is within label_reach of its group and nearer to it than to any other group, and that the engraving is at least min_text_depth deep (0.4 mm, new assumed print limit). The labels moved: the stud label to the rear end (all four studs are one group; MECH-MATE checks that the rear slots have the front hole width), the Pi label into the strip between the lidar and the Pi (the lidar moved 5 mm to the right, lidar_y -5, for it). make mech-check of the 3 models: exit 0. The top picture shows each label next to its holes"
+        "Evaluator Revise 1 fixed: MECH-TEXT checks that each label is within label_reach of its group and nearer to it than to any other group, and that the engraving is at least min_text_depth deep (0.4 mm, new assumed print limit). The labels moved: the stud label to the rear end (all four studs are one group; MECH-MATE checks that the rear slots have the front hole width), the Pi label into the strip between the lidar and the Pi (the lidar moved 5 mm to the right, lidar_y -5, for it). make mech-check of the 3 models: exit 0. The top picture shows each label next to its holes",
+        "feature-evaluator 2026-12-01: Revise 1, fixed in d2e9d42, then Accept (all rubric categories 2). The owner coupon check of the text stays open in owner-fit and is not claimed here"
       ],
       "notes": ""
     },
@@ -178,7 +179,7 @@
         "Bad cases fail: a part in the lift path of the deck, a deck or payload part outside the footprint, wider than 80 mm above an anchor or over a tyre envelope in the top view, a value that fits at nominal but not at one end of its range",
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. No gate that the release needs is not_checked"
       ],
-      "status": "not_started",
+      "status": "in_progress",
       "evidence": [],
       "notes": ""
     },

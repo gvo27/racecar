@@ -2,9 +2,9 @@
 
 ## Current state
 - Verified now: gate framework, components, anchor pair, deck lock and cable holes (`passing`). Model `frame_rev3` has the deck on four M4 studs, the boards, the lidar, 4 cable holes and 4 hole labels (18 gates pass). Models `lock_coupon` and `lock_joint` pass.
-- Active feature: `hole-labels` (`in_progress`). `gate-framework`, `components`, `anchor-pair`, `deck-lock` and `cable-holes` are `passing`. `payload-lidar` is `blocked`: all agent steps pass, the owner SolidWorks look is open.
+- Active feature: `vehicle-fit` (`in_progress`). `gate-framework`, `components`, `anchor-pair`, `deck-lock`, `cable-holes` and `hole-labels` are `passing`. `payload-lidar` is `blocked`: all agent steps pass, the owner SolidWorks look is open.
 - Blocker: `payload-lidar` waits for the owner to look at `build/mech/frame_rev3/frame_rev3.step` in SolidWorks.
-- Next step: after the evaluator gives Accept for `hole-labels`, start `vehicle-fit`. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Next step: `vehicle-fit`: MECH-FOOT, MECH-PATH with the payload, MECH-RANGE over the assumed ranges. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
 
@@ -14,7 +14,7 @@
 - Verification run: `make mech-test` (166 passed, about 6 min), `make mech-check` for the 3 models (exit 0), `make checks` (312 passed), `make context` (no findings).
 - Evaluator: Revise 1 (label next to its group, engraving depth, rear slots). Fixed: proximity and depth checks, labels moved, lidar 5 mm to the right.
 - Commits: branch `mech-frame-rev3-build`.
-- Risk: small text on the printer is not proven (coupon). `make mech-test` now takes about 5 min.
+- Risk: small text on the printer is not proven (coupon). `make mech-test` now takes about 6 min. The Pi and lidar labels have about 0.25 mm top-view space to the lidar body and the Pi.
 - Next step: see "Current state".
 
 ### 2026-12-01 (cable-holes)
