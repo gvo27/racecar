@@ -97,7 +97,7 @@ def test_skill_files_hold_no_versions(path):
 
 
 # ADR 0002: the repo works without a personal harness (~/.claude) and without Claude Code.
-USER_SCOPE_PATH = re.compile(r'(?:~|\$HOME|\$\{HOME\})/\.claude/(?:(?:skills|agents|hooks)/|CLAUDE\.md)')
+USER_SCOPE_PATH = re.compile(r'(?:~|\$HOME|\$\{HOME\})/\.claude/(?:(?:skills|agents|hooks|rules)/|CLAUDE\.md)')
 
 
 def test_claude_md_imports_agents_md():
@@ -116,5 +116,7 @@ def test_agents_md_gives_the_hardware_rules_first():
 
 @pytest.mark.parametrize('path', AGENTS + SKILL_FILES + RULES + CLAUDE_MDS + [AGENTS_MD], ids=rel)
 def test_no_guide_requires_the_user_scope(path):
+    """No guide points into the user files of ~/.claude (plugin cache paths are permitted).
+    Names of user skills and agents: the context check of skill project-context (make context)."""
     hits = [n for n, line in enumerate(path.read_text().splitlines(), 1) if USER_SCOPE_PATH.search(line)]
     assert not hits, f'{rel(path)}: lines {hits} point into ~/.claude; put the rule into the repo (ADR 0002)'

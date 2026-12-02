@@ -30,7 +30,7 @@ cmd: make help  # session: make open (start), make close (end); car host setup: 
 - Non-trivial change (a new feature, many files, the protocol, tuning, or safety): write a plan first. Plan format: `docs/plans/README.md`.
 - Write the failing test first. Tests: no system python (host dev tools only through uv). `.claude/`, `docs/`, `deploy/`, `scripts/`: `make checks` (fast, no docker) and `make unit` (ROS image). Other areas: their targets in `make help`.
 - Bug or flaky test: find the root cause before a fix. Reproduce it, read the full error, and test one hypothesis with one change at a time. Do not rerun until green. After 3 failed fixes, stop and ask.
-- Review: a reviewer that did not make the change runs each verification step. Reviewer checklists: `ros2-reviewer`, `pcb-reviewer`, and `mech-reviewer` in `.claude/agents/`, then a code review of the diff.
+- Review: a reviewer that did not make the change runs each verification step. A ROS, micro-ROS, or deploy change gets the `ros2-reviewer` checklist before the code review. Reviewer checklists: `ros2-reviewer`, `pcb-reviewer`, and `mech-reviewer` in `.claude/agents/`, then a code review of the diff.
 - Design choice: ask one question at a time. Give 2-3 options with a recommendation.
 - Report each check that did not run as "not run".
 - Each PR body follows `.github/pull_request_template.md`, with the bench checklist that the owner runs.

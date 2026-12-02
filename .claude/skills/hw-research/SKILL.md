@@ -14,7 +14,7 @@ This skill is the research procedure for electronic parts, datasheets, and the p
 - Do not state a rating, a pinout, or an API from memory.
 
 ## Sources, in this order
-0. **The repo first.** Read the note `docs/datasheets/<kind>_<model>.md` and the archived PDF, if they exist. Use the web only for the facts that they do not give.
+0. **The repo first.** Read the note `docs/datasheets/<kind>_<model>.md` and the archived PDF, if they exist. The note is a lead: confirm each value that you use on the PDF page or the primary source. If they disagree, the primary source wins. Use the web only for the facts that the repo does not give.
 1. **The manufacturer datasheet** of the exact part number, and its revision. A distributor page is a lead, not the source. For a module (for example a Pololu regulator), the module vendor page and its schematic are primary for the module, and the IC datasheet is primary for the IC.
 2. **Errata and application notes** of the manufacturer for the same part and revision.
 3. **The pinned firmware and ROS versions.** Read the docs or the tagged source of the versions in `docs/dependencies.md` (section "Stack pins"). If a page is for a different major version, say so.

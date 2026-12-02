@@ -33,4 +33,4 @@ An owner feature is a step that only the owner can do, for example a print, a fi
 ## progress.md
 - The section "Current state" comes first: what is verified now, the active feature, the blocker, and the next step. Update it at the end of each session.
 - Then the session log, with the newest entry first. Each entry has the date, the goal, the work done, the verification that ran, the commits, the risk, and the next step.
-- Keep the file to about 100 lines. Delete the oldest entries: git keeps them.
+- Keep the file to about 100 lines. Delete the oldest entries only after they are committed: then git keeps them.
