@@ -1,13 +1,20 @@
 ---
 name: hw-research
-description: Use when you research the facts of an electronic part for this car (datasheet, pinout, ratings, errata) or an ESP32 firmware, micro-ROS or ROS 2 API at the pinned stack version. For part choice on a board use pcb-parts. For general software tools, libraries or agent tooling use upstream-research.
+description: Use when you research the facts of an electronic part for this car (datasheet, pinout, ratings, I2C address, current or voltage limit, errata) for a sensor, regulator, motor driver or module, or an ESP32 firmware, micro-ROS or ROS 2 API at the pinned stack version. For part choice on a board use pcb-parts. Not for general software tools or agent tooling.
 ---
 
 # Hardware and firmware research
 
-This skill adds hardware and firmware steps to the user skill `upstream-research`. Scope split: this skill owns electronic parts, datasheets and the pinned firmware and ROS stack of this repo. `upstream-research` owns general software tools, libraries, repos and agent tooling. Do not run both for one question. Read `~/.claude/skills/upstream-research/SKILL.md` first. Its rules apply here without change. Examples: public names only in queries, primary sources, a link with a version and a date for each fact, and "not found" instead of a guess.
+This skill is the research procedure for electronic parts, datasheets, and the pinned firmware and ROS stack of this repo. For other research, the rules in "Research rules" still apply. Do not run two research procedures for one question.
+
+## Research rules
+- A search query or a URL contains only public names: part numbers, tool names, repository names, and error text without private parts. Never send a secret, a private hostname or address, an internal project name, or file content.
+- Primary sources are the truth: items 1 to 3 of "Sources, in this order". Every other source, item 4 also, is a lead. A primary source must confirm each claim from a lead.
+- Each fact has its link, its revision or version, and the date that you read it. If you cannot find a fact, write "not found". Do not guess.
+- Do not state a rating, a pinout, or an API from memory.
 
 ## Sources, in this order
+0. **The repo first.** Read the note `docs/datasheets/<kind>_<model>.md` and the archived PDF, if they exist. The note is a lead: confirm each value that you use on the PDF page or the primary source. If they disagree, the primary source wins. Use the web only for the facts that the repo does not give.
 1. **The manufacturer datasheet** of the exact part number, and its revision. A distributor page is a lead, not the source. For a module (for example a Pololu regulator), the module vendor page and its schematic are primary for the module, and the IC datasheet is primary for the IC.
 2. **Errata and application notes** of the manufacturer for the same part and revision.
 3. **The pinned firmware and ROS versions.** Read the docs or the tagged source of the versions in `docs/dependencies.md` (section "Stack pins"). If a page is for a different major version, say so.
@@ -40,10 +47,18 @@ The plugin `kicad-happy@kicad-happy` is off by default. Enable it for the sessio
 - A rating from a product listing, not from the datasheet (current, voltage, temperature).
 - A logic level above 3.3 V on an ESP32 pin. A sensor that needs power from the ESP32.
 - A pinout that only a forum post or a photo gives.
+- A datasheet from a mirror or an aggregator site, not from the manufacturer domain. Its revision can be old.
 - An API example for arduino-esp32 3.x or ESP-IDF 5.x.
 
 ## Report
-Use the report format of `upstream-research`. Add for each part: the part number with the revision, the datasheet link with the page for each fact, and "not verified on the bench" for each value that the bench has not confirmed.
+Use these parts, in this order:
+1. The answer or the recommendation, in one or two sentences.
+2. Evidence: for each part, the part number with the revision. For each fact, the primary-source link, the revision or version, the page or section, and the date that you read it.
+3. A comparison table when there are candidates. Give each rejected candidate a one-line reason.
+4. Uncertainty: each claim that has only a lead, and each conflict between sources. If a doc and the tagged source disagree, the source wins. Write "not verified on the bench" for each value that the bench has not confirmed.
+5. Missing evidence: what you did not find, and where you looked.
+6. The recommendation and its trade-offs. The owner decides.
+
 
 ## Verify
 - Each fact has a primary source: the link, the revision or version, and the page or section.

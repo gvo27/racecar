@@ -5,3 +5,4 @@ An ADR records a decision that stays valid after its plan is done. Write an ADR 
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-monorepo-layout.md) | Monorepo layout | Accepted |
+| [0002](0002-agent-instructions.md) | Agent instructions that work without a personal harness | Proposed |

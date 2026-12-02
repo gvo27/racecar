@@ -8,6 +8,8 @@
    - Write the findings as a PR comment. A change goes back into the Python model, not into SolidWorks.
 4. After the owner approves a design, Claude runs `make mech-release MODEL=<model> REV=<rev>`. It copies the checked files to `docs/mechanical/releases/<rev>/`. A release is frozen. A new change makes a new revision.
 
+In a plan folder, each owner step (the SolidWorks review, a test print, a fit test) is a separate owner feature (format: `docs/plans/README.md`). It stays blocked until the owner gives a dated result. Outside a plan folder, the owner writes the result in the PR.
+
 Generated files stay out of git, except an approved release. Git LFS is not used: one release is a few MB.
 
 ## What the owner measures

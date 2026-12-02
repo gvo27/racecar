@@ -5,7 +5,7 @@ description: Use when you design, change or review a 3D-printed part or assembly
 
 # Mechanical design (build123d)
 
-The main session implements. The agent `mech-reviewer` reviews with a fresh context after each model change. The owner reviews the STEP file in SolidWorks and approves a release. This follows the user-scope engineering workflow: implement, verify, independent review, fix, report.
+The main session implements. The agent `mech-reviewer` reviews with a fresh context after each model change. The owner reviews the STEP file in SolidWorks and approves a release. This follows the workflow of `AGENTS.md`: implement, verify, independent review, fix, report.
 
 Project rules: `.claude/rules/mechanical.md`. Conventions (units, frame, labels, check ids): `docs/mechanical/conventions.md`. Handoff: `docs/mechanical/handoff.md`.
 
@@ -29,8 +29,10 @@ Project rules: `.claude/rules/mechanical.md`. Conventions (units, frame, labels,
 5. **Checks.** Run `make mech-check MODEL=<model>`. Exit 0: no errors. Exit 1: check errors. Fix them in the geometry (rule: `.claude/rules/mechanical.md`, "Checks"). Exit 2: the tool could not run. That is not a check result: find the cause. Read each warning and report it.
 6. **Look at it.** Open the PNG and the SVG files of `build/mech/<model>/` with the Read tool. A check that passes on a wrong shape is the most common failure. Compare the picture with the intent.
 7. **Diff.** For a change of an existing model, run `make mech-diff A=<old.step> B=<new.step>`. Every change in the diff must be intended.
-8. **Review.** Send the model to the agent `mech-reviewer`. Fix the findings. Then run the steps 5 to 7 again.
-9. **Handoff.** Open the PR with the iso PNG in its body. Then follow `docs/mechanical/handoff.md`.
+8. **Review.** Send the model to the agent `mech-reviewer`. Without Claude Code, give its checklist (`.claude/agents/mech-reviewer.md`) to a reviewer that did not make the change. Fix the findings. Then run the steps 5 to 7 again.
+9. **Code review.** Get a code review of the diff. Fix the findings. After a model change, go back to step 5.
+10. **PR and CI.** Commit, push, and open or update the PR with the iso PNG in its body. Wait for CI. For a feature of a plan folder, get an independent evaluation of the agent feature.
+11. **Owner steps.** Follow `docs/mechanical/handoff.md`. The SolidWorks review, each test print, and each fit test are separate owner features (format: `docs/plans/README.md`). After a model change, go back to step 5.
 
 ## Rules
 - Exact selection. When code selects a face, an edge or a hole, assert the count of the result. An empty or a double selection is an error, not a default.
