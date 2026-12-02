@@ -118,7 +118,7 @@
         "test_pi_holes_match_the_pi_facts: the 4 Pi pilot holes, found in the deck geometry, are 58 x 49 mm apart and 10 mm from the Pi center away from the port end ([pi5] facts, not the layout code)",
         "During the work, the full-model check found that MECH-LOCK took a standoff top as the deck top. The gate now uses the largest upward face. test_lock_and_path_pass_with_the_payload covers it",
         "Iso picture looked at: power board across the rear, Pi 5 front left with its ports to the rear, lidar front center with the ears along X, open center gap between the board and the Pi and lidar",
-        "Owner SolidWorks look: not done yet (owner step, see owner-fit). make checks: 312 passed. make context: no findings",
+        "Owner SolidWorks look: not done yet (owner step; tracked in the notes of this feature). make checks: 312 passed. make context: no findings",
         "feature-evaluator 2026-12-01: Block (step 6 is an owner step). Agent findings fixed: port direction check, step 4 evidence, Pi facts test"
       ],
       "notes": "All agent steps are done. Waits for the owner to look at frame_rev3.step in SolidWorks (verification step 6). The next features continue meanwhile."
@@ -133,7 +133,7 @@
         "Bad cases fail: a hole for the wire only, a hole that is too small after hole_comp, a blind hole, a blocked hole, a hole nearer to an edge than the edge limit, a hole that touches another hole or slot, a blocked lidar plug. A plug with no size gives not_checked",
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. MECH-WALL and MECH-CONT also pass for the deck with slots and cutouts. The gates cover slots, which MECH-HOLE cannot find"
       ],
-      "status": "not_started",
+      "status": "in_progress",
       "evidence": [],
       "notes": ""
     },

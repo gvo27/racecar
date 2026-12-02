@@ -2,7 +2,7 @@
 
 ## Current state
 - Verified now: gate framework, components, anchor pair and deck lock (`passing`). Model `frame_rev3` has the deck on four M4 studs, the power board, the Pi 5 and the lidar (16 gates pass). Models `lock_coupon` and `lock_joint` pass. No cable holes or labels yet.
-- Active feature: `cable-holes` (next). `gate-framework`, `components`, `anchor-pair` and `deck-lock` are `passing`. `payload-lidar` is `blocked`: all agent steps pass, the owner SolidWorks look is open.
+- Active feature: `cable-holes` (`in_progress`). `gate-framework`, `components`, `anchor-pair` and `deck-lock` are `passing`. `payload-lidar` is `blocked`: all agent steps pass, the owner SolidWorks look is open.
 - Blocker: `payload-lidar` waits for the owner to look at `build/mech/frame_rev3/frame_rev3.step` in SolidWorks.
 - Next step: `cable-holes`. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
