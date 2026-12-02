@@ -2,9 +2,9 @@
 
 ## Current state
 - Verified now: gate framework, components, anchor pair and deck lock (`passing`). Model `frame_rev3` has the deck on four M4 studs, the power board, the Pi 5 and the lidar (16 gates pass). Models `lock_coupon` and `lock_joint` pass. No cable holes or labels yet.
-- Active feature: `payload-lidar` (`in_progress`). `gate-framework`, `components`, `anchor-pair` and `deck-lock` are `passing`.
-- Blocker: none.
-- Next step: after the evaluator gives Accept for `payload-lidar`, start `cable-holes`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Active feature: `cable-holes` (next). `gate-framework`, `components`, `anchor-pair` and `deck-lock` are `passing`. `payload-lidar` is `blocked`: all agent steps pass, the owner SolidWorks look is open.
+- Blocker: `payload-lidar` waits for the owner to look at `build/mech/frame_rev3/frame_rev3.step` in SolidWorks.
+- Next step: `cable-holes`. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
 
@@ -14,6 +14,7 @@
 - Verification run: `make mech-test` (134 passed), `make mech-check MODEL=frame_rev3` (exit 0, 16 gates), `make checks` (312 passed), `make context` (no findings).
 - Commits: branch `mech-frame-rev3-build`.
 - Risk: the board, Pi and lidar heights and the footprint are `assumed`. The Pi edge is 3 mm inside the assumed footprint. Cables are not modeled. The owner did not look at the model in SolidWorks yet.
+- Evaluator: Block (owner step). Fixed the agent findings: MECH-FOV checks the port direction, step 4 evidence, Pi facts test.
 - Next step: see "Current state".
 
 ### 2026-12-01 (deck-lock)

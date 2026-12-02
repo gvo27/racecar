@@ -489,6 +489,11 @@ def fov(asm, lidar, chassis, cfg) -> list[checks.Finding]:
     out = []
     if abs(seat - z_deck_top) > NUM_TOL:
         out.append(_err("MECH-FOV", "ref_lidar", f"seat z {seat:.3f}, need the deck top {z_deck_top:.3f}"))
+    # owner: the lidar cables point to the center of the car. ports_side -1: the ports are right of the arrow
+    a = math.radians(cfg["lidar_yaw"] + 90 * lidar.ports_side)
+    to_center = (chassis.center_x - cfg["lidar_x"], -cfg["lidar_y"])
+    if math.cos(a) * to_center[0] + math.sin(a) * to_center[1] <= 0:
+        out.append(_err("MECH-FOV", "ref_lidar", "the lidar ports point away from the car center"))
     band = seat + lidar.window_z0
     top = lid.bounding_box().max.Z
     for lbl, p in parts.items():

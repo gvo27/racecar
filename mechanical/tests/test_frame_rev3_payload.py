@@ -127,3 +127,28 @@ def test_screw_that_reaches_the_deck_bottom_fails(built):
         asm, cfg, {**comp, "screw.lidar": long_only}, built[2]["print.toml"], built[2]["hardware.toml"]
     )
     assert any("store length" in f.message for f in errs)
+
+
+def test_lidar_ports_away_from_the_center_fail(built):
+    _, cfg, _, comp = built
+    turned = {**cfg, "lidar_yaw": 90.0}
+    msgs = [f.message for f in frame_gates.fov(built[0], comp["sensor.lidar"], comp["chassis"], turned)]
+    assert any("ports point away from the car center" in m for m in msgs)
+
+
+def test_pi_holes_match_the_pi_facts(built):
+    """The Pi deck holes, from the deck geometry, against the [pi5] facts: 58 x 49 mm rectangle, pilot diameter."""
+    asm, cfg, facts, _ = built
+    hw = facts["hardware.toml"]
+    p, d = hw["pi5"], hw["fasteners"]["m25_pilot"]
+    deck = frame_gates.by_label(asm)["deck"]
+    pi = [h for h in checks.holes(deck) if abs(h.diameter - d) < 1e-6]
+    assert len(pi) == 4
+    xs = sorted({round(h.x, 3) for h in pi})
+    ys = sorted({round(h.y, 3) for h in pi})
+    # turned 90 degrees: the 58 mm (hole_dx) side is along X, the 49 mm (hole_dy) side along Y. The hole pattern is
+    # 42.5 - 3.5 - 29 = 10 mm from the board center, away from the port end; the ports face -X, so the pattern is at +X
+    assert cfg["pi_rot"] == 90.0
+    assert (xs[1] - xs[0], ys[1] - ys[0]) == pytest.approx((p["hole_dx"], p["hole_dy"]))
+    offset = p["length"] / 2 - p["hole_inset"] - p["hole_dx"] / 2
+    assert (sum(xs) / 2, sum(ys) / 2) == pytest.approx((cfg["pi_x"] + offset, cfg["pi_y"]))
