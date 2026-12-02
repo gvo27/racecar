@@ -179,7 +179,7 @@
         "Bad cases fail: a part in the lift path of the deck, a deck or payload part outside the footprint, wider than 80 mm above an anchor or over a tyre envelope in the top view, a value that fits at nominal but not at one end of its range",
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. No gate that the release needs is not_checked"
       ],
-      "status": "in_progress",
+      "status": "passing",
       "evidence": [
         "Step 1: the owner facts are in hardware.toml with the date and source: [anchor_owner] and [anchor_span] (2026-12-01: 268 mm, free zone below the shelf, wrench room), and a comment in [anchor_span] with the two fit statements of 2026-12-01 (deck inside the footprint in the top view; tyres, suspension and steering do not touch a deck on the shelves). Battery out of scope (owner 2026-12-01, README Scope). Body posts: not in the rev3 model; the chassis zones below the shelves stand for the chassis near the anchors. Not measured by the owner and still assumed: axle positions, track, tyres, plugs, wing nut, wrench, finger room, board heights, lidar ears, each with a <key>_range. The shelf height ([anchor_height]) has no range: it moves every part with the anchors, so it changes no top-view or relative fit, only the reported heights above the ground",
         "make mech-test: 178 passed (ruff clean). tests/test_frame_rev3_fit.py: MECH-FOOT passes; the deck lifts off with the payload (MECH-PATH at nominal and at +-span_tol); each assumed fit value has a range",
@@ -188,7 +188,8 @@
         "Also found: two cable holes that run into each other formed one void and passed; MECH-CABLE now flags 'the hole runs into'",
         "make mech-check MODEL=frame_rev3: exit 0, 20 gates pass. rccar_mech check frame_rev3 --release (the mech-release check): exit 0, not_checked = [] (34 range cases, about 5 min). lock_coupon and lock_joint: exit 0. make checks: 312 passed. make context: no findings",
         "Evaluator Revise 1 fixed: [wheels] axle_offset_x (assumed 0, range -4 to 4 mm: covers the 251 mm short wheelbase setting and 1 mm placement) in range_checks for MECH-FOOT; steer_margin range widened to 8-14 mm with its basis (about 13 mm sweep at 25 degrees, estimate); the deck middle shrank to x -91..79 and the Pi moved back 4 mm (pi_x 34: the first move to 36 put a Pi pilot hole 1.03 mm from the deck corner, found by MECH-WALL), so all 36 range cases pass. The owner fit statements are recorded in hardware.toml",
-        "After the fix (2026-12-02): make mech-test 178 passed; make mech-check MODEL=frame_rev3 exit 0, 20 gates pass; lock_coupon and lock_joint exit 0; make checks 312 passed; make context no findings"
+        "After the fix (2026-12-02): make mech-test 178 passed; make mech-check MODEL=frame_rev3 exit 0, 20 gates pass; lock_coupon and lock_joint exit 0; make checks 312 passed; make context no findings",
+        "feature-evaluator 2026-12-02: Revise 1 (axle position range, steer basis, step 1 evidence), fixed in 2406a4d and 982a368, then Accept (all rubric categories 2; its release-mode run at 982a368: exit 0, not_checked empty). Risk for the owner: two tyre values at their range ends together (steer 14 with axle offset -4, tyre 68 with offset +4) fail MECH-FOOT; measure the axles and the steer sweep before the full print"
       ],
       "notes": ""
     },

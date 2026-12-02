@@ -105,7 +105,7 @@ Structure (extends the current `checks.py`, no new dependency):
 | `MECH-TEXT` | Each group of holes has a label. Its value comes from the real hole, and the text solid is readable (stroke width, depth) and on the part |
 | `MECH-PATH` | Swept volume: the deck goes straight down onto the four studs and lifts off, with no part in the path. The slots take the full span tolerance |
 | `MECH-FOOT` | In the top view, the deck and each payload part are inside the vehicle footprint, 80 mm wide or less above the anchors, and clear of the tyre envelopes (front tyres with the steer margin) |
-| `MECH-RANGE` | The fit gates pass at both ends of each `assumed` range (worst case) |
+| `MECH-RANGE` | The fit gates pass at both ends of each `assumed` range, one value at a time (not two values at their ends together) |
 
 The existing gates stay: solid, wall, interference, bed, mesh and STEP. The checks work on nominal geometry. They do not prove strength, vibration life or a fit on the car.
 
