@@ -82,7 +82,7 @@
         "MECH-BED passes with the 250 x 250 mm bed (the part can turn about Z). The half width of the deck is 40 mm or less above the anchors, and the length is 268 mm or less",
         "The same gates pass on a small test joint with another fastener size. Only its profile and components change"
       ],
-      "status": "in_progress",
+      "status": "passing",
       "evidence": [
         "make mech-test: 123 passed (ruff clean). tests/test_frame_rev3_deck.py: MECH-MATE, MECH-LOCK (below the shelf and on the deck), MECH-CONT and MECH-PATH each pass on the model (test_good_deck_passes) and fail on bad cases",
         "Bad cases fail and each test asserts the reason: hole moved 1 mm ('no deck hole'), threaded deck hole ('no deck hole' at the front, 'slot narrower' at the rear), short bolt ('no store length', 'below the full wing nut'), pocket that touches the stud nut ('deck to stud gap'), thin wall in the design ('wall above the pocket') and a deeper pocket in the geometry only ('wall above the pocket', measured on the deck), washer ring over a wider rear slot ('washer ring'), blocked wrench ('wrench'), blocked finger room ('finger room'), washer over an edge ('over an edge'), deck in two solids ('2 solids'), deck that misses the rear shelf ('does not touch anchor_rear' in MECH-CONT and MECH-MATE), deck 0.5 mm above the shelves ('does not touch anchor_front', 'bottom z'), round rear holes with a 1 mm span error ('hits ref_stud_r'), a fixed part 3 mm over the deck ('ref_chassis_bar')",
@@ -91,7 +91,8 @@
         "test_deck_fits_the_bed_and_the_width_limits: MECH-BED passes on the 250 x 250 bed (deck 248 x 144 mm), length 268 mm or less, and the width over the whole zone of each anchor (from the shelf inner edge outward) is 80 mm or less",
         "tests/test_lock_coupon.py: the 8 gates pass on the M4 lock coupon (the print coupon, 6.5 mm deck). Model lock_joint (8 mm deck) passes all 8 gates with m4_stud_wing and with m5_stud_wing: only [profile.components] changes (test_lock_joint_passes_with_m4_and_m5). The M5 lock in the 6.5 mm coupon fails MECH-LOCK ('wall above the pocket'). [deck_lock_m5] is assumed (DIN 315 M5 from fasten.it)",
         "make checks: 312 passed. make context: no findings",
-        "Evaluator Revise 1: lock_joint for the swap step; reasons asserted; one-shelf case; wall and washer ring measured on the geometry; width over the whole anchor zone"
+        "Evaluator Revise 1: lock_joint for the swap step; reasons asserted; one-shelf case; wall and washer ring measured on the geometry; width over the whole anchor zone",
+        "feature-evaluator 2026-12-01: Revise 1 and 2, fixed in c2317d2, 6d054ec, 92e0f46, then Accept (all rubric categories 2)"
       ],
       "notes": ""
     },
@@ -107,7 +108,7 @@
         "MECH-CONT finds a path from each payload to the chassis. MECH-INTERFERE passes with the lidar screws and nuts",
         "The owner looks at the model in SolidWorks. Record the result"
       ],
-      "status": "not_started",
+      "status": "in_progress",
       "evidence": [],
       "notes": ""
     },

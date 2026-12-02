@@ -2,9 +2,9 @@
 
 ## Current state
 - Verified now: gate framework, components and the anchor pair (`passing`). Model `frame_rev3` has the deck on four M4 studs with wing nuts (14 gates pass). Model `lock_coupon` is the lock test print. Model `lock_joint` (8 mm deck) is the M4/M5 swap test joint. No payload yet.
-- Active feature: `deck-lock` (`in_progress`). `gate-framework`, `components` and `anchor-pair` are `passing`.
+- Active feature: `payload-lidar` (`in_progress`). `gate-framework`, `components`, `anchor-pair` and `deck-lock` are `passing`.
 - Blocker: none.
-- Next step: after the evaluator gives Accept for `deck-lock`, start `payload-lidar`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Next step: `payload-lidar`: board standoffs, lidar seat and inserts, payload envelopes; gates MECH-MOUNT and MECH-FOV. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
 
