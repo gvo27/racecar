@@ -5,7 +5,10 @@ STEP is the file for SolidWorks. STL is for the slicer only. Units mm, frame: do
 
 from pathlib import Path
 
-from build123d import Compound, ExportSVG, LineType, Unit, export_step, export_stl
+from build123d import Compound, ExportSVG, LineType, Unit, export_step
+from OCP.BRepMesh import BRepMesh_IncrementalMesh
+from OCP.BRepTools import BRepTools
+from OCP.StlAPI import StlAPI_Writer
 
 # viewport origins (look at the model center): X forward, Y left, Z up
 VIEWS = {
@@ -24,7 +27,16 @@ def write_step(shape: Compound, path: Path) -> Path:
 
 
 def write_stl(shape: Compound, path: Path, tolerance: float) -> Path:
-    export_stl(shape, path, tolerance=tolerance, angular_tolerance=STL_ANGULAR, ascii_format=False)
+    """Binary STL with an absolute chord tolerance in mm. the pinned build123d export_stl meshes with a relative
+    tolerance (isRelative=True), so its value is not in mm (lesson 10)."""
+    if not Path(path).parent.is_dir():
+        raise FileNotFoundError(Path(path).parent)
+    BRepTools.Clean_s(shape.wrapped)  # drop an older, coarser mesh
+    BRepMesh_IncrementalMesh(shape.wrapped, tolerance, False, STL_ANGULAR, True).Perform()
+    writer = StlAPI_Writer()
+    writer.ASCIIMode = False
+    if not writer.Write(shape.wrapped, str(path)):
+        raise OSError(f"STL write failed: {path}")
     return path
 
 

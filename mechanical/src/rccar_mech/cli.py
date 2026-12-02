@@ -12,7 +12,7 @@ from pathlib import Path
 
 from build123d import Compound
 
-from rccar_mech import checks, diff, export, gates, models, params
+from rccar_mech import checks, components, diff, export, gates, models, params
 
 FACT_FILES = ("print.toml", "hardware.toml")
 DENSITY_UNIT = 1e-3  # g/cm3 * mm3 -> g
@@ -44,9 +44,10 @@ def printed(asm: Compound) -> Compound:
 
 def run_checks(name: str, asm: Compound, cfg: dict, out_dir: Path) -> list[gates.GateResult]:
     """Run the gates of the profile of the model (base gates without a profile)."""
-    prof = gates.load_profile(cfg, gates.COMPONENTS)
+    reg = components.COMPONENTS  # the import registers the rev3 components
+    prof = gates.load_profile(cfg, reg)
     facts = _facts()
-    ctx = gates.Context(name, asm, cfg, facts, gates.COMPONENTS.resolve(prof.components, facts), out_dir)
+    ctx = gates.Context(name, asm, cfg, facts, reg.resolve(prof.components, facts), out_dir)
     return gates.run(prof, ctx)
 
 

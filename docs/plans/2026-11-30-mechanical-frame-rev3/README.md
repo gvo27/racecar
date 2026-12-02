@@ -88,7 +88,7 @@ Upstream review (2026-12-01, primary repos):
 | [parametric-enclosure](https://github.com/vamsigudipati/parametric-enclosure) | MIT | One author, no release | Idea only: test against a separate calculation. It reports an STL tolerance problem in build123d. Test that at our pin |
 
 Structure (extends the current `checks.py`, no new dependency):
-- A **gate** is one registered check with an id, the roles that it needs (for example `fastener.deck_lock`, `sensor.lidar`, `chassis`), and a function that returns `Finding` objects.
+- A **gate** is one registered check with an id, the roles that it needs (for example `lock.deck`, `sensor.lidar`, `chassis`), and a function that returns `Finding` objects.
 - A **component** is a set of facts and a function that makes its `ref_` solids. Each role has one contract.
 - A **profile** (TOML) selects the component of each role and the gates. A change from M4 to another size, to another sensor or to another chassis changes the profile and the component, not the gate code.
 - Each gate reports `pass`, `fail`, `error`, `not_applicable` or `not_checked`. An unknown gate, a missing role or an empty selection is an error. A missing measurement gives `not_checked`, never `pass`. The report lists these gates, and `make mech-release` refuses a model that has one.

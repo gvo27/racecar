@@ -4,9 +4,17 @@
 - Verified now: the gate framework (`mechanical/src/rccar_mech/gates.py`): profiles, roles, contracts and the 5 result states. `make mech-check MODEL=test_bracket` gives the same findings as before. No rev3 model exists.
 - Active feature: `components` (`in_progress`). `gate-framework` is `passing`.
 - Blocker: none.
-- Next step: `components`: facts with status and source, component contracts for the rev3 roles. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Next step: after the evaluator gives Accept for `components`, start `anchor-pair`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
+
+### 2026-12-01 (components)
+- Goal: feature `components`.
+- Done: `mechanical/src/rccar_mech/components.py` with 6 kinds and 8 components. The rev3 facts in `hardware.toml`. Found that the STL tolerance of build123d is relative, and fixed `export.write_stl` (lesson 10).
+- Verification run: `make mech-test` (81 passed), `make mech-check MODEL=test_bracket` (exit 0), `make checks` (312 passed), `make context` (no findings).
+- Commits: branch `mech-frame-rev3-build`.
+- Risk: the plug sizes, the wing nut, the wrench, the store lengths, the ear plate and the shelf height are `assumed`.
+- Next step: see "Current state".
 
 ### 2026-12-01 (gate-framework)
 - Goal: feature `gate-framework`.
