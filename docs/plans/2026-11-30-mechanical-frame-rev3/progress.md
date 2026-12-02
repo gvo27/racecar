@@ -1,12 +1,20 @@
 # Progress: mechanical-frame-rev3
 
 ## Current state
-- Verified now: gate framework, components, anchor pair and deck lock (`passing`). Model `frame_rev3` has the deck on four M4 studs, the power board, the Pi 5, the lidar, 3 JST holes and 1 USB-A/RJ45 hole (17 gates pass). Models `lock_coupon` and `lock_joint` pass. No hole labels yet.
+- Verified now: gate framework, components, anchor pair, deck lock and cable holes (`passing`). Model `frame_rev3` has the deck on four M4 studs, the boards, the lidar, 4 cable holes and 4 hole labels (18 gates pass). Models `lock_coupon` and `lock_joint` pass.
 - Active feature: `hole-labels` (`in_progress`). `gate-framework`, `components`, `anchor-pair`, `deck-lock` and `cable-holes` are `passing`. `payload-lidar` is `blocked`: all agent steps pass, the owner SolidWorks look is open.
 - Blocker: `payload-lidar` waits for the owner to look at `build/mech/frame_rev3/frame_rev3.step` in SolidWorks.
-- Next step: `hole-labels`: engraved labels for the stud, board, Pi and lidar holes; gate MECH-TEXT. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Next step: after the evaluator gives Accept for `hole-labels`, start `vehicle-fit`. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
+
+### 2026-12-01 (hole-labels)
+- Goal: feature `hole-labels`.
+- Done: `parts/label.py` (engraved text, pinned font), 4 labels in `frame_rev3.toml`, gate MECH-TEXT, `min_text_stroke` in `print.toml` (assumed), near top PNG in the build.
+- Verification run: `make mech-test` (163 passed, about 5 min), `make mech-check` for the 3 models (exit 0), `make checks` (312 passed), `make context` (no findings).
+- Commits: branch `mech-frame-rev3-build`.
+- Risk: small text on the printer is not proven (coupon). `make mech-test` now takes about 5 min.
+- Next step: see "Current state".
 
 ### 2026-12-01 (cable-holes)
 - Goal: feature `cable-holes`.

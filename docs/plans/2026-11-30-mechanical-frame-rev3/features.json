@@ -157,7 +157,14 @@
         "The top view picture shows readable text. The owner confirms it on a coupon (recorded in owner-fit)"
       ],
       "status": "in_progress",
-      "evidence": [],
+      "evidence": [
+        "make mech-test: 163 passed (ruff clean). tests/test_frame_rev3_labels.py: MECH-TEXT passes on the model; each group (stud, pcb, pi, lidar) has a label, and the kinds CLR, INS and PIL are all used. MECH-TEXT reads each value from the deck holes (minus hole_comp for a clearance hole) and compares it with the label and with the fact size",
+        "Bad cases fail with the named reason: wrong size ('the holes are ...'), missing label ('no label'), label on the wrong group ('the holes are M3 INS Ø4.0'), text off the deck ('off the deck'), text over a hole ('over a hole'), text 1 mm from a slot ('from a hole or pocket'), text under the board ('hidden under ref_pcb_rev3'), 4 mm text ('mean stroke'), no engraving ('not engraved')",
+        "The font is DejaVuSansMono-Bold.ttf of the pinned matplotlib (test_font_comes_from_the_pinned_matplotlib), so each build gives the same glyphs. min_text_stroke 0.8 mm is a new assumed print limit (two lines of a 0.4 mm nozzle). The labels are 7 mm high (mean stroke 0.84 to 0.86 mm); at 6 mm the stroke was 0.72 mm, so the size went up, not the limit down",
+        "During the work: a label cut through a hole hid the overlap (the voids merged); MECH-TEXT now flags an engraving void that reaches below the label depth. The Pi label came within 2.3 mm of the USB slot (MECH-CABLE found it) and moved 1.5 mm. MECH-TEXT went from 35 s to 5 s per run with local crops and the glyph bounding box",
+        "make mech-check: frame_rev3 exit 0 (18 gates, printed mass 332.1 g), lock_coupon and lock_joint exit 0. New picture build/mech/frame_rev3/frame_rev3_top.png (near top view of the printed parts) looked at: the four labels are readable",
+        "Owner check of the text on a coupon: not done (owner-fit). make checks: 312 passed. make context: no findings"
+      ],
       "notes": ""
     },
     {

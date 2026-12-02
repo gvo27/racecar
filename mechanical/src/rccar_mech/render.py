@@ -13,6 +13,8 @@ from matplotlib.collections import PolyCollection
 
 # view from front-right-above: X forward, Y left, Z up
 EYE = np.array([1.0, -1.2, 0.9])
+# near top view, a little from the front right: the walls of engraved text are visible
+TOP_EYE = np.array([0.0, -0.2, 1.0])
 LIGHT = np.array([0.5, -0.3, 1.0])
 DEFAULT_RGBA = (0.55, 0.6, 0.7, 1.0)
 MAX_EDGE = 6.0  # mm: triangle edge limit for the depth sort
@@ -52,11 +54,18 @@ def _basis(eye):
 
 
 def iso_png(
-    shape, path: Path, title: str = "", tolerance: float = 0.2, dpi: int = 150, ghost_prefix: str = "ref_"
+    shape,
+    path: Path,
+    title: str = "",
+    tolerance: float = 0.2,
+    dpi: int = 150,
+    ghost_prefix: str = "ref_",
+    eye=EYE,
 ) -> Path:
-    """Printed parts are shaded solids. Parts with a label that starts with ghost_prefix are drawn as edges only."""
+    """Printed parts are shaded solids. Parts with a label that starts with ghost_prefix are drawn as edges only.
+    eye: the view direction (from the model to the eye)."""
     matplotlib.use("Agg")
-    d, right, up = _basis(EYE)
+    d, right, up = _basis(np.asarray(eye, dtype=float))
     light = LIGHT / np.linalg.norm(LIGHT)
     polys, depth, colors = [], [], []
     ghosts = []

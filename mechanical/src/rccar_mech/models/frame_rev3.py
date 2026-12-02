@@ -9,6 +9,7 @@ from rccar_mech import checks, components, params
 from rccar_mech.parts import anchor as anchor_part
 from rccar_mech.parts import cable, payload, place
 from rccar_mech.parts import deck as deck_part
+from rccar_mech.parts import label as label_part
 
 STL_TOLERANCE = 0.01
 ANCHOR_COLOR = Color(0.2, 0.45, 0.85)
@@ -113,6 +114,8 @@ def assemble(
     adds, cuts, refs = payload_parts(load[0], cfg, load[1], top) if load else ([], [], {})
     if load and cfg.get("cable_holes"):
         cuts += cable.cutters(cfg, load[0], print_cfg, chassis.shelf_top_z)
+    if load:
+        cuts += [label_part.cutter(lb, cfg, top) for lb in cfg.get("labels", [])]
 
     def make_deck():
         d = deck(chassis, lock, cfg, print_cfg)

@@ -12,6 +12,8 @@ source = "workshop printer: docs/workshop/inventory.toml (stock nozzle 0.4 mm). 
 # min_wall: 4 perimeters of a 0.4 mm nozzle. hole_comp: add to a printed hole diameter (FDM holes print small)
 min_wall = 1.6
 hole_comp = 0.2
+# min_text_stroke: mean stroke of engraved text (two lines of a 0.4 mm nozzle)
+min_text_stroke = 0.8
 status = "assumed"
 source = "generic FDM start values, not measured on the workshop printer"
 

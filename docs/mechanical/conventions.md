@@ -23,6 +23,7 @@
 | `<model>_<part>.stl` | Slicer only (binary), one file per printed part |
 | `<model>_{top,front,side,iso}.svg` | Line views with hidden lines |
 | `<model>_iso.png` | Shaded iso view for the PR |
+| `<model>_top.png` | Near top view of the printed parts (engraved labels) |
 | `report.json` | Bounding box, volume, mass estimate, center of gravity, holes, findings, assumed tables, file hashes |
 
 ## Check ids
@@ -50,6 +51,7 @@
 | MECH-MOUNT | The deck has each payload mount hole (board files, lidar datasheet, placement of the design file), and a store screw fits the lidar insert (frame rev3) |
 | MECH-FOV | The lidar sits on the deck top, no other part reaches its optical band, and the lidar is the highest part. Its ports point to the car center (frame rev3) |
 | MECH-CABLE | Each plug with its clearance goes through its cable hole, the plug column and the lidar plug zone are free, and the holes keep their distance from the edge and from other holes (frame rev3) |
+| MECH-TEXT | Each hole group has an engraved label with the thread, the kind (CLR, INS, PIL) and the size measured in the model; the label is on the deck, away from holes, not under a part, with a mean stroke of at least `min_text_stroke` (frame rev3) |
 
 ## Gates and profiles
 - `make mech-check` runs gates (`mechanical/src/rccar_mech/gates.py`). A gate is one registered check with an id, the roles that it needs and a function that returns findings.

@@ -7,6 +7,7 @@ on the deck).
 """
 
 import math
+import re
 from collections import deque
 
 import numpy as np
@@ -16,6 +17,7 @@ from build123d import Axis, Box, Compound, Cylinder, Face, Pos, Rot, Shape, Vect
 from rccar_mech import checks, meshdist, params
 from rccar_mech.gates import REGISTRY, NotChecked
 from rccar_mech.parts import anchor as anchor_part
+from rccar_mech.parts import label as label_part
 from rccar_mech.parts import payload
 
 MODEL_MESH_TOL = 0.001  # mm: chord tolerance of the model mesh in a comparison with an STL
@@ -194,6 +196,20 @@ def lock_below_shelf(asm, chassis, lock, cfg) -> list[checks.Finding]:
             if v > checks.VOL_TOL:
                 out.append(_err("MECH-LOCK", where, f"no wrench room: {v:.2f} mm3 in {b.label}"))
     return out
+
+
+def local_voids(prism, deck, around: Shape, margin: float) -> list[Shape]:
+    """The voids of the deck (outline prism minus deck) in the bounding box of `around`, grown by margin. A small box
+    keeps the boolean fast on a deck with engraved text."""
+    b = around.bounding_box()
+    box = Pos(b.center().X, b.center().Y, b.center().Z) * Box(
+        b.size.X + 2 * margin, b.size.Y + 2 * margin, b.size.Z + 2 * margin
+    )
+    p, d = as_shape(prism.intersect(box)), as_shape(deck.intersect(box))
+    if p is None:
+        return []
+    rest = p if d is None else p - d
+    return list(rest.solids())
 
 
 def deck_top_face(deck) -> Face:
@@ -570,11 +586,16 @@ def _hole_voids(deck, cfg, filled, z0: float, z1: float) -> list[checks.Finding]
     """Measured on the deck: the void of each cable hole (the deck outline minus the deck) is at least
     cable_edge_min from the deck edge and cable_web_min from every other void (other holes, slots, pockets)."""
     prism = extrude(filled, amount=z1 - z0, dir=(0, 0, -1))
-    voids = list((prism - deck).solids())
     edge_wire = filled.outer_wire()
     out = []
     for h in cfg["cable_holes"]:
         where = f"{h['name']} ({h['x']:.1f}, {h['y']:.1f})"
+        probe = Pos(h["x"], h["y"], (z0 + z1) / 2) * Box(1, 1, z1 - z0)
+        first = [v for v in local_voids(prism, deck, probe, 40.0) if v.is_inside(Vector(h["x"], h["y"], (z0 + z1) / 2))]
+        if len(first) != 1:
+            out.append(_err("MECH-CABLE", where, f"{len(first)} holes at the hole position, need 1"))
+            continue
+        voids = local_voids(prism, deck, first[0], cfg["cable_web_min"] + 1.0)
         mine = [v for v in voids if v.is_inside(Vector(h["x"], h["y"], (z0 + z1) / 2))]
         if len(mine) != 1:
             out.append(_err("MECH-CABLE", where, f"{len(mine)} holes at the hole position, need 1"))
@@ -628,3 +649,144 @@ def _lidar_plug_zone(parts, cfg, comp, chassis) -> list[checks.Finding]:
 def _cable(ctx):
     comp = {r: ctx.component(r) for r in ("connector.cable", "connector.usb_eth", "sensor.lidar")}
     return cable(ctx.asm, ctx.cfg, comp, ctx.component("chassis"), ctx.facts["print.toml"])
+
+
+# ---- MECH-TEXT ----------------------------------------------------------------------------------------------------
+
+LABEL_RE = re.compile(r"^(M[\d.]+) (CLR|INS|PIL) Ø([\d.]+)$")
+
+
+def _label_holes(group, cfg, comp, hw, print_cfg) -> tuple[str, str, float, list[tuple[float, float]]]:
+    """(thread, kind, nominal diameter, hole points) of a label group, from the facts and the placement. The nominal
+    diameter of a clearance hole is the CAD diameter minus hole_comp."""
+    f, hc = hw["fasteners"], print_cfg["limits"]["hole_comp"]
+    if group == "stud":
+        lk = comp["lock.deck"]
+        pts = [(x, y) for x, y in anchor_part.studs_car(cfg) if x > 0]  # the round holes (rear: slots)
+        return lk.thread.split("-")[0], "CLR", lk.clear_d + hc, pts
+    if group == "pcb":
+        b = comp["board.power"]
+        pts = [(x, y) for x, y, _ in payload.mount_points(b, cfg["pcb_x"], cfg["pcb_y"], cfg["pcb_rot"])]
+        return "M3", "INS", f["m3_insert_hole"], pts
+    if group == "pi":
+        b = comp["board.compute"]
+        pts = [(x, y) for x, y, _ in payload.mount_points(b, cfg["pi_x"], cfg["pi_y"], cfg["pi_rot"])]
+        return "M2.5", "PIL", f["m25_pilot"], pts
+    if group == "lidar":
+        lid, sc = comp["sensor.lidar"], comp["screw.lidar"]
+        pts = payload.lidar_ear_points(lid, cfg["lidar_x"], cfg["lidar_y"], cfg["lidar_yaw"])
+        return f"M{sc.thread_d:g}", "INS", sc.insert_d, pts
+    raise KeyError(f"unknown label group {group}")
+
+
+def text(asm, cfg, comp, chassis, hw, print_cfg) -> list[checks.Finding]:
+    """Each hole group has a label. Its thread, kind and diameter equal the holes measured in the deck (minus
+    hole_comp for a clearance hole). The engraving is in the deck top, inside the outline, min_wall from every
+    hole and pocket, not under a part, and its mean stroke is at least min_text_stroke."""
+    parts = by_label(asm)
+    deck = parts.get("deck")
+    if deck is None:
+        return [_err("MECH-TEXT", "deck", "missing part")]
+    hc = print_cfg["limits"]["hole_comp"]
+    z0 = chassis.shelf_top_z
+    z1 = z0 + cfg["deck_t"]
+    top = deck_top_face(deck)
+    filled = Face(top.outer_wire())
+    prism = extrude(filled, amount=z1 - z0, dir=(0, 0, -1))
+    others = {lbl: p for lbl, p in parts.items() if lbl != "deck" and not lbl.startswith(("ref_wing", "ref_stud"))}
+    out = []
+    labels = cfg.get("labels", [])
+    for group in LABEL_GROUPS:
+        if not any(lb["group"] == group for lb in labels):
+            out.append(_err("MECH-TEXT", group, "no label for this hole group"))
+    for lb in labels:
+        where = f"label '{lb['text']}' ({lb['x']:.1f}, {lb['y']:.1f})"
+        m = LABEL_RE.match(" ".join(lb["text"].split()))
+        if m is None:
+            out.append(_err("MECH-TEXT", where, "text is not '<thread> <CLR|INS|PIL> Ø<diameter>'"))
+            continue
+        thread, kind, d_cad, pts = _label_holes(lb["group"], cfg, comp, hw, print_cfg)
+        measured = []
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        region = Pos((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, z0 + 19) * Box(
+            max(xs) - min(xs) + 12, max(ys) - min(ys) + 12, 40
+        )  # the deck and its standoffs around the group
+        near = as_shape(deck.intersect(region))
+        have = [h for h in checks.holes(near) if abs(abs(h.axis[2]) - 1) < 1e-6] if near is not None else []
+        for x, y in pts:
+            # the smallest hole on the axis (a pocket below a stud hole is coaxial and larger)
+            h = sorted((h for h in have if math.dist((h.x, h.y), (x, y)) <= NUM_TOL), key=lambda h: h.diameter)
+            if not h:
+                out.append(_err("MECH-TEXT", where, f"no {lb['group']} hole at ({x:.2f}, {y:.2f})"))
+                continue
+            if abs(h[0].diameter - d_cad) > NUM_TOL:
+                out.append(_err("MECH-TEXT", where, f"hole d {h[0].diameter:.3f} is not the fact size {d_cad:.3f}"))
+            measured.append(h[0].diameter - (hc if kind == "CLR" else 0.0))
+        if measured:
+            nominal = measured[0]
+            if any(abs(v - nominal) > NUM_TOL for v in measured):
+                out.append(_err("MECH-TEXT", where, f"the group has holes of different sizes {sorted(set(measured))}"))
+            want = f"{thread} {kind} Ø{nominal:.1f}"
+            if " ".join(lb["text"].split()) != want or abs(float(m.group(3)) - nominal) > 0.005:
+                out.append(_err("MECH-TEXT", where, f"says '{lb['text']}', the holes are '{want}'"))
+        faces = label_part.placed(lb, cfg, z1)
+        cut = label_part.cutter(lb, cfg, z1)
+        # the box around the glyphs stands in for the glyphs in the area checks (conservative, and much faster than
+        # booleans with the glyph faces)
+        cb = cut.bounding_box()
+        rect = Pos(cb.center().X, cb.center().Y, cb.center().Z) * Box(cb.size.X, cb.size.Y, cb.size.Z)
+        if abs(checks._volume(rect.intersect(prism)) - rect.volume) > 1e-3:
+            out.append(_err("MECH-TEXT", where, "text is off the deck"))
+            continue
+        m_wall = print_cfg["limits"]["min_wall"]
+        grow = m_wall + 1.0
+        zone = Pos(cb.center().X, cb.center().Y, (z0 + z1) / 2) * Box(
+            cb.size.X + 2 * grow, cb.size.Y + 2 * grow, z1 - z0
+        )
+        local = as_shape(deck.intersect(zone))
+        lp = as_shape(prism.intersect(zone))
+        voids = list((lp - local).solids()) if local is not None else []
+        engraving = [v for v in voids if v.bounding_box().min.Z >= z1 - cfg["label_depth"] - NUM_TOL]
+        removed = sum(v.volume for v in engraving if checks._bbox_gap(v.bounding_box(), cb) <= NUM_TOL)
+        if removed < 0.5 * cut.volume:
+            msg = f"not engraved: {removed:.2f} of {cut.volume:.2f} mm3 removed"
+            out.append(_err("MECH-TEXT", where, msg))
+        for v in voids:
+            if any(v is e for e in engraving):
+                continue
+            vb = v.bounding_box()
+            if checks._bbox_gap(vb, cb) <= NUM_TOL and checks._volume(v.intersect(rect)) > checks.VOL_TOL:
+                out.append(_err("MECH-TEXT", where, "text is over a hole or a pocket"))
+                continue
+            if checks._bbox_gap(vb, cb) >= m_wall:
+                continue
+            gap = v.distance_to(rect)
+            if gap < m_wall - NUM_TOL:
+                c = vb.center()
+                out.append(_err("MECH-TEXT", where, f"{gap:.2f} mm from a hole or pocket at ({c.X:.1f}, {c.Y:.1f})"))
+        h = cfg["label_view_h"]
+        column = Pos(cb.center().X, cb.center().Y, z1 + h / 2) * Box(cb.size.X, cb.size.Y, h)
+        for lbl, p in others.items():
+            if checks._bbox_gap(column.bounding_box(), p.bounding_box()) > 0:
+                continue
+            if checks._volume(column.intersect(p)) > checks.VOL_TOL:
+                out.append(_err("MECH-TEXT", where, f"hidden under {lbl}"))
+        s = label_part.stroke(faces)
+        if s < print_cfg["limits"]["min_text_stroke"] - NUM_TOL:
+            out.append(
+                _err("MECH-TEXT", where, f"mean stroke {s:.2f} mm < {print_cfg['limits']['min_text_stroke']} mm")
+            )
+    return out
+
+
+LABEL_GROUPS = ("stud", "pcb", "pi", "lidar")
+
+
+@REGISTRY.gate(
+    "MECH-TEXT",
+    roles=("lock.deck", "board.power", "board.compute", "sensor.lidar", "screw.lidar", "chassis"),
+    summary="each hole group has a readable label with the measured hole size",
+)
+def _text(ctx):
+    comp = {r: ctx.component(r) for r in ("lock.deck", "board.power", "board.compute", "sensor.lidar", "screw.lidar")}
+    return text(ctx.asm, ctx.cfg, comp, ctx.component("chassis"), ctx.facts["hardware.toml"], ctx.facts["print.toml"])

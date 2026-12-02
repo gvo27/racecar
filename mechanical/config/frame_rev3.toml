@@ -75,6 +75,20 @@ cable_holes = [
     { name = "usb_eth", connector = "connector.usb_eth", x = -14.0, y = 24.0, along = "x" },
 ]
 
+# hole labels (owner): engraved text next to each hole group with the exact size. Format "<thread> <kind> Ø<d>":
+# a label can have two lines (\n). CLR = clearance hole (nominal, the print adds hole_comp), INS = heat-set insert hole, PIL = pilot hole for a
+# thread-forming screw. The font is a file of the pinned matplotlib package. label_view_h: free height above a label
+label_font = "DejaVuSansMono-Bold.ttf"
+label_size = 7.0
+label_depth = 0.6
+label_view_h = 30.0
+labels = [
+    { group = "stud", text = "M4 CLR\nØ4.5", x = 114.5, y = 0.0, rot = 90.0 },
+    { group = "pcb", text = "M3 INS Ø4.0", x = -20.0, y = -50.0, rot = 90.0 },
+    { group = "pi", text = "M2.5 PIL Ø2.2", x = -14.0, y = 59.5, rot = 90.0 },
+    { group = "lidar", text = "M3 INS Ø4.0", x = 60.0, y = -40.0, rot = 0.0 },
+]
+
 [profile]
 gates = [
     "MECH-LABEL",
@@ -94,6 +108,7 @@ gates = [
     "MECH-MOUNT",
     "MECH-FOV",
     "MECH-CABLE",
+    "MECH-TEXT",
 ]
 
 [profile.components]

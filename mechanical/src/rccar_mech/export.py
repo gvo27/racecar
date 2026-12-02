@@ -54,6 +54,15 @@ def write_svg(shape: Compound, path: Path, view: str) -> Path:
     return path
 
 
+def _copy_part(part):
+    """A copy with label and color (a part put into a new Compound leaves its old parent: lesson 1)."""
+    import copy
+
+    c = copy.copy(part)
+    c.label, c.color = part.label, part.color
+    return c
+
+
 def write_all(
     shape: Compound, out_dir, name: str, stl_tolerance: float, previews: bool = False, stl_parts: list | None = None
 ) -> dict:
@@ -72,4 +81,9 @@ def write_all(
         for view in VIEWS:
             out[f"svg_{view}"] = write_svg(shape, out_dir / f"{name}_{view}.svg", view)
         out["png_iso"] = render.iso_png(shape, out_dir / f"{name}_iso.png", title=name)
+        printed = [p for p in shape.children if not (p.label or "").startswith("ref_")] if shape.children else [shape]
+        top = Compound(children=[_copy_part(p) for p in printed], label=f"{name}_top")
+        out["png_top"] = render.iso_png(
+            top, out_dir / f"{name}_top.png", title=f"{name} top", tolerance=0.05, dpi=220, eye=render.TOP_EYE
+        )
     return out
