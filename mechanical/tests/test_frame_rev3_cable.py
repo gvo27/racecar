@@ -6,16 +6,14 @@ import dataclasses
 import pytest
 from build123d import Box, Pos
 
-from rccar_mech import checks, frame_gates, gates, models
+from rccar_mech import checks, frame_gates, gates
 from rccar_mech.components import Plug
 from rccar_mech.models import frame_rev3 as model
 
 
 @pytest.fixture(scope="module")
-def built():
-    cfg = models.config("frame_rev3")
-    facts, comp = model.resolve(cfg)
-    return model.build(cfg), cfg, facts, comp
+def built(frame_rev3_full):
+    return frame_rev3_full
 
 
 def errs(built, asm=None, cfg=None, comp=None):

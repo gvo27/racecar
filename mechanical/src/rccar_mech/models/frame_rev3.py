@@ -16,7 +16,6 @@ ANCHOR_COLOR = Color(0.2, 0.45, 0.85)
 DECK_COLOR = Color(0.95, 0.55, 0.1)
 CHASSIS_COLOR = Color(0.35, 0.35, 0.35, 0.5)
 STEEL = Color(0.6, 0.6, 0.62)
-CORNERS = {(1, 1): "fl", (1, -1): "fr", (-1, 1): "rl", (-1, -1): "rr"}
 
 
 def _named(shape: Shape, label: str, color: Color) -> Shape:
@@ -41,10 +40,6 @@ def grip(chassis, lock, cfg: dict) -> float:
 def bolt_length(chassis, lock, cfg: dict) -> float:
     """The store length for the grip. Without one: the longest store length (the gate reports it)."""
     return lock.length(grip(chassis, lock, cfg)) or max(lock.lengths)
-
-
-def corner(x: float, y: float) -> str:
-    return CORNERS[(1 if x > 0 else -1, 1 if y > 0 else -1)]
 
 
 def stud(chassis, lock, cfg: dict, x: float, y: float) -> Shape:
@@ -129,7 +124,7 @@ def assemble(
     for label, (shape, color) in refs.items():
         add(label, lambda shape=shape: shape, color)
     for x, y in anchor_part.studs_car(cfg):
-        c = corner(x, y)
+        c = anchor_part.corner(x, y)
         add(f"ref_stud_{c}", lambda x=x, y=y: stud(chassis, lock, cfg, x, y), STEEL)
         add(f"ref_wing_{c}", lambda x=x, y=y: wing(lock, x, y, top), STEEL)
     for label, part in (extra or {}).items():

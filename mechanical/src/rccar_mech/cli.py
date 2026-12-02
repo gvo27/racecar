@@ -4,7 +4,6 @@ Exit codes: 0 = no errors (diff: same), 1 = check errors (diff: different), 2 = 
 """
 
 import argparse
-import copy
 import hashlib
 import json
 import sys
@@ -30,15 +29,8 @@ def _facts() -> dict[str, dict]:
     return {n: params.load_facts(params.config_path(n)) for n in FACT_FILES if params.config_path(n).exists()}
 
 
-def _copy(part):
-    """A copy with label and color. Never put a part of the model into a new Compound: that moves it (new parent)."""
-    c = copy.copy(part)
-    c.label, c.color = part.label, part.color
-    return c
-
-
 def printed(asm: Compound) -> Compound:
-    parts = [_copy(p) for p in checks.parts(asm) if not models.is_ref(p)]
+    parts = [export.copy_part(p) for p in checks.parts(asm) if not models.is_ref(p)]
     return Compound(children=parts, label=f"{asm.label}_printed")
 
 

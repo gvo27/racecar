@@ -6,16 +6,14 @@ import math
 import pytest
 from build123d import Box, Pos
 
-from rccar_mech import checks, frame_gates, kicad, models, params
+from rccar_mech import checks, frame_gates, kicad, params
 from rccar_mech.models import frame_rev3 as model
 from rccar_mech.parts import payload
 
 
 @pytest.fixture(scope="module")
-def built():
-    cfg = models.config("frame_rev3")
-    facts, comp = model.resolve(cfg)
-    return model.build(cfg), cfg, facts, comp
+def built(frame_rev3_full):
+    return frame_rev3_full
 
 
 def variant(built, replace=None, extra=None, comp_change=None):

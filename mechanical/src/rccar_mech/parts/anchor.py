@@ -9,6 +9,12 @@ at x = center_x - span / 2. Both shelves point to the car center.
 from build123d import Box, Cylinder, Location, Pos, Rot, Shape
 
 ENDS = {"front": 1, "rear": -1}
+CORNERS = {(1, 1): "fl", (1, -1): "fr", (-1, 1): "rl", (-1, -1): "rr"}  # (sign x, sign y) -> name
+
+
+def corner(x: float, y: float) -> str:
+    """The corner name of a car-frame point (fl, fr, rl, rr)."""
+    return CORNERS[(1 if x > 0 else -1, 1 if y > 0 else -1)]
 
 
 def base(a) -> Shape:

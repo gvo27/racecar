@@ -44,6 +44,13 @@ def as_shape(x) -> Shape | None:
     return Compound(items) if items else None
 
 
+def vertical_holes(shape) -> list:
+    """The holes of a shape with a vertical axis (none for a None shape)."""
+    if shape is None:
+        return []
+    return [h for h in checks.holes(shape) if abs(abs(h.axis[2]) - 1) < 1e-6]
+
+
 def by_label(asm) -> dict[str, Shape]:
     return {p.label: p for p in checks.parts(asm)}
 
@@ -174,10 +181,6 @@ def hand_zone(lock, x: float, y: float, z_deck_top: float) -> Shape:
     return Pos(x, y, z_deck_top + h / 2) * Cylinder(lock.wing_span / 2 + lock.finger_room, h)
 
 
-def _corner(x, y) -> str:
-    return {(1, 1): "fl", (1, -1): "fr", (-1, 1): "rl", (-1, -1): "rr"}[(1 if x > 0 else -1, 1 if y > 0 else -1)]
-
-
 def lock_below_shelf(asm, chassis, lock, cfg) -> list[checks.Finding]:
     parts = by_label(asm)
     out = []
@@ -192,7 +195,7 @@ def lock_below_shelf(asm, chassis, lock, cfg) -> list[checks.Finding]:
             out.append(_err("MECH-LOCK", where, msg + f"{chassis.free_from_edge} mm"))
         zone = wrench_zone(lock, cfg, chassis, x, y)
         for b in blockers:
-            v = checks._volume(zone.intersect(b))
+            v = checks.overlap(zone, b)
             if v > checks.VOL_TOL:
                 out.append(_err("MECH-LOCK", where, f"no wrench room: {v:.2f} mm3 in {b.label}"))
     return out
@@ -250,7 +253,7 @@ def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
     filled = Face(top_face.outer_wire())
     others = {lbl: p for lbl, p in parts.items() if lbl != "deck"}
     for x, y in anchor_part.studs_car(cfg):
-        c = _corner(x, y)
+        c = anchor_part.corner(x, y)
         where = f"stud {c} ({x:.1f}, {y:.1f})"
         stud = parts.get(f"ref_stud_{c}")
         if stud is None:
@@ -279,7 +282,7 @@ def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
         for lbl, p in others.items():
             if lbl in (f"ref_stud_{c}", f"ref_wing_{c}"):
                 continue
-            v = checks._volume(zone.intersect(p))
+            v = checks.overlap(zone, p)
             if v > checks.VOL_TOL:
                 out.append(_err("MECH-LOCK", where, f"wing nut or finger room blocked: {v:.2f} mm3 of {lbl}"))
     return out
@@ -309,6 +312,7 @@ def mate(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
     z0 = chassis.shelf_top_z
     if abs(deck.bounding_box().min.Z - z0) > NUM_TOL:
         out.append(_err("MECH-MATE", "deck", f"bottom z {deck.bounding_box().min.Z:.3f}, shelf top {z0:.3f}"))
+    d_holes = vertical_holes(deck)
     for name, end in anchor_part.ends(cfg).items():
         a = parts.get(f"anchor_{name}")
         if a is None:
@@ -318,8 +322,7 @@ def mate(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
             out.append(
                 _err("MECH-MATE", f"anchor_{name}", f"deck does not touch the shelf ({deck.distance_to(a):.3f})")
             )
-        a_holes = [h for h in checks.holes(a) if abs(abs(h.axis[2]) - 1) < 1e-6]
-        d_holes = [h for h in checks.holes(deck) if abs(abs(h.axis[2]) - 1) < 1e-6]
+        a_holes = vertical_holes(a)
         for x, y in anchor_part.studs_car(cfg):
             if x * end <= 0:
                 continue
@@ -336,12 +339,12 @@ def mate(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
                 z1 = z0 + cfg["deck_t"]
                 for dx in (-play, 0.0, play):
                     inner = Pos(x + dx, y, (z0 + z1) / 2) * Cylinder(d / 2 - 0.05, z1 - z0)
-                    v = checks._volume(deck.intersect(inner))
+                    v = checks.overlap(deck, inner)
                     if v > checks.VOL_TOL:
                         msg = f"slot narrower than the clearance d {d:.3f} at dx {dx:+.2f} ({v:.3f} mm3)"
                         out.append(_err("MECH-MATE", where, msg))
                 probe = Pos(x, y, (z0 + z1) / 2) * Cylinder(d / 2 + 0.05, z1 - z0)
-                if checks._volume(deck.intersect(probe)) <= checks.VOL_TOL:
+                if checks.overlap(deck, probe) <= checks.VOL_TOL:
                     out.append(_err("MECH-MATE", where, f"slot wider than the clearance d {d:.3f}"))
     return out
 
@@ -466,7 +469,7 @@ def mounts(asm, cfg, comp, print_cfg, hw) -> list[checks.Finding]:
     deck = parts.get("deck")
     if deck is None:
         return [_err("MECH-MOUNT", "deck", "missing part")]
-    have = [h for h in checks.holes(deck) if abs(abs(h.axis[2]) - 1) < 1e-6]
+    have = vertical_holes(deck)
     out = []
     for what, x, y, d in _mount_holes(cfg, comp, print_cfg, hw):
         if not any(math.dist((h.x, h.y), (x, y)) <= NUM_TOL and abs(h.diameter - d) <= NUM_TOL for h in have):
@@ -484,8 +487,7 @@ def mounts(asm, cfg, comp, print_cfg, hw) -> list[checks.Finding]:
     summary="the deck has each payload mount hole",
 )
 def _mount(ctx):
-    comp = {r: ctx.component(r) for r in ("board.power", "board.compute", "sensor.lidar", "screw.lidar")}
-    return mounts(ctx.asm, ctx.cfg, comp, ctx.facts["print.toml"], ctx.facts["hardware.toml"])
+    return mounts(ctx.asm, ctx.cfg, ctx.components, ctx.facts["print.toml"], ctx.facts["hardware.toml"])
 
 
 # ---- MECH-FOV -----------------------------------------------------------------------------------------------------
@@ -567,7 +569,7 @@ def cable(asm, cfg, comp, chassis, print_cfg) -> list[checks.Finding]:
         grow = print_cfg["limits"]["hole_comp"] - 0.01
         box = plug_box(plug, h["along"], cfg["cable_clearance"], h["x"], h["y"], 0, cfg["deck_t"], grow)
         for dz in (z0 - cfg["deck_t"] / 2, (z0 + z1) / 2, z1 + cfg["deck_t"] / 2):
-            v = checks._volume(deck.intersect(Pos(0, 0, dz) * box))
+            v = checks.overlap(deck, Pos(0, 0, dz) * box)
             if v > checks.VOL_TOL:
                 out.append(_err("MECH-CABLE", where, f"{plug.name} with clearance meets the deck ({v:.2f} mm3)"))
                 break
@@ -575,7 +577,7 @@ def cable(asm, cfg, comp, chassis, print_cfg) -> list[checks.Finding]:
             plug, h["along"], cfg["cable_clearance"], h["x"], h["y"], z0 + cfg["deck_t"] / 2, 2 * ln + cfg["deck_t"]
         )
         for lbl, p in others.items():
-            if checks._volume(column.intersect(p)) > checks.VOL_TOL:
+            if checks.overlap(column, p) > checks.VOL_TOL:
                 out.append(_err("MECH-CABLE", where, f"plug path blocked by {lbl}"))
     out += _hole_voids(deck, cfg, filled, z0, z1)
     out += _lidar_plug_zone(parts, cfg, comp, chassis)
@@ -637,9 +639,9 @@ def _lidar_plug_zone(parts, cfg, comp, chassis) -> list[checks.Finding]:
     )
     out = []
     for lbl, p in parts.items():
-        if lbl.startswith(("ref_lidar", "ref_screw_lidar", "deck")):
+        if lbl.startswith((*OWN, "deck")):
             continue
-        v = checks._volume(zone.intersect(p))
+        v = checks.overlap(zone, p)
         if v > checks.VOL_TOL:
             out.append(_err("MECH-CABLE", "lidar ports", f"plug zone blocked by {lbl} ({v:.2f} mm3)"))
     return out
@@ -651,8 +653,7 @@ def _lidar_plug_zone(parts, cfg, comp, chassis) -> list[checks.Finding]:
     summary="each plug goes through its hole, holes away from edges and each other, lidar plugs have room",
 )
 def _cable(ctx):
-    comp = {r: ctx.component(r) for r in ("connector.cable", "connector.usb_eth", "sensor.lidar")}
-    return cable(ctx.asm, ctx.cfg, comp, ctx.component("chassis"), ctx.facts["print.toml"])
+    return cable(ctx.asm, ctx.cfg, ctx.components, ctx.component("chassis"), ctx.facts["print.toml"])
 
 
 # ---- MECH-TEXT ----------------------------------------------------------------------------------------------------
@@ -719,7 +720,7 @@ def text(asm, cfg, comp, chassis, hw, print_cfg) -> list[checks.Finding]:
             max(xs) - min(xs) + 12, max(ys) - min(ys) + 12, 40
         )  # the deck and its standoffs around the group
         near = as_shape(deck.intersect(region))
-        have = [h for h in checks.holes(near) if abs(abs(h.axis[2]) - 1) < 1e-6] if near is not None else []
+        have = vertical_holes(near)
         for x, y in pts:
             # the smallest hole on the axis (a pocket below a stud hole is coaxial and larger)
             h = sorted((h for h in have if math.dist((h.x, h.y), (x, y)) <= NUM_TOL), key=lambda h: h.diameter)
@@ -742,7 +743,7 @@ def text(asm, cfg, comp, chassis, hw, print_cfg) -> list[checks.Finding]:
         # booleans with the glyph faces)
         cb = cut.bounding_box()
         rect = Pos(cb.center().X, cb.center().Y, cb.center().Z) * Box(cb.size.X, cb.size.Y, cb.size.Z)
-        if abs(checks._volume(rect.intersect(prism)) - rect.volume) > 1e-3:
+        if abs(checks.overlap(rect, prism) - rect.volume) > 1e-3:
             out.append(_err("MECH-TEXT", where, "text is off the deck"))
             continue
         m_wall = print_cfg["limits"]["min_wall"]
@@ -767,7 +768,7 @@ def text(asm, cfg, comp, chassis, hw, print_cfg) -> list[checks.Finding]:
             if any(v is e for e in engraving):
                 continue
             vb = v.bounding_box()
-            if checks._bbox_gap(vb, cb) <= NUM_TOL and checks._volume(v.intersect(rect)) > checks.VOL_TOL:
+            if checks._bbox_gap(vb, cb) <= NUM_TOL and checks.overlap(v, rect) > checks.VOL_TOL:
                 out.append(_err("MECH-TEXT", where, "text is over a hole or a pocket"))
                 continue
             if checks._bbox_gap(vb, cb) >= m_wall:
@@ -781,7 +782,7 @@ def text(asm, cfg, comp, chassis, hw, print_cfg) -> list[checks.Finding]:
         for lbl, p in others.items():
             if checks._bbox_gap(column.bounding_box(), p.bounding_box()) > 0:
                 continue
-            if checks._volume(column.intersect(p)) > checks.VOL_TOL:
+            if checks.overlap(column, p) > checks.VOL_TOL:
                 out.append(_err("MECH-TEXT", where, f"hidden under {lbl}"))
         s = label_part.stroke(faces)
         if s < print_cfg["limits"]["min_text_stroke"] - NUM_TOL:
@@ -836,8 +837,8 @@ def _label_near_its_group(lb, where, cfg, comp, hw, print_cfg, z_top) -> list[ch
     summary="each hole group has a readable label with the measured hole size",
 )
 def _text(ctx):
-    comp = {r: ctx.component(r) for r in ("lock.deck", "board.power", "board.compute", "sensor.lidar", "screw.lidar")}
-    return text(ctx.asm, ctx.cfg, comp, ctx.component("chassis"), ctx.facts["hardware.toml"], ctx.facts["print.toml"])
+    hw, pr = ctx.facts["hardware.toml"], ctx.facts["print.toml"]
+    return text(ctx.asm, ctx.cfg, ctx.components, ctx.component("chassis"), hw, pr)
 
 
 # ---- MECH-FOOT ----------------------------------------------------------------------------------------------------
@@ -846,7 +847,7 @@ def _text(ctx):
 def tyre_boxes(chassis, z0: float, h: float) -> list[tuple[str, Shape]]:
     """Plan-view envelope of each tyre (front: with the steer margin) as a tall box from z0 up by h."""
     out = []
-    for name, sx, sy in (("fl", 1, 1), ("fr", 1, -1), ("rl", -1, 1), ("rr", -1, -1)):
+    for (sx, sy), name in anchor_part.CORNERS.items():
         m = chassis.steer_margin if sx > 0 else 0.0
         length, width = chassis.tyre_d + 2 * m, chassis.tyre_w + 2 * m
         x, y = chassis.center_x + chassis.axle_offset_x + sx * chassis.wheelbase / 2, sy * chassis.track / 2
@@ -878,7 +879,7 @@ def footprint(asm, chassis, cfg) -> list[checks.Finding]:
         for name, t in tyres:
             if checks._bbox_gap(b, t.bounding_box()) > 0:
                 continue
-            v = checks._volume(p.intersect(t))
+            v = checks.overlap(p, t)
             if v > checks.VOL_TOL:
                 out.append(_err("MECH-FOOT", lbl, f"over the {name} envelope in the top view ({v:.1f} mm3)"))
         for sx in (1, -1):
@@ -903,7 +904,7 @@ def _foot(ctx):
 RANGE_SUFFIX = "_range"
 
 
-def range_cases(facts: dict, cfg: dict) -> tuple[list[tuple[str, str, float]], list[str]]:
+def range_cases(facts: dict, cfg: dict) -> tuple[list[tuple[str, str, str, float]], list[str]]:
     """(cases, missing). A case is (table, key, value) at one end of an assumed range. cfg range_checks lists the
     (file, table, key) values that change the fit. An assumed value there without a range is missing."""
     cases, missing = [], []

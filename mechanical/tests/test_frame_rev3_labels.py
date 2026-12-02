@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from rccar_mech import frame_gates, models
+from rccar_mech import frame_gates
 from rccar_mech.models import frame_rev3 as model
 from rccar_mech.parts import label as label_part
 
@@ -13,10 +13,8 @@ ROLES = ("lock.deck", "board.power", "board.compute", "sensor.lidar", "screw.lid
 
 
 @pytest.fixture(scope="module")
-def built():
-    cfg = models.config("frame_rev3")
-    facts, comp = model.resolve(cfg)
-    return model.build(cfg), cfg, facts, comp
+def built(frame_rev3_full):
+    return frame_rev3_full
 
 
 def errs(built, cfg=None, rebuild=False, print_cfg=None):
