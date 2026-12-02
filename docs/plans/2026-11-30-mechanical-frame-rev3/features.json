@@ -57,7 +57,7 @@
         "Bad cases fail: a lock hole 10 mm or less from the outer shelf edge, and a head without wrench room",
         "MECH-INTERFERE passes between the lock heads and the chassis bolts and nuts"
       ],
-      "status": "in_progress",
+      "status": "passing",
       "evidence": [
         "make mech-test: 96 passed (ruff clean). tests/test_frame_rev3.py: test_anchor_pair_passes runs MECH-ANCHOR on the model: each anchor moved back to the STL frame, with the approved stud holes filled, equals mechanical/reference/tt02_anchor_owner.stl in box, volume (tolerance 0.09 mm3) and surface distance both ways (tolerance 0.003 mm), both tolerances calculated from the STL hole facets (frame_gates.stl_tolerance)",
         "test_chassis_holes_of_the_model: 2 holes of 5.0 mm in each anchor, 66.0 mm apart, 9.0 mm below the shelf top. test_anchor_pair_is_268_end_to_end_and_centered: 268.0 mm, center 0, width 80.0 mm",
@@ -65,7 +65,8 @@
         "test_studs_do_not_touch_the_chassis_zone: MECH-INTERFERE gives no overlap between the 4 stud envelopes (head, shank, washer, nut) and the chassis zones that hold the chassis bolts and nuts below each shelf",
         "make mech-check MODEL=frame_rev3: exit 0, 11 gates pass (9 base + MECH-ANCHOR + MECH-LOCK), 0 errors, 0 warnings, printed mass 27.0 g. Iso picture build/mech/frame_rev3/frame_rev3_iso.png looked at: shelves point to the center, legs at the outer ends",
         "test_point_to_mesh_distance_on_a_known_box: the numpy point-to-triangle distance (meshdist.py) gives the hand values. make checks: 312 passed. make context: no findings",
-        "Evaluator Revise 1: progress.md Verified now updated; the MECH-ANCHOR bad-case tests now assert the reason (surface distance, box, 68 mm hole distance, volume); test_pair_check_finds_a_wrong_span tests the span, center and width check on its own"
+        "Evaluator Revise 1: progress.md Verified now updated; the MECH-ANCHOR bad-case tests now assert the reason (surface distance, box, 68 mm hole distance, volume); test_pair_check_finds_a_wrong_span tests the span, center and width check on its own",
+        "feature-evaluator 2026-12-01: Revise (progress.md state, test reasons), fixed in b4480aa, then Accept (all rubric categories 2)"
       ],
       "notes": ""
     },
@@ -81,7 +82,7 @@
         "MECH-BED passes with the 250 x 250 mm bed (the part can turn about Z). The half width of the deck is 40 mm or less above the anchors, and the length is 268 mm or less",
         "The same gates pass on a small test joint with another fastener size. Only its profile and components change"
       ],
-      "status": "not_started",
+      "status": "in_progress",
       "evidence": [],
       "notes": ""
     },

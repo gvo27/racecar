@@ -2,9 +2,9 @@
 
 ## Current state
 - Verified now: the gate framework and the rev3 components (both `passing`). Model `frame_rev3` has the two owner anchors, the four stud envelopes and the chassis zones. MECH-ANCHOR and MECH-LOCK (below the shelf) pass. No deck yet.
-- Active feature: `anchor-pair` (`in_progress`). `gate-framework` and `components` are `passing`.
+- Active feature: `deck-lock` (`in_progress`). `gate-framework`, `components` and `anchor-pair` are `passing`.
 - Blocker: none.
-- Next step: after the evaluator gives Accept for `anchor-pair`, start `deck-lock`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Next step: `deck-lock`: deck plate, stud holes and rear slots, pockets, wing nuts; gates MECH-MATE, MECH-LOCK (deck), MECH-CONT, MECH-PATH; lock coupon with an M5 swap test. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
 
