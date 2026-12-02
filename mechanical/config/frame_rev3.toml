@@ -13,7 +13,7 @@ stud_y = 28.0
 deck_t = 6.5
 deck_length = 248.0
 end_half_width = 40.0
-mid_half_width = 72.0
+mid_half_width = 90.0
 mid_x_front = 84.0
 mid_x_rear = -94.0
 corner_r = 6.0
@@ -37,6 +37,28 @@ chassis_zone_depth = 30.0
 # below the head for the wrench jaw
 wrench_head_gap = 1.0
 
+# payload (car frame). Boards: center, turn about Z (0 = the board file frame), standoff height and diameter.
+# rev3 board: 66 x 140 mm, across the car behind the lidar. Pi 5: beside the lidar, its ports to the rear (turn 90).
+# The gap between the board and the Pi and lidar is for the cable holes
+pcb_x = -59.0
+pcb_y = 0.0
+pcb_rot = 0.0
+pcb_standoff_h = 8.0
+pcb_standoff_od = 8.0
+pi_x = 40.0
+pi_y = 59.0
+pi_rot = 90.0
+pi_standoff_h = 6.0
+pi_standoff_od = 6.0
+# lidar: center on the deck top, arrow direction (degrees from +X). -90: the arrow to the right, so the ears lie along
+# X and the ports (right of the arrow) face the rear (owner: cables to the center of the car). The laser frame then
+# has a -90 degree yaw (interface change, outside this plan). The front body edge stays out of the finger room
+lidar_x = 64.0
+lidar_y = 0.0
+lidar_yaw = -90.0
+# smallest thread length of a lidar screw in its insert
+screw_engage = 4.0
+
 [profile]
 gates = [
     "MECH-LABEL",
@@ -53,8 +75,14 @@ gates = [
     "MECH-MATE",
     "MECH-CONT",
     "MECH-PATH",
+    "MECH-MOUNT",
+    "MECH-FOV",
 ]
 
 [profile.components]
 "lock.deck" = "m4_stud_wing"
 "chassis" = "tt02_owner_anchors"
+"screw.lidar" = "m3_csk_insert"
+"sensor.lidar" = "slamtec_mapper"
+"board.power" = "pcb_rev3"
+"board.compute" = "pi5"

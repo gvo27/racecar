@@ -22,6 +22,8 @@ The automatic checks run as gates in `make mech-check MODEL=<model>` (`gates.py`
 | MECH-MATE | Each stud axis goes through a shelf hole and a deck hole of the clearance size (rear: a slot of that width over the span tolerance). The deck bottom rests on each shelf | Hole position errors along the slot. The clamp force |
 | MECH-CONT | Each printed part is one solid. Each carried part (deck, payload) reaches a chassis zone through touching parts | Strength and stiffness of the path. A contact of zero area counts as a contact |
 | MECH-PATH | The deck and the carried parts lift straight up past the fixed parts (anchors, studs, chassis) in steps of `path_step`, also with the rear studs moved by `span_tol` | A path that is not straight up. A feature thinner than `path_step` |
+| MECH-MOUNT | The deck has each mount hole: board holes from the KiCad file and the Pi facts, lidar ear holes from the datasheet, each at the placement of the design file, with the insert or pilot diameter. A store lidar screw engages its insert by `screw_engage` and stays in the deck | The thread of an insert in the print. A placement that is wrong in the design file |
+| MECH-FOV | The lidar seat is the deck top (lowest seat). No other part reaches `window_z0` above the seat. The lidar is the highest part | Cables (not modeled). Parts outside the model (the car body, a wheel at full travel above the band) |
 
 ## Manual review (the checks cannot do this)
 - Look at the iso PNG and the SVG views. Is the shape the intent? Are the ref envelopes at the correct places?

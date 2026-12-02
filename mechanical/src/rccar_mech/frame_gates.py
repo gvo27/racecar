@@ -16,6 +16,7 @@ from build123d import Axis, Box, Compound, Cylinder, Face, Pos, Shape
 from rccar_mech import checks, meshdist, params
 from rccar_mech.gates import REGISTRY
 from rccar_mech.parts import anchor as anchor_part
+from rccar_mech.parts import payload
 
 MODEL_MESH_TOL = 0.001  # mm: chord tolerance of the model mesh in a comparison with an STL
 NUM_TOL = 1e-3  # mm
@@ -195,6 +196,12 @@ def lock_below_shelf(asm, chassis, lock, cfg) -> list[checks.Finding]:
     return out
 
 
+def deck_top_face(deck) -> Face:
+    """The plate top: the largest face that points up (standoffs and bosses have smaller tops)."""
+    up = [f for f in deck.faces().filter_by(Axis.Z) if f.normal_at().Z > 0]
+    return max(up, key=lambda f: f.area)
+
+
 def _wall_above_pocket(deck, x: float, y: float, hole: float, z_bottom: float) -> float:
     """Material above the pocket, measured on a vertical line just outside the stud hole. Without a pocket the line
     starts at the deck bottom (the gap check finds a missing pocket)."""
@@ -217,13 +224,13 @@ def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
     if lock.length(grip) is None:
         msg = f"no store length for grip {grip:.2f} mm: need {lock.min_length(grip):.2f}, longest {max(lock.lengths)}"
         out.append(_err("MECH-LOCK", "bolt", msg))
-    top = deck.bounding_box().max.Z
+    top_face = deck_top_face(deck)
+    top = top_face.center().Z
     z_deck_top = chassis.shelf_top_z + cfg["deck_t"]
     if abs(top - z_deck_top) > NUM_TOL:
         out.append(_err("MECH-LOCK", "deck", f"top z {top:.3f}, need {z_deck_top:.3f} (deck_t on the shelf)"))
     min_wall = print_cfg["limits"]["min_wall"]
     hole = lock.clear_d + print_cfg["limits"]["hole_comp"]
-    top_face = deck.faces().filter_by(Axis.Z).sort_by(Axis.Z)[-1]
     filled = Face(top_face.outer_wire())
     others = {lbl: p for lbl, p in parts.items() if lbl != "deck"}
     for x, y in anchor_part.studs_car(cfg):
@@ -330,7 +337,8 @@ def _mate(ctx):
 
 # ---- MECH-CONT ----------------------------------------------------------------------------------------------------
 
-CARRIED = ("deck", "ref_pcb", "ref_pi", "ref_lidar", "ref_screw")  # parts that the deck carries
+CARRIED = ("deck", "ref_pcb", "ref_pi", "ref_lidar")  # parts that the deck carries (each needs a load path)
+MOVING = (*CARRIED, "ref_screw")  # parts that come off with the deck
 
 
 def continuity(asm, cfg) -> list[checks.Finding]:
@@ -380,7 +388,7 @@ def removal_path(asm, cfg, dx_rear: float = 0.0) -> list[checks.Finding]:
     parts = by_label(asm)
     if "deck" not in parts:
         return [_err("MECH-PATH", "deck", "missing part")]
-    moving = [p for lbl, p in parts.items() if lbl.startswith(CARRIED)]
+    moving = [p for lbl, p in parts.items() if lbl.startswith(MOVING)]
     fixed = []
     for lbl, p in parts.items():
         if lbl.startswith(FIXED):
@@ -415,3 +423,85 @@ def removal_path(asm, cfg, dx_rear: float = 0.0) -> list[checks.Finding]:
 def _path(ctx):
     tol = ctx.cfg["span_tol"]
     return [f for dx in (0.0, -tol, tol) for f in removal_path(ctx.asm, ctx.cfg, dx)]
+
+
+# ---- MECH-MOUNT ---------------------------------------------------------------------------------------------------
+
+
+def _mount_holes(cfg, comp, print_cfg, hw) -> list[tuple[str, float, float, float]]:
+    """(what, x, y, d) of each payload mount hole that the deck must have. Positions: the board files, the lidar
+    datasheet and the placement of the design file. Diameters: the insert and pilot facts."""
+    f = hw["fasteners"]
+    out = []
+    for role, key, d in (("board.power", "pcb", f["m3_insert_hole"]), ("board.compute", "pi", f["m25_pilot"])):
+        b = comp[role]
+        for x, y, _ in payload.mount_points(b, cfg[f"{key}_x"], cfg[f"{key}_y"], cfg[f"{key}_rot"]):
+            out.append((b.name, x, y, d))
+    lid, sc = comp["sensor.lidar"], comp["screw.lidar"]
+    for x, y in payload.lidar_ear_points(lid, cfg["lidar_x"], cfg["lidar_y"], cfg["lidar_yaw"]):
+        out.append((lid.name, x, y, sc.insert_d))
+    return out
+
+
+def mounts(asm, cfg, comp, print_cfg, hw) -> list[checks.Finding]:
+    """The deck has each mount hole (position, diameter, vertical). The lidar screw engages its insert and stays in
+    the deck. The lidar ear holes are on the datasheet spacing."""
+    parts = by_label(asm)
+    deck = parts.get("deck")
+    if deck is None:
+        return [_err("MECH-MOUNT", "deck", "missing part")]
+    have = [h for h in checks.holes(deck) if abs(abs(h.axis[2]) - 1) < 1e-6]
+    out = []
+    for what, x, y, d in _mount_holes(cfg, comp, print_cfg, hw):
+        if not any(math.dist((h.x, h.y), (x, y)) <= NUM_TOL and abs(h.diameter - d) <= NUM_TOL for h in have):
+            out.append(_err("MECH-MOUNT", f"{what} ({x:.2f}, {y:.2f})", f"no deck hole d {d:.3f}"))
+    lid, sc = comp["sensor.lidar"], comp["screw.lidar"]
+    length = payload.lidar_screw_length(sc, lid, cfg)
+    if length is None:
+        out.append(_err("MECH-MOUNT", "screw.lidar", "no store length engages the insert and stays in the deck"))
+    return out
+
+
+@REGISTRY.gate(
+    "MECH-MOUNT",
+    roles=("board.power", "board.compute", "sensor.lidar", "screw.lidar"),
+    summary="the deck has each payload mount hole",
+)
+def _mount(ctx):
+    comp = {r: ctx.component(r) for r in ("board.power", "board.compute", "sensor.lidar", "screw.lidar")}
+    return mounts(ctx.asm, ctx.cfg, comp, ctx.facts["print.toml"], ctx.facts["hardware.toml"])
+
+
+# ---- MECH-FOV -----------------------------------------------------------------------------------------------------
+
+OWN = ("ref_lidar", "ref_screw_lidar")  # the lidar and its screws
+
+
+def fov(asm, lidar, chassis, cfg) -> list[checks.Finding]:
+    """The lidar sits on the deck top. No other part reaches the optical band (window_z0 above the seat, all round).
+    The lidar is the highest part."""
+    parts = by_label(asm)
+    lid = parts.get("ref_lidar")
+    if lid is None:
+        return [_err("MECH-FOV", "ref_lidar", "missing part")]
+    seat = lid.bounding_box().min.Z
+    z_deck_top = chassis.shelf_top_z + cfg["deck_t"]
+    out = []
+    if abs(seat - z_deck_top) > NUM_TOL:
+        out.append(_err("MECH-FOV", "ref_lidar", f"seat z {seat:.3f}, need the deck top {z_deck_top:.3f}"))
+    band = seat + lidar.window_z0
+    top = lid.bounding_box().max.Z
+    for lbl, p in parts.items():
+        if lbl.startswith(OWN):
+            continue
+        z = p.bounding_box().max.Z
+        if z > band + NUM_TOL:
+            out.append(_err("MECH-FOV", lbl, f"top z {z:.2f} reaches the optical band from {band:.2f}"))
+        if z >= top - NUM_TOL:
+            out.append(_err("MECH-FOV", lbl, f"top z {z:.2f} not below the lidar top {top:.2f}"))
+    return out
+
+
+@REGISTRY.gate("MECH-FOV", roles=("sensor.lidar", "chassis"), summary="optical band free, lidar highest and lowest")
+def _fov(ctx):
+    return fov(ctx.asm, ctx.component("sensor.lidar"), ctx.component("chassis"), ctx.cfg)

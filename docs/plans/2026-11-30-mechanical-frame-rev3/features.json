@@ -109,8 +109,16 @@
         "The owner looks at the model in SolidWorks. Record the result"
       ],
       "status": "in_progress",
-      "evidence": [],
-      "notes": ""
+      "evidence": [
+        "make mech-test: 134 passed (ruff clean). tests/test_frame_rev3_payload.py: test_payload_passes (MECH-MOUNT, MECH-FOV, MECH-CONT and MECH-INTERFERE pass with the boards, the lidar and its screws). test_board_holes_come_from_the_kicad_file: the board mount points equal the holes that kicad.read_board finds, moved to the placement. test_lidar_ear_holes_are_67_11_apart",
+        "make mech-check MODEL=frame_rev3: exit 0, 16 gates pass, printed mass 337.5 g, printed top z 74.5 mm, top with refs 141.4 mm (the lidar). MECH-FOV checks every part except the lidar and its screws against the band from window_z0 (43.40 mm) above the seat",
+        "Bad cases fail with the named reason: a part 1 mm into the band ('optical band'), a part higher than the lidar ('not below the lidar top'), a lidar seat 5 mm up ('seat z', and MECH-CONT finds no path for ref_lidar), a deck made with 66 mm lidar holes ('no deck hole' at slamtec_mapper), a Pi moved 1 mm ('pi5' hole), a lidar screw that reaches the deck bottom ('store length')",
+        "MECH-CONT: the boards touch their standoffs and the lidar touches the deck, and each has a path to the chassis zones. MECH-INTERFERE: the lidar screws (in the ear countersinks and the insert holes) and the boards overlap nothing",
+        "During the work, the full-model check found that MECH-LOCK took a standoff top as the deck top. The gate now uses the largest upward face. test_lock_and_path_pass_with_the_payload covers it",
+        "Iso picture looked at: power board across the rear, Pi 5 front left with its ports to the rear, lidar front center with the ears along X, open center gap between the board and the Pi and lidar",
+        "Owner SolidWorks look: not done yet (owner step, see owner-fit). make checks: 312 passed. make context: no findings"
+      ],
+      "notes": "The SolidWorks look (verification step 5) is an owner step. It is recorded with owner-fit."
     },
     {
       "id": "cable-holes",

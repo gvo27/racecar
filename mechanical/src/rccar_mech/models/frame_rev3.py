@@ -8,6 +8,7 @@ from build123d import Box, Color, Compound, Cylinder, Pos, Shape
 from rccar_mech import checks, components, params
 from rccar_mech.parts import anchor as anchor_part
 from rccar_mech.parts import deck as deck_part
+from rccar_mech.parts import payload, place
 
 STL_TOLERANCE = 0.01
 ANCHOR_COLOR = Color(0.2, 0.45, 0.85)
@@ -86,10 +87,16 @@ def deck(chassis, lock, cfg: dict, print_cfg: dict) -> Shape:
 
 
 def assemble(
-    chassis, lock, cfg: dict, print_cfg: dict, replace: dict | None = None, extra: dict | None = None
+    chassis,
+    lock,
+    cfg: dict,
+    print_cfg: dict,
+    replace: dict | None = None,
+    extra: dict | None = None,
+    load: tuple[dict, dict] | None = None,
 ) -> Compound:
     """The assembly. replace: label -> a replacement part, or None to remove it. extra: label -> an added part.
-    Both are for the tests of the gates."""
+    Both are for the tests of the gates. load: (components, hardware facts) of the payload, or None (no payload)."""
     replace = replace or {}
     d = stud_hole_d(lock, print_cfg)
     out = []
@@ -102,8 +109,20 @@ def assemble(
     for name, end in anchor_part.ends(cfg).items():
         add(f"anchor_{name}", lambda end=end: anchor_part.anchor(chassis, cfg, d, end), ANCHOR_COLOR)
         add(f"ref_chassis_zone_{name}", lambda end=end: chassis_zone(chassis, cfg, end), CHASSIS_COLOR)
-    add("deck", lambda: deck(chassis, lock, cfg, print_cfg), DECK_COLOR)
     top = chassis.shelf_top_z + cfg["deck_t"]
+    adds, cuts, refs = payload_parts(load[0], cfg, load[1], top) if load else ([], [], {})
+
+    def make_deck():
+        d = deck(chassis, lock, cfg, print_cfg)
+        for a in adds:
+            d += a
+        for c in cuts:
+            d -= c
+        return d
+
+    add("deck", make_deck, DECK_COLOR)
+    for label, (shape, color) in refs.items():
+        add(label, lambda shape=shape: shape, color)
     for x, y in anchor_part.studs_car(cfg):
         c = corner(x, y)
         add(f"ref_stud_{c}", lambda x=x, y=y: stud(chassis, lock, cfg, x, y), STEEL)
@@ -113,8 +132,16 @@ def assemble(
     return Compound(children=out, label=cfg.get("name", "frame_rev3"))
 
 
+def assemble_all(comp: dict, cfg: dict, facts: dict, replace: dict | None = None, extra: dict | None = None):
+    """The assembly with the payload."""
+    load = (comp, facts["hardware.toml"])
+    return assemble(comp["chassis"], comp["lock.deck"], cfg, facts["print.toml"], replace, extra, load)
+
+
 def build(cfg: dict) -> Compound:
     facts, comp = resolve(cfg)
+    if all(r in comp for r in PAYLOAD_ROLES):
+        return assemble_all(comp, cfg, facts)
     return assemble(comp["chassis"], comp["lock.deck"], cfg, facts["print.toml"])
 
 
@@ -122,3 +149,35 @@ def acceptance(asm: Compound, cfg: dict) -> list[checks.Finding]:
     labels = {p.label for p in checks.parts(asm)}
     need = {f"anchor_{n}" for n in cfg["ends"]} | {"deck"}
     return [checks.Finding("MECH-PARTS", "error", n, "missing part") for n in sorted(need - labels)]
+
+
+# ---- payload ------------------------------------------------------------------------------------------------------
+
+PAYLOAD_ROLES = ("board.power", "board.compute", "sensor.lidar", "screw.lidar")
+BOARD_COLOR = Color(0.2, 0.55, 0.2, 0.45)
+LIDAR_COLOR = Color(0.6, 0.2, 0.6, 0.45)
+
+
+def payload_parts(comp: dict, cfg: dict, hw: dict, z_top: float) -> tuple[list, list, dict]:
+    """(deck additions, deck cutters, reference parts): board standoffs with insert or pilot holes, lidar insert
+    holes, and the envelopes of the boards, the lidar and its screws."""
+    f = hw["fasteners"]
+    adds, cuts, refs = [], [], {}
+    for role, key, hole, depth in (
+        ("board.power", "pcb", f["m3_insert_hole"], f["m3_insert_depth"]),
+        ("board.compute", "pi", f["m25_pilot"], f["m25_pilot_depth"]),
+    ):
+        b = comp[role]
+        x, y, rot, h, od = (cfg[f"{key}_{k}"] for k in ("x", "y", "rot", "standoff_h", "standoff_od"))
+        s, c = payload.standoffs(payload.mount_points(b, x, y, rot), z_top, h, od, hole, depth)
+        adds += s
+        cuts += c
+        refs[f"ref_{b.name}"] = (place(x, y, z_top + h, rot) * payload.board_ref(b, od), BOARD_COLOR)
+    lid, sc = comp["sensor.lidar"], comp["screw.lidar"]
+    lx, ly, yaw = cfg["lidar_x"], cfg["lidar_y"], cfg["lidar_yaw"]
+    refs["ref_lidar"] = (payload.lidar_ref(lid, lx, ly, yaw, z_top), LIDAR_COLOR)
+    length = payload.lidar_screw_length(sc, lid, cfg) or max(sc.lengths)
+    for i, (x, y) in enumerate(payload.lidar_ear_points(lid, lx, ly, yaw), start=1):
+        cuts.append(Pos(x, y, z_top - cfg["deck_t"] / 2) * Cylinder(sc.insert_d / 2, cfg["deck_t"]))
+        refs[f"ref_screw_lidar_{i}"] = (payload.lidar_screw(sc, length, x, y, z_top + lid.ear_t), STEEL)
+    return adds, cuts, refs
