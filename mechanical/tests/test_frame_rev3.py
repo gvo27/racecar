@@ -77,7 +77,7 @@ def test_267_mm_span_fails(built):
     _, cfg, facts, comp = built
     short = dataclasses.replace(comp["chassis"], span=267.0)
     asm = model.assemble(short, comp["lock.deck"], cfg, facts["print.toml"])
-    assert anchor_errors(built, asm)
+    assert any("surface distance" in f.message for f in anchor_errors(built, asm))
 
 
 def test_anchor_that_is_not_turned_fails(built):
@@ -87,7 +87,8 @@ def test_anchor_that_is_not_turned_fails(built):
     for c in anchor_part.stud_cutters(ch.anchor, anchor_part.studs_stl(cfg, ch, 1), stud_d(built)):
         part -= c
     wrong = Pos(ch.center_x + ch.span / 2, 0, ch.shelf_top_z) * Rot(0, 0, 90) * part
-    assert anchor_errors(built, with_front(built, wrong))
+    errs = anchor_errors(built, with_front(built, wrong))
+    assert any(f.where == "anchor_front" and "box" in f.message for f in errs)
 
 
 def test_moved_chassis_hole_fails(built):
@@ -95,7 +96,7 @@ def test_moved_chassis_hole_fails(built):
     ch = comp["chassis"]
     moved = dataclasses.replace(ch, anchor=dataclasses.replace(ch.anchor, hole_x=34.0))
     part = anchor_part.anchor(moved, cfg, stud_d(built), 1)
-    assert anchor_errors(built, with_front(built, part))
+    assert any("68.000 mm apart" in f.message for f in anchor_errors(built, with_front(built, part)))
 
 
 def test_wider_shelf_fails(built):
@@ -103,7 +104,8 @@ def test_wider_shelf_fails(built):
     ch = comp["chassis"]
     wide = dataclasses.replace(ch, anchor=dataclasses.replace(ch.anchor, shelf_x=82.0))
     part = anchor_part.anchor(wide, cfg, stud_d(built), 1)
-    assert anchor_errors(built, with_front(built, part))
+    errs = anchor_errors(built, with_front(built, part))
+    assert any("box" in f.message for f in errs) and any("volume" in f.message for f in errs)
 
 
 def test_extra_hole_in_the_shelf_fails(built):
@@ -111,7 +113,16 @@ def test_extra_hole_in_the_shelf_fails(built):
     ch = comp["chassis"]
     part = anchor_part.anchor(ch, cfg, stud_d(built), 1)
     part -= Pos(120, 0, ch.shelf_top_z - 2) * Box(3, 3, 4)
-    assert anchor_errors(built, with_front(built, part))
+    assert any("volume" in f.message for f in anchor_errors(built, with_front(built, part)))
+
+
+def test_pair_check_finds_a_wrong_span(built):
+    """The pair check on its own: anchors placed for 267 mm, facts say 268 mm."""
+    _, cfg, facts, comp = built
+    short = dataclasses.replace(comp["chassis"], span=267.0)
+    parts = frame_gates.by_label(model.assemble(short, comp["lock.deck"], cfg, facts["print.toml"]))
+    msgs = [f.message for f in frame_gates._pair(parts, comp["chassis"])]
+    assert any("span 267.000" in m for m in msgs)
 
 
 # ---- MECH-LOCK below the shelf -----------------------------------------------------------------------------------

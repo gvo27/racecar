@@ -1,7 +1,7 @@
 # Progress: mechanical-frame-rev3
 
 ## Current state
-- Verified now: the gate framework (`mechanical/src/rccar_mech/gates.py`): profiles, roles, contracts and the 5 result states. `make mech-check MODEL=test_bracket` gives the same findings as before. No rev3 model exists.
+- Verified now: the gate framework and the rev3 components (both `passing`). Model `frame_rev3` has the two owner anchors, the four stud envelopes and the chassis zones. MECH-ANCHOR and MECH-LOCK (below the shelf) pass. No deck yet.
 - Active feature: `anchor-pair` (`in_progress`). `gate-framework` and `components` are `passing`.
 - Blocker: none.
 - Next step: after the evaluator gives Accept for `anchor-pair`, start `deck-lock`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
