@@ -230,8 +230,9 @@ mech-diff:       ## compare two STEP files: make mech-diff A=<old.step> B=<new.s
 	@test -n "$(A)" -a -n "$(B)" || { echo "mech-diff: set A=<old.step> B=<new.step>"; exit 2; }
 	$(MECH_RUN) python -m rccar_mech diff "$(abspath $(A))" "$(abspath $(B))"
 
-mech-release: mech-check  ## copy the checked outputs of MODEL to docs/mechanical/releases/$(REV)/ (REV=rev1; refuses to overwrite)
+mech-release: mech-check  ## copy the checked outputs of MODEL to docs/mechanical/releases/$(REV)/ (REV=rev1; refuses to overwrite or a not_checked gate)
 	@test -n "$(REV)" || { echo "mech-release: set REV=<rev>"; exit 2; }
+	$(MECH_RUN) python -m rccar_mech check $(MODEL) --release --out $(MECH_OUT)/$(MODEL)
 	@d=docs/mechanical/releases/$(REV); test ! -e $$d/$(MODEL).step || { echo "mech-release: $$d/$(MODEL).step exists. A release is frozen"; exit 1; }; \
 	  mkdir -p $$d && cp $(MECH_OUT)/$(MODEL)/$(MODEL).step $(MECH_OUT)/$(MODEL)/$(MODEL)_*.stl $(MECH_OUT)/$(MODEL)/*.svg \
 	  $(MECH_OUT)/$(MODEL)/$(MODEL)_iso.png $(MECH_OUT)/$(MODEL)/report.json $$d/ && echo "mech-release: $$d"

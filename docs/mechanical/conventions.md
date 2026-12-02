@@ -40,3 +40,10 @@
 | MECH-MESH | The STL is watertight and its winding is consistent |
 | MECH-STEP | The STEP file read back has the model volume, bounding box and part labels |
 | MECH-EXPORT | The STEP and STL files exist |
+| MECH-ACCEPT | Gate that runs the `acceptance()` of the model. Its findings keep their own ids (for example MECH-HOLE) |
+
+## Gates and profiles
+- `make mech-check` runs gates (`mechanical/src/rccar_mech/gates.py`). A gate is one registered check with an id, the roles that it needs and a function that returns findings.
+- A profile is the `[profile]` table of the design file. `gates` lists the gate ids. `[profile.components]` maps each role (for example `fastener.deck_lock`) to a component name. The text before the dot is the kind. The contract of the kind lists the attributes that a component must have. A model without a profile runs the base gates (`gates.BASE_GATES`).
+- Each gate gives one state: `pass`, `fail` (an error finding), `error` (unknown gate, missing role or crash), `not_applicable`, or `not_checked` (a value is not measured). `report.json` lists the states in `gates` and `not_checked`.
+- Exit codes of `mech-check`: 2 when a gate has the state `error`, 1 when there is an error finding, else 0. `make mech-release` also exits 1 when a gate is `not_checked`.
