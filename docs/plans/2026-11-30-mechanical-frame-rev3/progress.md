@@ -4,7 +4,7 @@
 - Verified now: all agent features except `payload-lidar` (owner look) are `passing` or under evaluation. Model `frame_rev3` passes 20 gates, also in release mode (no not_checked; MECH-RANGE over 36 range cases). Models `lock_coupon` and `lock_joint` pass.
 - Active feature: `vehicle-fit` (`in_progress`). `gate-framework`, `components`, `anchor-pair`, `deck-lock`, `cable-holes` and `hole-labels` are `passing`. `payload-lidar` is `blocked`: all agent steps pass, the owner SolidWorks look is open.
 - Blocker: `payload-lidar` waits for the owner to look at `build/mech/frame_rev3/frame_rev3.step` in SolidWorks.
-- Open (work in progress, 2026-12-01): after the vehicle-fit fix (deck middle x -91..79, Pi x 36), `make mech-check MODEL=frame_rev3` fails MECH-WALL: the deck corner fillet at (76, 87) is 1.03 mm from a Pi pilot hole (limit 1.6 mm). `make mech-test` passes (178). Fix the layout, run the checks, then ask the evaluator to re-grade `vehicle-fit`.
+- Resolved 2026-12-02: the MECH-WALL finding (deck corner near a Pi pilot hole) is fixed with the Pi 2 mm further back (pi_x 34). `vehicle-fit` waits for the evaluator re-grade.
 - Next step: after the evaluator gives Accept for `vehicle-fit`: skill `simplify`, an independent code review, `mech-reviewer`, then the PR into `mech-frame-rev3`. Owner: the SolidWorks look (`payload-lidar`) and `owner-fit`. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
