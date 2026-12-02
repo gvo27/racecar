@@ -195,6 +195,17 @@ def lock_below_shelf(asm, chassis, lock, cfg) -> list[checks.Finding]:
     return out
 
 
+def _wall_above_pocket(deck, x: float, y: float, hole: float, z_bottom: float) -> float:
+    """Material above the pocket, measured on a vertical line just outside the stud hole. Without a pocket the line
+    starts at the deck bottom (the gap check finds a missing pocket)."""
+    probe = Pos(x, y + hole / 2 + 0.6, z_bottom + 50) * Cylinder(0.05, 100)  # across the slot (slots run along x)
+    piece = as_shape(deck.intersect(probe))
+    if piece is None:
+        return 0.0
+    bb = piece.bounding_box()
+    return bb.max.Z - bb.min.Z
+
+
 def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
     """Bolt length, pocket and hole gaps, wall above the pocket, washer on the deck, wing sweep and finger room."""
     parts = by_label(asm)
@@ -210,10 +221,7 @@ def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
     z_deck_top = chassis.shelf_top_z + cfg["deck_t"]
     if abs(top - z_deck_top) > NUM_TOL:
         out.append(_err("MECH-LOCK", "deck", f"top z {top:.3f}, need {z_deck_top:.3f} (deck_t on the shelf)"))
-    pocket_depth = lock.washer_t + lock.nut_m + cfg["pocket_gap_z"]
     min_wall = print_cfg["limits"]["min_wall"]
-    if cfg["deck_t"] - pocket_depth < min_wall - NUM_TOL:
-        out.append(_err("MECH-LOCK", "deck", f"wall above the pocket {cfg['deck_t'] - pocket_depth:.2f} < {min_wall}"))
     hole = lock.clear_d + print_cfg["limits"]["hole_comp"]
     top_face = deck.faces().filter_by(Axis.Z).sort_by(Axis.Z)[-1]
     filled = Face(top_face.outer_wire())
@@ -232,13 +240,18 @@ def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
         gap = deck.distance_to(stud)
         if gap < cfg["lock_min_gap"] - NUM_TOL:
             out.append(_err("MECH-LOCK", where, f"deck to stud gap {gap:.3f} < {cfg['lock_min_gap']} mm"))
-        play = 0.0 if x > 0 else cfg["span_tol"]
-        ring = (lock.washer_od - hole) / 2 - play
-        if ring < cfg["washer_bearing_min"] - NUM_TOL:
-            out.append(_err("MECH-LOCK", where, f"washer bears on {ring:.2f} mm < {cfg['washer_bearing_min']} mm"))
-        disc = (Pos(x, y, top_face.center().Z + 0.5) * Cylinder(lock.washer_od / 2, 1)).faces().sort_by(Axis.Z)[0]
+        wall = _wall_above_pocket(deck, x, y, hole, chassis.shelf_top_z)
+        if wall < min_wall - NUM_TOL:
+            out.append(_err("MECH-LOCK", where, f"wall above the pocket {wall:.2f} < {min_wall} mm"))
+        zt = top_face.center().Z
+        disc = (Pos(x, y, zt + 0.5) * Cylinder(lock.washer_od / 2, 1)).faces().sort_by(Axis.Z)[0]
         if abs(_area(disc.intersect(filled)) - disc.area) > 1e-3:
             out.append(_err("MECH-LOCK", where, "washer is over an edge of the deck"))
+        r_in = lock.washer_od / 2 - cfg["washer_bearing_min"]
+        ring = (Pos(x, y, zt + 0.5) * (Cylinder(lock.washer_od / 2, 1) - Cylinder(r_in, 1))).faces().sort_by(Axis.Z)[0]
+        if abs(_area(ring.intersect(top_face)) - ring.area) > 1e-3:
+            msg = f"washer ring of {cfg['washer_bearing_min']} mm is not fully on the deck (hole or slot under it)"
+            out.append(_err("MECH-LOCK", where, msg))
         zone = hand_zone(lock, x, y, z_deck_top)
         for lbl, p in others.items():
             if lbl in (f"ref_stud_{c}", f"ref_wing_{c}"):

@@ -62,15 +62,17 @@ def test_no_part_overlaps(built):
 
 
 def test_deck_fits_the_bed_and_the_width_limits(built):
-    asm, cfg, facts, _ = built
+    asm, _, facts, _ = built
     d = frame_gates.by_label(asm)["deck"]
     assert checks.bed_fit(d, facts["print.toml"]) == []
     bb = d.bounding_box()
     assert bb.max.X - bb.min.X <= 268.0
-    for x in (-cfg["stud_x"], cfg["stud_x"]):  # above the anchors: 80 mm or less
-        sl = frame_gates.as_shape(d.intersect(Pos(x, 0, bb.center().Z) * Box(1, 400, 50)))
-        sb = sl.bounding_box()
-        assert sb.max.Y - sb.min.Y <= 80.0 + 1e-6
+    ch = built[3]["chassis"]
+    inner = ch.span / 2 - ch.anchor.shelf_y  # shelf inner edge
+    for sx in (1, -1):  # the whole zone over each anchor: 80 mm or less
+        zone = Pos(sx * (inner + 100) / 2 + sx * inner / 2, 0, bb.center().Z) * Box(100, 400, 50)
+        sb = frame_gates.as_shape(d.intersect(zone)).bounding_box()
+        assert sb.max.Y - sb.min.Y <= ch.anchor.shelf_x + 1e-6
 
 
 # ---- bad cases --------------------------------------------------------------------------------------------------
@@ -106,12 +108,25 @@ def test_short_bolt_fails(built):
 
 def test_pocket_that_touches_the_stud_nut_fails(built):
     asm, cfg, _ = variant(built, {"pocket_gap": -0.6})
-    assert any("gap" in f.message for f in gate("LOCK", built, asm, cfg))
+    assert any("deck to stud gap" in f.message for f in gate("LOCK", built, asm, cfg))
 
 
 def test_thin_wall_above_the_pocket_fails(built):
     asm, cfg, _ = variant(built, {"deck_t": 5.5})
     assert any("wall above the pocket" in f.message for f in gate("LOCK", built, asm, cfg))
+
+
+def test_deeper_pocket_in_the_geometry_fails(built):
+    """The design file is unchanged; only the deck geometry has a deeper pocket. MECH-LOCK measures the deck."""
+    _, cfg, facts, comp = built
+    deeper = model.deck(comp["chassis"], comp["lock.deck"], {**cfg, "pocket_gap_z": 1.9}, facts["print.toml"])
+    asm, cfg, _ = variant(built, replace={"deck": deeper})
+    assert any("wall above the pocket" in f.message for f in gate("LOCK", built, asm, cfg))
+
+
+def test_washer_ring_over_the_slot_fails(built):
+    asm, cfg, _ = variant(built, {"span_tol": 2.0})
+    assert any("washer ring" in f.message and "stud r" in f.where for f in gate("LOCK", built, asm, cfg))
 
 
 def test_blocked_wrench_fails(built):
@@ -139,17 +154,25 @@ def test_deck_in_two_solids_fails(built):
     assert any("2 solids" in f.message for f in gate("CONT", built, asm, cfg))
 
 
+def test_deck_that_misses_one_shelf_fails(built):
+    """The deck ends before the rear shelf (cut at x < -100)."""
+    short = deck_with(built, cut=Pos(-200, 0, 60) * Box(200, 400, 100))
+    asm, cfg, _ = variant(built, replace={"deck": short})
+    assert any("does not touch anchor_rear" in f.message for f in gate("CONT", built, asm, cfg))
+    assert any(f.where == "anchor_rear" and "does not touch" in f.message for f in gate("MATE", built, asm, cfg))
+
+
 def test_deck_that_does_not_touch_a_shelf_fails(built):
     asm, cfg, _ = variant(built, replace={"deck": deck_with(built, z=0.5)})
-    assert gate("CONT", built, asm, cfg)
-    assert any("touch" in f.message or "bottom z" in f.message for f in gate("MATE", built, asm, cfg))
+    assert any("does not touch anchor_front" in f.message for f in gate("CONT", built, asm, cfg))
+    assert any("bottom z" in f.message for f in gate("MATE", built, asm, cfg))
 
 
 def test_round_rear_hole_blocks_the_span_tolerance(built):
     """Without the rear slots, a rear stud 1 mm off its nominal position blocks the deck path."""
     asm, cfg, _ = variant(built, {"span_tol": 0.0})
     cfg_tol = {**cfg, "span_tol": 1.0}
-    assert gate("PATH", built, asm, cfg_tol)
+    assert any("hits ref_stud_r" in f.message for f in gate("PATH", built, asm, cfg_tol))
 
 
 def test_fixed_part_over_the_deck_blocks_the_path(built):
