@@ -190,3 +190,12 @@ def test_small_top_washer_over_the_pocket_fails(built):
     small = dataclasses.replace(built[3]["lock.deck"], top_washer_od=12.0, top_washer_t=1.1)
     asm, cfg, lk = variant(built, lock=small)
     assert any("not on solid material" in f.message for f in gate("LOCK", built, asm, cfg, lk))
+
+
+def test_top_washer_with_more_play_fails(built):
+    """The same 15 mm washer with a 6.4 mm hole (1.2 mm play on the M4 bolt): at the worst side its ring is over the
+    rear pocket."""
+    loose = dataclasses.replace(built[3]["lock.deck"], top_washer_id=6.4)
+    asm, cfg, lk = variant(built, lock=loose)
+    errs = gate("LOCK", built, asm, cfg, lk)
+    assert any("not on solid material" in f.message and "stud r" in f.where for f in errs)

@@ -58,6 +58,13 @@ def _thread_d(thread: str) -> float:
     return float(thread[1:].split("-")[0])
 
 
+def _washer(size: str, kind: str, table: dict) -> dict:
+    """Washer sizes: an ISO type from bd_warehouse, or a DIN 433 small washer from the facts (d1, d2, h)."""
+    if kind == "din433":
+        return {"d1": table["stud_washer_d1"], "d2": table["stud_washer_d2"], "h": table["stud_washer_h"]}
+    return PlainWasher(size, kind).washer_data
+
+
 @dataclass(frozen=True)
 class StudLock:
     """A hex bolt up through the shelf, held by a washer and a hex nut (the stud), and a washer and a wing nut on
@@ -77,6 +84,7 @@ class StudLock:
     washer_t: float
     head_washer_od: float
     head_washer_t: float
+    top_washer_id: float
     top_washer_od: float
     top_washer_t: float
     wing_span: float
@@ -102,7 +110,7 @@ def stud_lock(facts: dict, table: str = "deck_lock") -> StudLock:
     screw = HexHeadScrew(t, 20, "iso4017", simple=True).screw_data
     nut = HexNut(t, "iso4032", simple=True).nut_data
     size = t.split("-")[0]
-    washer = PlainWasher(size, lk["stud_washer"]).washer_data
+    washer = _washer(size, lk["stud_washer"], lk)
     head_w = PlainWasher(size, lk["head_washer"]).washer_data
     top_w = PlainWasher(lk.get("top_washer_size", size), lk["top_washer"]).washer_data
     return StudLock(
@@ -120,6 +128,7 @@ def stud_lock(facts: dict, table: str = "deck_lock") -> StudLock:
         washer_t=washer["h"],
         head_washer_od=head_w["d2"],
         head_washer_t=head_w["h"],
+        top_washer_id=top_w["d1"],
         top_washer_od=top_w["d2"],
         top_washer_t=top_w["h"],
         wing_span=lk["wing_span"],

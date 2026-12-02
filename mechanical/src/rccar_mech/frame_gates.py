@@ -102,26 +102,40 @@ def _slab(z0: float, z1: float) -> Shape:
 
 def remove_extension(local: Shape, chassis) -> tuple[Shape, list[str]]:
     """An extended anchor (STL frame) back to the owner shape: cut out the band that raises the shelf and the band
-    that lengthens the legs, and close the gaps. Each band must be leg material only (the leg section times the band
-    height). Returns the owner shape and the differences in the bands."""
+    that lengthens the legs, and close the gaps. Each band must equal the two leg boxes of the owner geometry, nothing
+    may sit below the extended legs, and the shelf part, the bands and the leg part must hold the whole volume.
+    Returns the owner shape and the differences."""
     o, raise_, extra = chassis.owner_anchor, chassis.shelf_raise, chassis.leg_extra
     if raise_ <= 0 and extra <= 0:
         return local, []
     msgs = []
-    leg_area = 2 * (o.leg_x1 - o.leg_x0) * o.leg_t
     top = -o.shelf_t
+    leg_len = o.depth - o.shelf_t
+    bottom = top - raise_ - leg_len  # bottom of the owner leg part in the extended anchor
     bands = []
     if raise_ > 0:
-        bands.append(("shelf raise", top - raise_, top, raise_))
+        bands.append(("shelf raise", top - raise_, top))
     if extra > 0:
-        bottom = top - raise_ - (o.depth - o.shelf_t)
-        bands.append(("leg extension", bottom - extra, bottom, extra))
-    for what, z0, z1, h in bands:
-        v = checks.overlap(local, _slab(z0, z1))
-        if abs(v - leg_area * h) > 1e-3:
-            msgs.append(f"{what} band {v:.2f} mm3, need the leg section only ({leg_area * h:.2f} mm3)")
+        bands.append(("leg extension", bottom - extra, bottom))
+    for what, z0, z1 in bands:
+        legs = None
+        for sx in (1, -1):
+            box = Pos(sx * (o.leg_x0 + o.leg_x1) / 2, -o.leg_t / 2, (z0 + z1) / 2) * Box(
+                o.leg_x1 - o.leg_x0, o.leg_t, z1 - z0
+            )
+            legs = box if legs is None else legs + box
+        piece = as_shape(local.intersect(_slab(z0, z1)))
+        got = checks._volume(piece)
+        same = checks.overlap(piece, legs) if piece is not None else 0.0
+        if abs(got - legs.volume) > 1e-3 or abs(same - legs.volume) > 1e-3:
+            msgs.append(
+                f"{what} band {got:.2f} mm3 ({same:.2f} inside the legs), need the two leg boxes ({legs.volume:.2f} mm3)"
+            )
+    below = checks.overlap(local, _slab(-1000, bottom - extra))
+    if below > checks.VOL_TOL:
+        msgs.append(f"{below:.2f} mm3 below the extended legs")
     upper = as_shape(local.intersect(_slab(top, 1000)))
-    lower = as_shape(local.intersect(_slab(top - raise_ - (o.depth - o.shelf_t), top - raise_)))
+    lower = as_shape(local.intersect(_slab(bottom, top - raise_)))
     if upper is None or lower is None:
         return local, [*msgs, "anchor has no shelf or no legs"]
     return upper + Pos(0, 0, raise_) * lower, msgs
@@ -284,6 +298,7 @@ def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
         out.append(_err("MECH-LOCK", "deck", f"top z {top:.3f}, need {z_deck_top:.3f} (deck_t on the shelf)"))
     min_wall = print_cfg["limits"]["min_wall"]
     margin = chassis.washer_margin
+    play = (lock.top_washer_id - lock.thread_d) / 2
     hole = lock.clear_d + print_cfg["limits"]["hole_comp"]
     filled = Face(top_face.outer_wire())
     others = {lbl: p for lbl, p in parts.items() if lbl != "deck"}
@@ -305,10 +320,12 @@ def lock_on_deck(asm, chassis, lock, cfg, print_cfg) -> list[checks.Finding]:
         if wall < min_wall - NUM_TOL:
             out.append(_err("MECH-LOCK", where, f"wall above the pocket {wall:.2f} < {min_wall} mm"))
         zt = top_face.center().Z
-        disc = (Pos(x, y, zt + 0.5) * Cylinder(lock.top_washer_od / 2 + margin, 1)).faces().sort_by(Axis.Z)[0]
+        disc = (Pos(x, y, zt + 0.5) * Cylinder(lock.top_washer_od / 2 + play + margin, 1)).faces().sort_by(Axis.Z)[0]
         if abs(_area(disc.intersect(filled)) - disc.area) > 1e-3:
             out.append(_err("MECH-LOCK", where, f"top washer with its {margin} mm margin is over an edge of the deck"))
-        r_out = lock.top_washer_od / 2
+        # the top washer can sit off center by its play on the bolt: the worst side bears on a ring that ends at
+        # r_out - play, and its edge reaches r_out + play
+        r_out = lock.top_washer_od / 2 - play
         r_in = r_out - cfg["washer_bearing_min"]
         ring = (Pos(x, y, zt + 0.5) * (Cylinder(r_out, 1) - Cylinder(r_in, 1))).faces().sort_by(Axis.Z)[0]
         if abs(_area(ring.intersect(top_face)) - ring.area) > 1e-3:

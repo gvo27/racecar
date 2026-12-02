@@ -238,9 +238,13 @@ source = "leads: IEC 60603-7 plug width 11.68 mm (rj45-modularjack.com guide); 8
 thread = "M4-0.7"
 clear_d = 4.5
 # washers: stud = under the stud nut on the shelf, head = under the bolt head below the shelf, top = under the wing nut.
-# The top washer is an M5 fender washer (ISO 7093 M5, 15 mm, sits on the M4 bolt): its ring must bear on solid deck
-# past the stud-nut pocket, also over the longer rear pockets (MECH-LOCK)
-stud_washer = "iso7089"
+# The top washer is an M5 fender washer (ISO 7093 M5, 15 mm, sits on the M4 bolt with 0.65 mm play): its ring must
+# bear on solid deck past the stud-nut pocket at the worst play, also over the longer rear pockets (MECH-LOCK). The stud
+# washer is a small DIN 433 M4 washer (8 mm), so that the nut, not the washer, sets the pocket size
+stud_washer = "din433"
+stud_washer_d1 = 4.3
+stud_washer_d2 = 8.0
+stud_washer_h = 0.5
 head_washer = "iso7089"
 top_washer = "iso7093"
 top_washer_size = "M5"
@@ -255,7 +259,7 @@ wrench_w = 18.0
 wrench_w_range = [16.0, 20.0]
 lengths = [10.0, 12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0]
 status = "assumed"
-source = "DIN 315 values from https://www.fasten.it/en/norms/norm/din_315 and a JC Fasteners sheet (not the standard); clear_d ISO 273 medium (secondary); finger_room, wrench_w and lengths are estimates; owner to measure the bought wing nut, the wrench and the store lengths"
+source = "DIN 315 values from https://www.fasten.it/en/norms/norm/din_315 and a JC Fasteners sheet (not the standard); clear_d ISO 273 medium (secondary); finger_room, wrench_w and lengths are estimates; DIN 433 M4 (4.3/8/0.5) from common tables (secondary); owner to measure the bought wing nut, the wrench and the store lengths, and to confirm the store washers (M5 fender washer ISO 7093 on the M4 bolt, DIN 433 M4 small washer)"
 
 [lidar_screw]
 # ISO 10642 countersunk screw (head sizes from bd_warehouse) through a lidar ear into an M3 heat-set insert
@@ -272,7 +276,7 @@ clear_d = 5.5
 stud_washer = "iso7089"
 head_washer = "iso7089"
 top_washer = "iso7093"
-top_washer_size = "M6"
+top_washer_size = "M5"
 wing_span = 26.0
 wing_h = 13.0
 wing_m = 6.5

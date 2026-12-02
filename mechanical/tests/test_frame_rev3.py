@@ -217,3 +217,27 @@ def test_reference_step_is_the_checked_owner_anchor(built):
     assert (bs.min - bb.min).length < 1e-3 and (bs.max - bb.max).length < 1e-3
     owner = trimesh.load(str(params.repo_path("mechanical/reference/tt02_anchor_owner.stl")))
     assert base.volume == pytest.approx(owner.volume, abs=0.1)
+
+
+def test_foot_under_a_leg_of_the_extended_anchor_fails(built):
+    """Material below the extended legs: the band removal must not drop it."""
+    _, cfg, _, comp = built
+    ch = comp["chassis"]
+    part = anchor_part.anchor(ch, cfg, stud_d(built), 1)
+    z_leg_bottom = ch.shelf_top_z - ch.anchor.depth
+    x_face = ch.center_x + ch.span / 2
+    foot = Pos(x_face - 2, 33.0, z_leg_bottom - 1) * Box(4, 14, 2)
+    errs = anchor_errors(built, with_front(built, part + foot))
+    assert any("below the extended legs" in f.message for f in errs)
+
+
+def test_band_of_the_wrong_shape_fails(built):
+    """The shelf raise band must be the two leg boxes: a band with the same volume but in another place fails."""
+    _, cfg, _, comp = built
+    ch = comp["chassis"]
+    part = anchor_part.anchor(ch, cfg, stud_d(built), 1)
+    z_band = ch.shelf_top_z - ch.anchor.shelf_t - 0.75
+    x_face = ch.center_x + ch.span / 2
+    moved = Pos(x_face - 2, 0, z_band) * Box(4, 4, 1.5)  # a block between the legs, in the band
+    errs = anchor_errors(built, with_front(built, part + moved))
+    assert any("shelf raise band" in f.message for f in errs)

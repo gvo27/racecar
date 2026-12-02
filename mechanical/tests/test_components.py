@@ -49,14 +49,24 @@ def test_lidar_mount_is_the_ears_not_the_bottom_holes(facts, comp):
     assert "mapper_ears" in params.assumed(facts["hardware.toml"])
 
 
-def test_m4_lock_comes_from_bd_warehouse(comp):
+def test_m4_lock_comes_from_bd_warehouse(facts, comp):
+    """Bolt, nut, head washer and top washer from bd_warehouse; the DIN 433 stud washer from the facts."""
     lk = comp["lock.deck"]
+    dl = facts["hardware.toml"]["deck_lock"]
     screw = HexHeadScrew("M4-0.7", 20, "iso4017", simple=True).screw_data
     nut = HexNut("M4-0.7", "iso4032", simple=True).nut_data
-    washer = PlainWasher("M4", "iso7089").washer_data
+    head = PlainWasher("M4", "iso7089").washer_data
+    top = PlainWasher("M5", "iso7093").washer_data
     assert (lk.head_k, lk.head_s) == (screw["k"], screw["s"])
     assert (lk.nut_m, lk.nut_s) == (nut["m"], nut["s"])
-    assert (lk.washer_id, lk.washer_od, lk.washer_t) == (washer["d1"], washer["d2"], washer["h"])
+    assert dl["stud_washer"] == "din433"
+    assert (lk.washer_id, lk.washer_od, lk.washer_t) == (
+        dl["stud_washer_d1"],
+        dl["stud_washer_d2"],
+        dl["stud_washer_h"],
+    )
+    assert (lk.head_washer_od, lk.head_washer_t) == (head["d2"], head["h"])
+    assert (lk.top_washer_id, lk.top_washer_od, lk.top_washer_t) == (top["d1"], top["d2"], top["h"])
     assert (lk.thread_d, lk.pitch) == (4.0, 0.7)
     assert lk.clear_d > lk.thread_d
 

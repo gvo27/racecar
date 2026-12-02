@@ -2,12 +2,21 @@
 
 ## Current state
 - Verified now: all agent features except `payload-lidar` (owner look) are `passing` or under evaluation. Model `frame_rev3` passes 20 gates, also in release mode (no not_checked; MECH-RANGE over 36 range cases). Models `lock_coupon` and `lock_joint` pass.
-- Active feature: none. All agent features except `payload-lidar` are `passing`; `payload-lidar` waits for the owner SolidWorks look; `owner-fit` is owner work. `payload-lidar` is `blocked`: all agent steps pass, the owner SolidWorks look is open.
+- Active feature: `anchor-pair` is `in_progress` again and `deck-lock` is `blocked` until its re-evaluation: the owner decision of 2026-12-02 (washers, extended anchor) changed them, and they wait for the evaluator. The other agent features are `passing`; `payload-lidar` waits for the owner SolidWorks look; `owner-fit` is owner work. `payload-lidar` is `blocked`: all agent steps pass, the owner SolidWorks look is open.
 - Blocker: `payload-lidar` waits for the owner to look at `build/mech/frame_rev3/frame_rev3.step` in SolidWorks.
 - Resolved 2026-12-02: the MECH-WALL finding (deck corner near a Pi pilot hole) is fixed with the Pi 2 mm further back (pi_x 34). `vehicle-fit` waits for the evaluator re-grade.
-- Next step: the owner answers the open design questions of the mech-reviewer (README "Open after review") and looks at the model in SolidWorks. Then fix the lock stack, re-run the gates, and continue with `owner-fit` coupons. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Next step: re-evaluate `anchor-pair` and `deck-lock`. Open owner items: README "Open after review" 3 to 6, the SolidWorks look, the measurements in `docs/mechanical/handoff.md`. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
+
+### 2026-12-02 (re-evaluation fixes)
+- Goal: the evaluator findings on the washer change (Block for anchor-pair, Revise for deck-lock).
+- Owner approval of the feature change: the owner decision of 2026-12-02 ("add washers ... extend the anchors by the minimum with a 2 mm margin ... keep an unmodified anchor") changes the anchor-pair behavior and step 2; the new text follows it.
+- Done: MECH-ANCHOR checks each band against the two leg boxes and flags material below the extended legs; MECH-LOCK uses the worst top washer play; DIN 433 stud washer; the store washers are in the [deck_lock] source for the owner to confirm.
+- Verification run: `make mech-test` (191 passed), `make mech-check` for 4 models (exit 0), `make checks` (313 passed), `make context` (no findings).
+- Commits: branch `mech-frame-rev3-build`.
+- Risk: the memory of the VM (5 GB) is not enough for mech-test and mech-check at the same time: run them one after the other.
+- Next step: see "Current state".
 
 ### 2026-12-02 (washers, owner decision)
 - Goal: owner answers to review items 1 and 2: washers everywhere, radial clearance checks, minimum anchor extension with a 2 mm margin, keep the unmodified anchor, a STEP copy of the anchor.

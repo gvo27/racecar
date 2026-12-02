@@ -49,15 +49,15 @@
     {
       "id": "anchor-pair",
       "title": "Owner anchor pair",
-      "behavior": "Two copies of the owner anchor face each other, 268 mm end to end, centered on the car. The only change is the stud holes, in the free zone below the shelf, with room for a wrench on each bolt head at the stud installation.",
+      "behavior": "Two copies of the owner anchor face each other, 268 mm end to end, centered on the car. The changes are the stud holes, in the free zone below the shelf with room for a wrench on each bolt head, and (owner 2026-12-02) a shelf raised by the minimum that gives the chassis bolt washers a 2 mm margin. The unmodified anchor stays selectable.",
       "verification": [
         "make mech-test: exit 0. MECH-ANCHOR compares the base anchor with mechanical/reference/tt02_anchor_owner.stl: bounding box, volume, and surface distance in both directions, each in a tolerance set from the STL mesh",
-        "The holes found in the model are 5.0 mm, 66.0 mm apart and 9.0 mm below the shelf top",
+        "The chassis holes found in the model are 5.0 mm, 66.0 mm apart, and at the owner height (owner shelf top - 9.0 mm); the extended shelf is the computed minimum above them",
         "Bad cases fail: 267 mm span, an anchor that is not turned, a moved chassis hole, a wider shelf",
         "Bad cases fail: a lock hole 10 mm or less from the outer shelf edge, and a head without wrench room",
         "MECH-INTERFERE passes between the lock heads and the chassis bolts and nuts"
       ],
-      "status": "passing",
+      "status": "in_progress",
       "evidence": [
         "make mech-test: 96 passed (ruff clean). tests/test_frame_rev3.py: test_anchor_pair_passes runs MECH-ANCHOR on the model: each anchor moved back to the STL frame, with the approved stud holes filled, equals mechanical/reference/tt02_anchor_owner.stl in box, volume (tolerance 0.09 mm3) and surface distance both ways (tolerance 0.003 mm), both tolerances calculated from the STL hole facets (frame_gates.stl_tolerance)",
         "test_chassis_holes_of_the_model: 2 holes of 5.0 mm in each anchor, 66.0 mm apart, 9.0 mm below the shelf top. test_anchor_pair_is_268_end_to_end_and_centered: 268.0 mm, center 0, width 80.0 mm",
@@ -66,7 +66,8 @@
         "make mech-check MODEL=frame_rev3: exit 0, 11 gates pass (9 base + MECH-ANCHOR + MECH-LOCK), 0 errors, 0 warnings, printed mass 27.0 g. Iso picture build/mech/frame_rev3/frame_rev3_iso.png looked at: shelves point to the center, legs at the outer ends",
         "test_point_to_mesh_distance_on_a_known_box: the numpy point-to-triangle distance (meshdist.py) gives the hand values. make checks: 312 passed. make context: no findings",
         "Evaluator Revise 1: progress.md Verified now updated; the MECH-ANCHOR bad-case tests now assert the reason (surface distance, box, 68 mm hole distance, volume); test_pair_check_finds_a_wrong_span tests the span, center and width check on its own",
-        "feature-evaluator 2026-12-01: Revise (progress.md state, test reasons), fixed in b4480aa, then Accept (all rubric categories 2)"
+        "feature-evaluator 2026-12-01: Revise (progress.md state, test reasons), fixed in b4480aa, then Accept (all rubric categories 2)",
+        "Owner decision 2026-12-02 (washers, extended anchor), fixed after the evaluator Block: component tt02_extended_anchors raises the shelf 1.5 mm (washer 4.5 + margin 2.0 - 5.0 to the shelf underside; legs +0). MECH-ANCHOR cuts out the band, checks it equals the two leg boxes, and flags material below the extended legs; then it compares with the owner STL. Tests: test_extension_is_the_minimum_for_the_washer_margin, test_owner_anchor_has_no_room_for_the_chassis_washer (the unmodified anchor still equals the STL), test_material_in_the_extension_band_fails, test_band_of_the_wrong_shape_fails, test_foot_under_a_leg_of_the_extended_anchor_fails, test_head_washer_over_the_shelf_edge_fails, test_reference_step_is_the_checked_owner_anchor. The chassis holes stay at the owner shelf top - 9.0. make mech-test: 191 passed; make mech-check frame_rev3, lock_coupon, lock_joint, test_bracket: exit 0 (frame_rev3 top 142.9 mm with the lidar, shelf top 61.5)"
       ],
       "notes": ""
     },
@@ -82,7 +83,7 @@
         "MECH-BED passes with the 250 x 250 mm bed (the part can turn about Z). The half width of the deck is 40 mm or less above the anchors, and the length is 268 mm or less",
         "The same gates pass on a small test joint with another fastener size. Only its profile and components change"
       ],
-      "status": "passing",
+      "status": "blocked",
       "evidence": [
         "make mech-test: 123 passed (ruff clean). tests/test_frame_rev3_deck.py: MECH-MATE, MECH-LOCK (below the shelf and on the deck), MECH-CONT and MECH-PATH each pass on the model (test_good_deck_passes) and fail on bad cases",
         "Bad cases fail and each test asserts the reason: hole moved 1 mm ('no deck hole'), threaded deck hole ('no deck hole' at the front, 'slot narrower' at the rear), short bolt ('no store length', 'below the full wing nut'), pocket that touches the stud nut ('deck to stud gap'), thin wall in the design ('wall above the pocket') and a deeper pocket in the geometry only ('wall above the pocket', measured on the deck), washer ring over a wider rear slot ('washer ring'), blocked wrench ('wrench'), blocked finger room ('finger room'), washer over an edge ('over an edge'), deck in two solids ('2 solids'), deck that misses the rear shelf ('does not touch anchor_rear' in MECH-CONT and MECH-MATE), deck 0.5 mm above the shelves ('does not touch anchor_front', 'bottom z'), round rear holes with a 1 mm span error ('hits ref_stud_r'), a fixed part 3 mm over the deck ('ref_chassis_bar')",
@@ -92,9 +93,10 @@
         "tests/test_lock_coupon.py: the 8 gates pass on the M4 lock coupon (the print coupon, 6.5 mm deck). Model lock_joint (8 mm deck) passes all 8 gates with m4_stud_wing and with m5_stud_wing: only [profile.components] changes (test_lock_joint_passes_with_m4_and_m5). The M5 lock in the 6.5 mm coupon fails MECH-LOCK ('wall above the pocket'). [deck_lock_m5] is assumed (DIN 315 M5 from fasten.it)",
         "make checks: 312 passed. make context: no findings",
         "Evaluator Revise 1: lock_joint for the swap step; reasons asserted; one-shelf case; wall and washer ring measured on the geometry; width over the whole anchor zone",
-        "feature-evaluator 2026-12-01: Revise 1 and 2, fixed in c2317d2, 6d054ec, 92e0f46, then Accept (all rubric categories 2)"
+        "feature-evaluator 2026-12-01: Revise 1 and 2, fixed in c2317d2, 6d054ec, 92e0f46, then Accept (all rubric categories 2)",
+        "Owner decision 2026-12-02 (washers), fixed after the evaluator Revise: head washer ISO 7089 below the shelf, top washer ISO 7093 M5 (OD 15, 0.65 mm play on the M4 bolt), stud washer DIN 433 M4 (OD 8). MECH-LOCK checks the top washer edge margin and its bearing ring on solid deck through the full thickness at the worst play, and the head washer on the shelf underside. Tests: test_small_top_washer_over_the_pocket_fails (OD 12), test_top_washer_with_more_play_fails (6.4 mm hole). The M5 swap joint uses the M5 fender washer on M5 (the M6 one overhung the deck end at worst play). make mech-test: 191 passed; make mech-check of the 4 models: exit 0"
       ],
-      "notes": ""
+      "notes": "Changed by the owner decision of 2026-12-02 (washers). Waits for its re-evaluation, after anchor-pair."
     },
     {
       "id": "payload-lidar",
