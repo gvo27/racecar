@@ -15,7 +15,7 @@ Read the project rules, the plan documents, `docs/datasheets/` and the lab file 
 Do not continue until the owner answers. An unknown value stays `TBD`. Never invent a part value.
 
 ## Plan (owner gate 1)
-Write the plan to `docs/plans/YYYY-MM-DD-<board>.md` with `Status: active`:
+Write the plan to `docs/plans/YYYY-MM-DD-<board>.md` with `Status: active`. For work in more than one session, use a plan folder (format: `docs/plans/README.md`). The plan has:
 - requirements
 - rails and the power budget from datasheet maximum values
 - part choices with reasons (skill `pcb-parts`)

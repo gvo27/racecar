@@ -10,7 +10,7 @@ All new and changed project text follows ASD-STE100 (STE). The `asd-ste100` plug
 
 ## Scope
 - Repo docs: `README.md`, `docs/**`, `docs/datasheets/**`, `docs/plans/**`.
-- Claude files: `.claude/CLAUDE.md`, `.claude/rules/*.md`, `.claude/agents/*.md`, hook messages in `.claude/hooks/*`.
+- Agent files: `AGENTS.md`, `.claude/CLAUDE.md`, `.claude/rules/*.md`, `.claude/agents/*.md`, hook messages in `.claude/hooks/*`.
 - GitHub text: PR titles and bodies, review replies, issue text, commit messages.
 - Strings that people or agents read: error messages, log lines, `--help` text, launch-file and parameter descriptions.
 
@@ -31,9 +31,10 @@ Strict applies every rule in the plugin. STE-flavored applies the structural rul
 4. Do not change code blocks, inline code, commands or tables of measured values.
 5. Use one name for one thing in a document. Examples: "ESP32" (not a mix of "MCU", "board" and "micro"), "Pi" for the Raspberry Pi 5, "ESC".
 6. Domain terms are permitted (ROS 2, micro-ROS, PWM, ESC, I2C, LiDAR, IMU, TF). Define a term one time if it is not common.
-7. The terse `key: value` notation in `.claude/CLAUDE.md` stays terse. Apply the rules to the prose fragments only. Do not expand the notation into sentences. In this notation a semicolon separates items. Keep it. A comma in its place joins two items into one list.
+7. The terse `key: value` notation in `AGENTS.md` and `.claude/CLAUDE.md` stays terse. Apply the rules to the prose fragments only. Do not expand the notation into sentences. In this notation a semicolon separates items. Keep it. A comma in its place joins two items into one list.
 8. Use simple tenses. Keep a compound tense only when it carries information, for example "may have failed".
 
 ## Check
 - Optional lint for prose: `uv run --no-project python <plugin dir>/scripts/ste-lint.py <file.md>`. The script uses only the Python standard library. The lint is advisory and not in CI. Text in code blocks gives false findings, so read each finding before you act on it.
 - The lint does not check rules 1 to 4. Compare the diff against the original text for those rules.
+- Without the plugin (another agent tool, a cloud session), apply this file and report the plugin check as "not run".

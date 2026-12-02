@@ -13,9 +13,9 @@ paths:
 Reference (plugins, LSP, session targets, hook, test scopes): `docs/claude-tooling.md`.
 
 ## Workflow
-The always-on workflow is in `.claude/CLAUDE.md` (`workflow:`). This list adds only what that file does not have.
+The always-on workflow is in `AGENTS.md` ("Workflow"). This list adds only what that file does not have.
 - If the docs of a library are for a different major version than the pin, say so. Do not guess.
-- A non-trivial change is a new feature, a change to many files, the protocol, tuning or safety. Trivial fixes skip the plan. Plan file: `docs/plans/YYYY-MM-DD-<topic>.md`.
+- A non-trivial change is a new feature, a change to many files, the protocol, tuning or safety. Trivial fixes skip the plan. Plan format, also for work in more than one session (a plan folder): `docs/plans/README.md`.
 - Tests that need ROS or the runtime run in docker (scopes in `docs/claude-tooling.md`).
 - Never claim hardware verification without output from the user or a `make lidar-hw-test` report from the Pi.
 - Review of ROS, micro-ROS or deploy changes: the `ros2-reviewer` agent before `code-review`.

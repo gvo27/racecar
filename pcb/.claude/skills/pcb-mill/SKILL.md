@@ -15,7 +15,7 @@ KiCad DRC checks the numbers in the KiCad project. It does not know the cutter. 
 
 ## Fill or change the lab file
 1. Collect the inputs from the owner: machine and model, CAM tool and CAM file, bit and drill inventory (a photo is sufficient), copper stock, rivet or via method, fixture method.
-2. Read the official sources first: the manufacturer manual (skill `upstream-research`), then the lab CAM file (`example/README.md` in the lab directory). The lab CAM file wins over a manufacturer default.
+2. Read the official sources first: the manufacturer manual (primary sources, with a link and a date for each value), then the lab CAM file (`example/README.md` in the lab directory). The lab CAM file wins over a manufacturer default.
 3. For a gap, use a generic start value from `references/gap-defaults.md`. Set `status = "assumed"`. Write in `source` who must confirm it.
 4. A caliper measurement of the real part replaces a label or a catalog value.
 5. Change only the tables that the new fact changes. When a confirmed value changes, keep the old value and its date in `source`.
