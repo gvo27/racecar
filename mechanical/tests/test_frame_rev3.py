@@ -232,7 +232,7 @@ def test_foot_under_a_leg_of_the_extended_anchor_fails(built):
 
 
 def test_band_of_the_wrong_shape_fails(built):
-    """The shelf raise band must be the two leg boxes: a band with the same volume but in another place fails."""
+    """The shelf raise band must be the two leg boxes: extra material in the band, outside the legs, fails."""
     _, cfg, _, comp = built
     ch = comp["chassis"]
     part = anchor_part.anchor(ch, cfg, stud_d(built), 1)
