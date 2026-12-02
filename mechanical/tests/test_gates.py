@@ -18,6 +18,12 @@ class Bolt:
 
 
 @dataclass(frozen=True)
+class Chassis:
+    name: str
+    mount_span: float
+
+
+@dataclass(frozen=True)
 class Sensor:
     name: str
     height: float
@@ -33,6 +39,9 @@ def toy_registry():
     comps.add("fastener", "m4", lambda facts: Bolt("m4", 4.0, 4.5))
     comps.add("fastener", "m4_unmeasured", lambda facts: Bolt("m4_unmeasured", 4.0, None))
     comps.add("fastener", "m4_wrong", lambda facts: Bolt("m4_wrong", 4.0, 3.9))
+    comps.contract("chassis", ("mount_span",))
+    comps.add("chassis", "tt02", lambda facts: Chassis("tt02", 268.0))
+    comps.add("chassis", "other", lambda facts: Chassis("other", 250.0))
     comps.add("sensor", "small", lambda facts: Sensor("small", 30.0))
     comps.add("sensor", "tall", lambda facts: Sensor("tall", 80.0))
 
@@ -52,6 +61,13 @@ def toy_registry():
             return [checks.Finding("TOY-HEIGHT", "error", s.name, f"{s.height} > {limit}")]
         return []
 
+    @reg.gate("TOY-SPAN", roles=("chassis",), summary="the deck spans the chassis mounts")
+    def span(ctx):
+        c = ctx.component("chassis")
+        if c.mount_span > ctx.cfg["deck_max"]:
+            return [checks.Finding("TOY-SPAN", "error", c.name, f"{c.mount_span} > {ctx.cfg['deck_max']}")]
+        return []
+
     @reg.gate("TOY-NA", summary="does not apply")
     def na(ctx):
         raise gates.NotApplicable("no part of this kind")
@@ -64,7 +80,7 @@ def toy_registry():
 
 
 def profile(gate_ids, comps):
-    return {"profile": {"gates": list(gate_ids), "components": dict(comps)}, "height_max": 50.0}
+    return {"profile": {"gates": list(gate_ids), "components": dict(comps)}, "height_max": 50.0, "deck_max": 260.0}
 
 
 def run(cfg, reg_comps=None):
@@ -162,17 +178,24 @@ def test_component_of_the_wrong_kind_breaks_the_contract():
 # ---- swap one component at a time: only the profile changes ----------------------------------------------------
 
 
+BASE = {"fastener.lock": "m4", "sensor.top": "small", "chassis": "other"}
+SWAP = ["TOY-CLEAR", "TOY-HEIGHT", "TOY-SPAN"]
+
+
 @pytest.mark.parametrize(
-    ("comps", "expect"),
+    ("change", "expect"),
     [
-        ({"fastener.lock": "m3", "sensor.top": "small"}, {"TOY-CLEAR": "pass", "TOY-HEIGHT": "pass"}),
-        ({"fastener.lock": "m4", "sensor.top": "small"}, {"TOY-CLEAR": "pass", "TOY-HEIGHT": "pass"}),
-        ({"fastener.lock": "m4", "sensor.top": "tall"}, {"TOY-CLEAR": "pass", "TOY-HEIGHT": "fail"}),
-        ({"fastener.lock": "m4_wrong", "sensor.top": "small"}, {"TOY-CLEAR": "fail", "TOY-HEIGHT": "pass"}),
+        ({}, {}),
+        ({"fastener.lock": "m3"}, {}),
+        ({"fastener.lock": "m4_wrong"}, {"TOY-CLEAR": "fail"}),
+        ({"sensor.top": "tall"}, {"TOY-HEIGHT": "fail"}),
+        ({"chassis": "tt02"}, {"TOY-SPAN": "fail"}),
     ],
 )
-def test_swap_components_in_the_profile(comps, expect):
-    assert states(run(profile(["TOY-CLEAR", "TOY-HEIGHT"], comps))) == expect
+def test_swap_one_component_in_the_profile(change, expect):
+    """Fastener, sensor, chassis: one change at a time, only in the profile. Only the gate of that role changes."""
+    got = states(run(profile(SWAP, {**BASE, **change})))
+    assert got == {g: expect.get(g, "pass") for g in SWAP}
 
 
 # ---- the base gates and the CLI -------------------------------------------------------------------------------
