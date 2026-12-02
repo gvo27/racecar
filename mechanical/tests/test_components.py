@@ -4,7 +4,7 @@ import math
 
 import pytest
 import trimesh
-from bd_warehouse.fastener import HexHeadScrew, HexNut, PlainWasher
+from bd_warehouse.fastener import CounterSunkScrew, HexHeadScrew, HexNut, PlainWasher
 from build123d import Cylinder
 
 from rccar_mech import components, export, gates, params
@@ -73,6 +73,15 @@ def test_bolt_length_is_a_store_length(comp):
     assert lk.min_length(11.4) == pytest.approx(17.4)
     assert lk.length(11.4) == 20.0
     assert lk.length(max(lk.lengths)) is None
+
+
+def test_lidar_screw_from_facts_and_bd_warehouse(facts, comp):
+    sc = comp["screw.lidar"]
+    ls = facts["hardware.toml"]["lidar_screw"]
+    data = CounterSunkScrew(ls["thread"], 10, "iso10642", simple=True).screw_data
+    assert (sc.thread_d, sc.head_d, sc.head_k) == (3.0, data["dk"], data["k"])
+    assert set(sc.lengths) <= set(ls["lengths"]) and sc.lengths
+    assert "lidar_screw" in params.assumed(facts["hardware.toml"])
 
 
 def test_jst_xh_4_pin_housing(comp):

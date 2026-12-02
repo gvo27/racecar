@@ -178,7 +178,7 @@ c_extra = 4.8
 depth = 5.7
 height = 7.75
 status = "confirmed"
-source = "JST XH catalog page 96, housing table (copy at https://www.farnell.com/datasheets/5448.pdf, sha256 9178ec9a1465f74ed0d50237fa78bbb937093c18bdb5be0431c8966e2cb7b0b7, read 2026-12-01)"
+source = "docs/datasheets/connector_jst_xh.md (JST XH catalog page 96)"
 
 [jst_xh_count]
 # largest common header of the servo, motor and encoder wires (plan choice, owner to confirm)
@@ -215,6 +215,14 @@ wrench_w = 18.0
 lengths = [10.0, 12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0]
 status = "assumed"
 source = "DIN 315 values from https://www.fasten.it/en/norms/norm/din_315 and a JC Fasteners sheet (not the standard); clear_d ISO 273 medium (secondary); finger_room, wrench_w and lengths are estimates; owner to measure the bought wing nut, the wrench and the store lengths"
+
+[lidar_screw]
+# ISO 10642 countersunk screw (head sizes from bd_warehouse) through a lidar ear into an M3 heat-set insert
+# ([fasteners] m3_insert_hole, m3_insert_depth). lengths: screw lengths in a store
+thread = "M3-0.5"
+lengths = [6.0, 8.0, 10.0, 12.0, 16.0, 20.0]
+status = "assumed"
+source = "store lengths are an estimate; owner to confirm the screws that the store sells"
 
 # ---- fasteners -------------------------------------------------------------------------------------------------------
 [fasteners]

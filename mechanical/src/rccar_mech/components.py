@@ -52,6 +52,11 @@ def _pitch(thread: str) -> float:
     return float(thread.split("-")[1])
 
 
+def _thread_d(thread: str) -> float:
+    """ "M4-0.7" -> 4.0"""
+    return float(thread[1:].split("-")[0])
+
+
 @dataclass(frozen=True)
 class StudLock:
     """A hex bolt up through the shelf, held by a washer and a hex nut (the stud), and a washer and a wing nut on
@@ -95,7 +100,7 @@ def stud_lock(facts: dict, table: str = "deck_lock") -> StudLock:
     return StudLock(
         name=f"{table}_{t}",
         thread=t,
-        thread_d=float(t[1:].split("-")[0]),
+        thread_d=_thread_d(t),
         pitch=_pitch(t),
         clear_d=lk["clear_d"],
         head_k=screw["k"],
@@ -128,10 +133,14 @@ class CskScrew:
 
 
 def m3_csk_insert(facts: dict) -> CskScrew:
-    f = _hw(facts)["fasteners"]
-    data = CounterSunkScrew("M3-0.5", 10, "iso10642", simple=True).screw_data
-    lengths = tuple(float(x) for x in (6, 8, 10, 12, 16, 20) if data["short"] <= x <= data["long"])
-    return CskScrew("m3_csk_insert", 3.0, data["dk"], data["k"], f["m3_insert_hole"], f["m3_insert_depth"], lengths)
+    hw = _hw(facts)
+    f, ls = hw["fasteners"], hw["lidar_screw"]
+    t = ls["thread"]
+    data = CounterSunkScrew(t, 10, "iso10642", simple=True).screw_data
+    lengths = tuple(x for x in ls["lengths"] if data["short"] <= x <= data["long"])
+    return CskScrew(
+        "m3_csk_insert", _thread_d(t), data["dk"], data["k"], f["m3_insert_hole"], f["m3_insert_depth"], lengths
+    )
 
 
 @dataclass(frozen=True)

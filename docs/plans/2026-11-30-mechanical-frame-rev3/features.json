@@ -35,12 +35,13 @@
       ],
       "status": "in_progress",
       "evidence": [
-        "make mech-test: 81 passed (ruff clean). tests/test_components.py: all 8 rev3 components (lock.deck m4_stud_wing, screw.lidar m3_csk_insert, sensor.lidar slamtec_mapper, chassis tt02_owner_anchors, board.power pcb_rev3, board.compute pi5, connector.cable jst_xh, connector.usb_eth usb_a_rj45) resolve and meet their contracts",
+        "make mech-test: 82 passed (ruff clean). tests/test_components.py: all 8 rev3 components (lock.deck m4_stud_wing, screw.lidar m3_csk_insert, sensor.lidar slamtec_mapper, chassis tt02_owner_anchors, board.power pcb_rev3, board.compute pi5, connector.cable jst_xh, connector.usb_eth usb_a_rj45) resolve and meet their contracts",
         "test_lidar_facts_equal_the_datasheet: 56.99, 74.90, 43.40, 74.90, 3.20, 6.7, 67.11 typed from DS-15871 rev 1.1 page 13. test_lidar_mount_is_the_ears_not_the_bottom_holes: the 24 mm bottom M3 pair is kept as bottom_m3_spacing and is not the mount; [mapper_ears] (scaled from the drawing) is assumed",
         "test_m4_lock_comes_from_bd_warehouse: head k/s, nut m/s, washer d1/d2/h equal bd_warehouse ISO 4017, ISO 4032, ISO 7089. test_wing_nut_is_an_assumed_envelope: [deck_lock] is assumed. test_bolt_length_is_a_store_length: grip 11.4 mm needs 17.4 mm, gives 20 mm; a grip longer than the longest store length gives None",
         "test_smaller_stl_tolerance_reduces_the_deviation: found that build123d export_stl uses a relative tolerance (isRelative=True), so 0.1 and 0.01 gave the same mesh. export.write_stl now meshes with an absolute tolerance. With r = 60 mm, 0.01 gives a smaller deviation than 0.1 and at most 0.01 mm. Lesson 10 added",
         "New facts in hardware.toml, each with status and source: [mapper] (datasheet), [mapper_ears], [mapper_mass], [anchor_owner] (owner STL), [anchor_span] (owner), [anchor_height] (assumed), [jst_xh] (JST catalog page 96), [jst_xh_count], [plug_usb_a], [plug_rj45], [deck_lock] (assumed)",
-        "make mech-check MODEL=test_bracket: exit 0. make checks: 312 passed. make context: no findings"
+        "make mech-check MODEL=test_bracket: exit 0. make checks: 312 passed. make context: no findings",
+        "Evaluator Revise 1: the M3 lidar screw thread and store lengths moved to hardware.toml [lidar_screw] (assumed, with a source); thread_d from the thread string; test_lidar_screw_from_facts_and_bd_warehouse. JST XH values recorded in docs/datasheets/connector_jst_xh.md with the catalog page"
       ],
       "notes": ""
     },

@@ -5,7 +5,7 @@ The structure follows the gate registry and the result states of CADCLAW v0.11.0
 
 - A gate is one registered check. It has an id, the roles that it needs and a function `fn(ctx) -> list[Finding]`.
 - A component is an object with the facts of one part (a fastener, a sensor, a chassis). A role (for example
-  `fastener.deck_lock`) has a kind (the text before the dot). The contract of the kind is a list of attributes.
+  `lock.deck`) has a kind (the text before the dot). The contract of the kind is a list of attributes.
 - A profile (table `[profile]` of the design file) selects the gates and the component of each role. A model
   without a profile runs the base gates.
 

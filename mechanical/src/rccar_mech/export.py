@@ -27,7 +27,7 @@ def write_step(shape: Compound, path: Path) -> Path:
 
 
 def write_stl(shape: Compound, path: Path, tolerance: float) -> Path:
-    """Binary STL with an absolute chord tolerance in mm. the pinned build123d export_stl meshes with a relative
+    """Binary STL with an absolute chord tolerance in mm. The pinned build123d export_stl meshes with a relative
     tolerance (isRelative=True), so its value is not in mm (lesson 10)."""
     if not Path(path).parent.is_dir():
         raise FileNotFoundError(Path(path).parent)
