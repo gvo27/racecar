@@ -23,6 +23,7 @@
         "make mech-test: exit 0. Each component meets the contract of its role",
         "A test compares the lidar facts (56.99, 43.40, 74.90, 3.20, 6.7, 67.11 mm) with values typed from datasheet page 13. The stale 2 x M3 bottom-hole source is not the mount",
         "The M4 hex screw, nut and washer come from the pinned bd_warehouse. The wing nut is an envelope with status assumed",
+        "The bolt length is calculated from the stud stack and the wing nut, and it is a store length. A stack that needs a length that is not stocked fails",
         "An STL export test at the pinned build123d shows that a smaller tolerance reduces the deviation of a curved part"
       ],
       "status": "blocked",
@@ -32,7 +33,7 @@
     {
       "id": "anchor-pair",
       "title": "Owner anchor pair",
-      "behavior": "Two copies of the owner anchor face each other, 268 mm end to end, centered on the car. The only change is the lock holes, in the free zone below the shelf, with room for a wrench on each bolt head.",
+      "behavior": "Two copies of the owner anchor face each other, 268 mm end to end, centered on the car. The only change is the stud holes, in the free zone below the shelf, with room for a wrench on each bolt head at the stud installation.",
       "verification": [
         "make mech-test: exit 0. MECH-ANCHOR compares the base anchor with mechanical/reference/tt02_anchor_owner.stl: bounding box, volume, and surface distance in both directions, each in a tolerance set from the STL mesh",
         "The holes found in the model are 5.0 mm, 66.0 mm apart and 9.0 mm below the shelf top",
@@ -46,13 +47,14 @@
     },
     {
       "id": "deck-lock",
-      "title": "One-piece deck with four M4 locks",
-      "behavior": "A one-piece deck rests on both shelves. Four upward M4 bolts with washers and store wing nuts hold it. It comes off by hand when a wrench holds each bolt head.",
+      "title": "One-piece deck on four M4 studs",
+      "behavior": "Four M4 bolts, each held up through a shelf by a washer and a hex nut, are fixed studs. The one-piece deck goes down onto all four studs at the same time. Washers and store wing nuts clamp it, as lug nuts hold a wheel. It comes off by hand, and the studs stay.",
       "verification": [
-        "make mech-test: exit 0. MECH-MATE, MECH-LOCK and MECH-CONT each have a good case and bad cases",
-        "Bad cases fail: a hole moved by 1 mm, a short bolt, a blocked wrench, a blocked wing nut or finger zone, a washer over an edge, a deck in two solids, a deck that does not touch one shelf",
+        "make mech-test: exit 0. MECH-MATE, MECH-LOCK, MECH-CONT and MECH-PATH each have a good case and bad cases",
+        "Bad cases fail: a hole moved by 1 mm, a deck hole with threads, a stud too short for the full wing nut, a pocket that touches the stud nut or washer, a wall above the pocket thinner than min_wall, a blocked wrench at the stud, a blocked wing nut or finger zone, a washer over an edge, a deck in two solids, a deck that does not touch one shelf",
+        "MECH-PATH: the deck goes straight down onto the four studs at the nominal span and at both ends of the span tolerance (the rear slots take it)",
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate",
-        "MECH-BED passes with the 250 x 250 mm bed. The half width of the deck is 40 mm or less over its full length",
+        "MECH-BED passes with the 250 x 250 mm bed, with the part turned on the diagonal if it is longer than the bed. The half width of the deck is 40 mm or less, and the length is 268 mm or less",
         "The same gates pass on a small test joint with another fastener size. Only its profile and components change"
       ],
       "status": "blocked",
@@ -125,8 +127,8 @@
         "The owner prints and fits the coupons: hole gauge, anchor end with lock, deck strip with text and cable hole. Each result is a P-NNN finding",
         "The owner confirms the free zone below the shelf, the wrench room and the finger room on the anchor coupon",
         "The full print starts only after all coupons pass",
-        "The owner fits the full frame, removes and refits the deck, and passes each plug through its hole. Record the results",
-        "The owner does a drive with marked nuts and records if a nut moved. An agent never starts the car"
+        "The owner installs the four studs, puts the deck on all four at the same time, tightens the wing nuts in a cross pattern, removes and refits the deck, and passes each plug through its hole. Record the results",
+        "The owner does a drive with marked wing nuts and stud nuts, and records if a nut moved. An agent never starts the car"
       ],
       "status": "blocked",
       "evidence": [],

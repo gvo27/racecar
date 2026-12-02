@@ -8,6 +8,14 @@
 
 ## Session log
 
+### 2026-12-01 (lug nut method)
+- Goal: the owner asked for a longer deck inside the top-view footprint. The owner also asked for the lug nut method with store parts, and an issue for the rangefinder mount.
+- Done: changed the lock to four fixed M4 studs (bolt, washer and hex nut on the shelf). The deck has clearance holes, pockets for the stud nuts, and slots at the rear. The deck goes onto all studs at the same time. The deck length can go to 268 mm (printed on the bed diagonal). Opened issue #35 for the LIDAR-Lite v4 mount. Changed `deck-lock`, `components`, `anchor-pair` and `owner-fit` from the owner message.
+- Verification run: `make checks` and `make context` (results in PR #34).
+- Commits: branch `mech-frame-rev3`.
+- Risk: a longer deck does not add room between the nut pairs. The stud nut can loosen if a wing nut turns the stud. Not tested.
+- Next step: see "Current state".
+
 ### 2026-12-01 (owner answers)
 - Goal: update the plan with the owner answers. The owner said: do not implement before authorization.
 - Done: recorded the approval of the feature list. Changed the features with the owner answers (approved by the same owner message): battery out of scope, so `vehicle-fit` checks deck removal and not a battery path. The lock has no anti-turn feature, because a wrench holds the head in the free zone below the shelf. The deck stays 80 mm wide or less. The cable holes serve the servo, the motor and a future encoder. The lidar ports point to the center, so the ears lie along X. The wing nut is a store part.
