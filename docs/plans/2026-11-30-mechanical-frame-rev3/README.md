@@ -1,6 +1,6 @@
 # Plan: frame rev3 for the TT-02
 
-Status: active (2026-12-01). The owner approved the feature list on 2026-12-01. Implementation waits for the owner to authorize it.
+Status: active (2026-12-01). The owner approved the feature list and authorized the implementation on 2026-12-01. The implementation goes on a separate PR into `mech-frame-rev3`.
 
 ## Files
 - `features.json`: the scope and the status of each feature (the owner of the status).
@@ -30,7 +30,8 @@ Owner statements (2026-12-01):
 - The battery slides out of a cut in the side of the tub. It is out of scope.
 - The cable holes are for the wires down to the servo, the DC motor, a future shaft encoder, and similar parts. Lidar Ethernet goes to the Pi on the deck and needs no hole.
 - Wing nut: a part that a consumer hardware store sells, with room for the fingers to turn it.
-- Extend the deck as necessary, but keep it inside the vehicle footprint in the top view.
+- Extend the deck as necessary, but keep it inside the vehicle footprint in the top view. The center (away from the anchors) can be wider than the anchors.
+- Cable holes: 2 or 3 holes for the most common header (JST), along the center line, clear of the other holes and slots, and not near an edge (a cable goes around an edge). One central hole near the Pi and the power board for a USB-A plug and an Ethernet plug.
 - Use the wheel lug nut method with store parts. A loose upward bolt falls out when the deck goes on, and a rigid deck must not need four bolts at the same time.
 - Assume that the lidar cables point to the center of mass of the car.
 
@@ -46,7 +47,7 @@ Lidar (datasheet pages 8, 9 and 13). The owner chose the official values over th
 | Anchor pair | Chassis faces at X = +134 and -134 mm (268 mm end to end), shelves point to the center, centered on Y = 0 | Owner. The shelf inner edges are at X = +104 and -104 mm |
 | Anchor change | Keep the owner geometry. Add only the lock holes. No feature to stop the head from turning: the stud nut holds the bolt | The anchor has a passed fit. A changed anchor needs a new coupon and a new fit. A head pocket would leave less than `min_wall` of the 4 mm shelf |
 | Lock hole position | Each hole is more than 10 mm from the outer shelf edge, plus half the wrench head width, plus margin. Start: X = +113 and -113 mm | Owner: free space below the shelf. The wrench is necessary only to install the studs. Its width is `assumed` until the owner measures it |
-| Deck | One piece, 4 mm thick, thicker bosses at the studs. Half width 40 mm or less over its full length. Length: as the layout needs, up to 268 mm (the outer anchor ends) | Owner: extend as necessary, inside the top-view footprint. Up to 268 mm, the deck stays above the anchors and the shelves, where the owner confirmed the space. A deck longer than 250 mm prints on the bed diagonal: 268 x 80 mm needs (268 + 80) / sqrt(2) = 246 mm. `MECH-BED` must check the turned part |
+| Deck | One piece. The thickness clears the stud nut pockets with `min_wall`. Half width 40 mm or less above the anchors and the tyres. The center between the wheels is wider, inside the footprint. Length: as the layout needs, up to 268 mm (the outer anchor ends) | Owner: extend as necessary, inside the top-view footprint. Up to 268 mm, the deck stays above the anchors. `MECH-BED` checks the part on the bed, also turned |
 | Removal | Remove the four wing nuts and washers, then lift the deck. The studs stay in the anchors. The cables have connectors above or below the deck | Maintenance, changes and new sensors |
 | Lock | **4 x M4** (owner approved), two on each anchor. Each is a fixed stud with a wing nut and a washer, as on a wheel. Wing nut: a store part. The design envelope is DIN 315 M4 maximum (20 mm over the wings, 10.5 mm high, `assumed`) plus 10 mm finger room (`assumed`) | See the next two sections. The owner measures the bought nut before the coupons |
 | Lidar | Directly on the deck top, no riser, two M3 screws. Start position: in front of the power board. Ears along X, ports to the center | This is the lowest seat without a cutout in the deck. All other parts, with cables, stay below 43.40 mm above the seat |
@@ -103,7 +104,7 @@ Structure (extends the current `checks.py`, no new dependency):
 | `MECH-CABLE` | The complete connector envelope goes through the hole, at an allowed angle. The hole is open through the deck, and the plug area on the lidar side to the center is free |
 | `MECH-TEXT` | Each group of holes has a label. Its value comes from the real hole, and the text solid is readable (stroke width, depth) and on the part |
 | `MECH-PATH` | Swept volume: the deck goes straight down onto the four studs and lifts off, with no part in the path. The slots take the full span tolerance |
-| `MECH-FOOT` | The deck and each payload part are inside the confirmed envelope above the anchors (80 mm wide, 268 mm long). A larger part needs a measured footprint |
+| `MECH-FOOT` | In the top view, the deck and each payload part are inside the vehicle footprint, 80 mm wide or less above the anchors, and clear of the tyre envelopes (front tyres with the steer margin) |
 | `MECH-RANGE` | The fit gates pass at both ends of each `assumed` range (worst case) |
 
 The existing gates stay: solid, wall, interference, bed, mesh and STEP. The checks work on nominal geometry. They do not prove strength, vibration life or a fit on the car.
@@ -113,7 +114,7 @@ The owner answered seven inputs on 2026-12-01. See "Owner statements".
 
 Still open. None of them blocks `gate-framework` or `components`. A missing value stays `assumed`, or its gate reports `not_checked`:
 1. Authorization to start the implementation.
-2. The connector on each cable that goes through the deck (servo, motor, encoder), with its largest size. Does the battery lead to the power board go through the deck?
+2. The JST series and pin count of the cable holes. The plan starts with JST XH 4-pin (`assumed`), the largest common header of the servo, motor and encoder wires. Does the battery lead to the power board go through the deck?
 3. The bought wing nut: size over the wings and height. The width of the wrench head for the M4 bolt head (7 mm). The stud nut and the bolt lengths in the store.
 4. The lidar weight, and the port side (confirm at the fit).
 

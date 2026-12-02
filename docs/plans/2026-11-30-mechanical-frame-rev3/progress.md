@@ -1,12 +1,20 @@
 # Progress: mechanical-frame-rev3
 
 ## Current state
-- Verified now: the owner anchor STL and the lidar datasheet are in the repo and measured. The plan and the 9 features are written. The owner approved the feature list with four M4 fasteners on 2026-12-01. No rev3 model, config or test exists.
-- Active feature: none. All features are `blocked`.
-- Blocker: the owner must authorize the implementation. Do not start a feature before that.
-- Next step: after the authorization, record it here, set the features to `not_started`, commit, and start `gate-framework`. Get the open inputs in `README.md` before `cable-holes` and `vehicle-fit`.
+- Verified now: the plan and the 9 approved features. The owner authorized the implementation on 2026-12-01. No rev3 model, config or test exists.
+- Active feature: none. All features are `not_started`.
+- Blocker: none.
+- Next step: start `gate-framework` on branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
+
+### 2026-12-01 (authorization)
+- Goal: record the cable hole request and the authorization.
+- Done: the owner asked for 2 or 3 JST holes on the center line, away from the edges, and one central USB-A and Ethernet hole near the Pi and the power board. The owner confirmed that the deck center can be wider inside the footprint. Changed `cable-holes`, `deck-lock` and `vehicle-fit` from the owner message. Set all features to `not_started`.
+- Verification run: `make checks` and `make context`.
+- Commits: branch `mech-frame-rev3`.
+- Risk: the plan-view estimate puts the Pi and the board across the center line, so the free center line is short.
+- Next step: see "Current state".
 
 ### 2026-12-01 (lug nut method)
 - Goal: the owner asked for a longer deck inside the top-view footprint. The owner also asked for the lug nut method with store parts, and an issue for the rangefinder mount.

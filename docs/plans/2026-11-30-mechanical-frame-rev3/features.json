@@ -11,9 +11,9 @@
         "The existing checks run as gates. make mech-check MODEL=test_bracket: exit 0, with the same findings as before the change",
         "A test changes the fastener, the sensor and the chassis one at a time, only in the profile and the component. The gate code does not change, and a wrong component fails its gate"
       ],
-      "status": "blocked",
+      "status": "not_started",
       "evidence": [],
-      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
+      "notes": ""
     },
     {
       "id": "components",
@@ -26,9 +26,9 @@
         "The bolt length is calculated from the stud stack and the wing nut, and it is a store length. A stack that needs a length that is not stocked fails",
         "An STL export test at the pinned build123d shows that a smaller tolerance reduces the deviation of a curved part"
       ],
-      "status": "blocked",
+      "status": "not_started",
       "evidence": [],
-      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
+      "notes": ""
     },
     {
       "id": "anchor-pair",
@@ -41,9 +41,9 @@
         "Bad cases fail: a lock hole 10 mm or less from the outer shelf edge, and a head without wrench room",
         "MECH-INTERFERE passes between the lock heads and the chassis bolts and nuts"
       ],
-      "status": "blocked",
+      "status": "not_started",
       "evidence": [],
-      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
+      "notes": ""
     },
     {
       "id": "deck-lock",
@@ -54,12 +54,12 @@
         "Bad cases fail: a hole moved by 1 mm, a deck hole with threads, a stud too short for the full wing nut, a pocket that touches the stud nut or washer, a wall above the pocket thinner than min_wall, a blocked wrench at the stud, a blocked wing nut or finger zone, a washer over an edge, a deck in two solids, a deck that does not touch one shelf",
         "MECH-PATH: the deck goes straight down onto the four studs at the nominal span and at both ends of the span tolerance (the rear slots take it)",
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate",
-        "MECH-BED passes with the 250 x 250 mm bed, with the part turned on the diagonal if it is longer than the bed. The half width of the deck is 40 mm or less, and the length is 268 mm or less",
+        "MECH-BED passes with the 250 x 250 mm bed (the part can turn about Z). The half width of the deck is 40 mm or less above the anchors, and the length is 268 mm or less",
         "The same gates pass on a small test joint with another fastener size. Only its profile and components change"
       ],
-      "status": "blocked",
+      "status": "not_started",
       "evidence": [],
-      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
+      "notes": ""
     },
     {
       "id": "payload-lidar",
@@ -73,23 +73,23 @@
         "MECH-CONT finds a path from each payload to the chassis. MECH-INTERFERE passes with the lidar screws and nuts",
         "The owner looks at the model in SolidWorks. Record the result"
       ],
-      "status": "blocked",
+      "status": "not_started",
       "evidence": [],
-      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
+      "notes": ""
     },
     {
       "id": "cable-holes",
       "title": "Cable holes for complete plugs",
-      "behavior": "The inner deck has cable holes for the wires down to the servo, the DC motor, a future encoder and similar parts. Each listed plug goes through its hole, not only its wire. The lidar plugs on the deck have room.",
+      "behavior": "The deck has 2 or 3 cable holes for a JST header along the center line, clear of the other holes and slots and away from the edges. One central hole near the Pi and the power board passes a USB-A plug and an Ethernet plug. Each plug goes through its hole, not only its wire.",
       "verification": [
-        "The owner confirmed the cable list. Each plug size has a status and a source",
+        "The plug sizes are in the facts, each with a status and a source (JST, USB-A and RJ45 drawings)",
         "make mech-test: exit 0. MECH-CABLE moves each plug solid, with its clearance, through the hole and finds no overlap",
-        "Bad cases fail: a hole for the wire only, a hole that is too small after hole_comp, a blind hole, a blocked hole, a blocked lidar plug. A plug with no confirmed size gives not_checked",
+        "Bad cases fail: a hole for the wire only, a hole that is too small after hole_comp, a blind hole, a blocked hole, a hole nearer to an edge than the edge limit, a hole that touches another hole or slot, a blocked lidar plug. A plug with no size gives not_checked",
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. MECH-WALL and MECH-CONT also pass for the deck with slots and cutouts. The gates cover slots, which MECH-HOLE cannot find"
       ],
-      "status": "blocked",
+      "status": "not_started",
       "evidence": [],
-      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
+      "notes": ""
     },
     {
       "id": "hole-labels",
@@ -101,9 +101,9 @@
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. The text uses a font file with a fixed version, so each build gives the same shape",
         "The top view picture shows readable text. The owner confirms it on a coupon (recorded in owner-fit)"
       ],
-      "status": "blocked",
+      "status": "not_started",
       "evidence": [],
-      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
+      "notes": ""
     },
     {
       "id": "vehicle-fit",
@@ -112,12 +112,12 @@
       "verification": [
         "The owner statements and measurements are in hardware.toml, with the date and the source",
         "make mech-test: exit 0. MECH-PATH, MECH-FOOT and MECH-RANGE each have a good case and bad cases",
-        "Bad cases fail: a part in the lift path of the deck, a deck or payload part wider than 80 mm, a value that fits at nominal but not at one end of its range",
+        "Bad cases fail: a part in the lift path of the deck, a deck or payload part outside the footprint, wider than 80 mm above an anchor or over a tyre envelope in the top view, a value that fits at nominal but not at one end of its range",
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. No gate that the release needs is not_checked"
       ],
-      "status": "blocked",
+      "status": "not_started",
       "evidence": [],
-      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation."
+      "notes": ""
     },
     {
       "id": "owner-fit",
@@ -130,9 +130,9 @@
         "The owner installs the four studs, puts the deck on all four at the same time, tightens the wing nuts in a cross pattern, removes and refits the deck, and passes each plug through its hole. Record the results",
         "The owner does a drive with marked wing nuts and stud nuts, and records if a nut moved. An agent never starts the car"
       ],
-      "status": "blocked",
+      "status": "not_started",
       "evidence": [],
-      "notes": "Owner approved the list on 2026-12-01. Waits for the owner to authorize the implementation. Only the owner can do these steps. The evaluator cannot run them."
+      "notes": "Only the owner can do these steps. The evaluator cannot run them."
     }
   ]
 }
