@@ -40,6 +40,8 @@ wrench_head_gap = 1.0
 # payload (car frame). Boards: center, turn about Z (0 = the board file frame), standoff height and diameter.
 # rev3 board: 66 x 140 mm, across the car behind the lidar. Pi 5: beside the lidar, its ports to the rear (turn 90).
 # The gap between the board and the Pi and lidar is for the cable holes
+# the rev3 board underside is bare copper with VBAT_RAW: pcb_standoff_h >= [pcb_rev3_heights] standoff_min
+# (MECH-MOUNT), and an insulating sheet under the board (docs/mechanical/handoff.md, owner steps)
 pcb_x = -57.0
 pcb_y = 0.0
 pcb_rot = 0.0

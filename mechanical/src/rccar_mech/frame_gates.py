@@ -474,10 +474,32 @@ def mounts(asm, cfg, comp, print_cfg, hw) -> list[checks.Finding]:
     for what, x, y, d in _mount_holes(cfg, comp, print_cfg, hw):
         if not any(math.dist((h.x, h.y), (x, y)) <= NUM_TOL and abs(h.diameter - d) <= NUM_TOL for h in have):
             out.append(_err("MECH-MOUNT", f"{what} ({x:.2f}, {y:.2f})", f"no deck hole d {d:.3f}"))
+    out += _standoff_heights(deck, cfg, comp)
     lid, sc = comp["sensor.lidar"], comp["screw.lidar"]
     length = payload.lidar_screw_length(sc, lid, cfg)
     if length is None:
         out.append(_err("MECH-MOUNT", "screw.lidar", "no store length engages the insert and stays in the deck"))
+    return out
+
+
+def _standoff_heights(deck, cfg, comp) -> list[checks.Finding]:
+    """Measured on the deck: each board standoff rises at least standoff_min above the deck top (the rev3 board has
+    bare copper with VBAT_RAW on its underside)."""
+    z_top = deck_top_face(deck).center().Z
+    out = []
+    for role, key in (("board.power", "pcb"), ("board.compute", "pi")):
+        b = comp[role]
+        if not b.standoff_min:
+            continue
+        od = cfg[f"{key}_standoff_od"]
+        for x, y, d in payload.mount_points(b, cfg[f"{key}_x"], cfg[f"{key}_y"], cfg[f"{key}_rot"]):
+            px = x + (d / 2 + od / 2) / 2  # in the standoff wall, beside the hole
+            probe = Pos(px, y, z_top + 50) * Cylinder(0.05, 100)
+            piece = as_shape(deck.intersect(probe))
+            h = (piece.bounding_box().max.Z - z_top) if piece is not None else 0.0
+            if h < b.standoff_min - NUM_TOL:
+                msg = f"standoff {h:.2f} mm above the deck < {b.standoff_min} mm"
+                out.append(_err("MECH-MOUNT", f"{b.name} ({x:.1f}, {y:.1f})", msg))
     return out
 
 

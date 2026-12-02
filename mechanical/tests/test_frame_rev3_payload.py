@@ -150,3 +150,12 @@ def test_pi_holes_match_the_pi_facts(built):
     assert (xs[1] - xs[0], ys[1] - ys[0]) == pytest.approx((p["hole_dx"], p["hole_dy"]))
     offset = p["length"] / 2 - p["hole_inset"] - p["hole_dx"] / 2
     assert (sum(xs) / 2, sum(ys) / 2) == pytest.approx((cfg["pi_x"] + offset, cfg["pi_y"]))
+
+
+def test_low_board_standoff_fails(built):
+    """The rev3 board needs at least standoff_min under its bare copper side."""
+    _, cfg, facts, comp = built
+    low = {**cfg, "pcb_standoff_h": 4.0}
+    deck = frame_gates.by_label(model.assemble_all(comp, low, facts))["deck"]
+    asm = variant(built, replace={"deck": deck})
+    assert any("pcb_rev3" in f.where and "standoff" in f.message for f in mount(built, asm))

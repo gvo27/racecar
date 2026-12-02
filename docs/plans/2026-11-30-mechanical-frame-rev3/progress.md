@@ -5,9 +5,17 @@
 - Active feature: none. All agent features except `payload-lidar` are `passing`; `payload-lidar` waits for the owner SolidWorks look; `owner-fit` is owner work. `payload-lidar` is `blocked`: all agent steps pass, the owner SolidWorks look is open.
 - Blocker: `payload-lidar` waits for the owner to look at `build/mech/frame_rev3/frame_rev3.step` in SolidWorks.
 - Resolved 2026-12-02: the MECH-WALL finding (deck corner near a Pi pilot hole) is fixed with the Pi 2 mm further back (pi_x 34). `vehicle-fit` waits for the evaluator re-grade.
-- Next step: skill `simplify`, an independent code review, `mech-reviewer`, then the PR into `mech-frame-rev3`. Owner: the SolidWorks look (`payload-lidar`), the axle and steer measurements, and `owner-fit`. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Next step: the owner answers the open design questions of the mech-reviewer (README "Open after review") and looks at the model in SolidWorks. Then fix the lock stack, re-run the gates, and continue with `owner-fit` coupons. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
+
+### 2026-12-02 (reviews)
+- Goal: skill `simplify`, code review, `mech-reviewer`, PR.
+- Done: simplify (shared overlap, corner and copy helpers, session test fixture). Code review: 6 findings fixed (mesh distance memory, MECH-CABLE and MECH-RANGE reporting, partial payload profile, release files). mech-reviewer: fixed the insert depth (5.7 mm insert + 1), a standoff height check, coupon configs that start from `frame_rev3.toml`, the owner measurement list, the nyloc claim. The clamp stack questions go to the owner.
+- Verification run: `make mech-test` (181 passed), `make mech-check` for 4 models (exit 0), `make checks` (312 passed), `make context` (no findings).
+- Commits: branch `mech-frame-rev3-build`.
+- Risk: see README "Open after review".
+- Next step: see "Current state".
 
 ### 2026-12-01 (vehicle-fit)
 - Goal: feature `vehicle-fit`.

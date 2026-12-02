@@ -60,7 +60,7 @@ Four bolts do not prevent loosening. A plain wing nut has no locking feature, an
 
 ### Lug nut method
 A wheel has fixed studs. The wheel goes onto all the studs at the same time, then the lug nuts go on. Rev3 does the same with store parts:
-1. Stud: an M4 hex bolt goes up through the shelf. A flat washer and an M4 hex nut on the shelf top hold it. Tighten this nut one time with a wrench on the head below the shelf. The bolt then cannot fall out or turn. A nylon-insert nut is the option if a stud nut moves.
+1. Stud: an M4 hex bolt goes up through the shelf. A flat washer and an M4 hex nut on the shelf top hold it. Tighten this nut one time with a wrench on the head below the shelf. The bolt then cannot fall out or turn. A nylon-insert nut (about 5 mm high) does not fit the 4.5 mm pocket of the 6.5 mm deck: it needs a deeper pocket and a thicker deck first.
 2. Deck holes: clearance holes, never threads. A round pocket under each hole clears the stud nut and its washer, and it also locates the deck on the studs. Round holes at the front anchor, and slots along X at the rear anchor. The slots absorb the tolerance of the 268 mm anchor span.
 3. Fit: put the deck down onto the four studs at the same time. Install a washer and a wing nut on each stud. Turn them all by hand until they touch, then tighten them in a cross pattern. No stud must be fastened while it hangs upside down, and the deck does not bend to reach a hole.
 4. Removal: remove the wing nuts and washers, then lift the deck. The studs stay.
@@ -117,6 +117,15 @@ Still open. None of them blocks `gate-framework` or `components`. A missing valu
 2. The JST series and pin count of the cable holes. The plan starts with JST XH 4-pin (`assumed`), the largest common header of the servo, motor and encoder wires. Does the battery lead to the power board go through the deck?
 3. The bought wing nut: size over the wings and height. The width of the wrench head for the M4 bolt head (7 mm). The stud nut and the bolt lengths in the store.
 4. The lidar weight, and the port side (confirm at the fit).
+
+## Open after review (2026-12-02, mech-reviewer)
+The gates pass, but these physical points need an owner decision before a print:
+1. The wing-nut washer (ISO 7089, OD 9) sits fully over the stud-nut pocket (Ø10.2), on a 2.0 mm skin. A hand-tight wing nut can bend the skin, and it can lose preload. Options: a fender washer (ISO 7093 / DIN 9021, OD 12) plus a smaller pocket, or a thicker deck at the studs. MECH-LOCK must also check the washer ring over solid material through the deck.
+2. No washer under the bolt head below the 4 mm owner shelf: the 7 mm hex head can crush the PETG. Add a washer under the head and a "snug" torque for the stud nut.
+3. The rear holes have play along X only. An anchor can sit about 0.5 mm off in Y or turn on its 5 mm chassis holes. Options: oval rear holes, or the ISO 273 coarse clearance (4.8 mm). Then add a Y and a yaw case to MECH-PATH.
+4. Print: the pocket ceilings are bridges with a hole (rear about 12 x 10 mm). The deck is 248 mm on a 250 mm bed (no brim). Confirm the usable bed area, or print on the diagonal.
+5. The lidar base may have fins underneath (datasheet page 13): a flat seat can close them.
+6. The anchor legs carry the deck load in bending at the shelf corner, across the print layers. Make a drop test with the coupon.
 
 ## Steps
 1. Modular gates and profiles. Feature `gate-framework`.

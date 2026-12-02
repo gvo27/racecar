@@ -264,9 +264,11 @@ source = "DIN 315 M5 values from https://www.fasten.it/en/norms/norm/din_315 (no
 
 # ---- fasteners -------------------------------------------------------------------------------------------------------
 [fasteners]
-# m3_insert_hole: hole for an M3 heat-set insert. m25_pilot: hole for an M2.5 thread-forming screw into plastic
+# m3_insert_hole: hole for an M3 heat-set insert. m3_insert_len: insert length (common 5.7 mm inserts);
+# m3_insert_depth: blind hole depth = insert length + 1 mm. m25_pilot: hole for an M2.5 thread-forming screw into plastic
 m3_insert_hole = 4.0
-m3_insert_depth = 5.0
+m3_insert_len = 5.7
+m3_insert_depth = 6.7
 m25_pilot = 2.2
 m25_pilot_depth = 5.0
 # splice bolts: M3 button head on the deck top, M3 nut under the splice

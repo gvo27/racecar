@@ -55,7 +55,13 @@ def _convert(path, key, old, value):
 
 
 def load_design(path, overrides: dict | None = None) -> dict:
+    """A design file. A file with `base = "<model>"` starts from that model's design file and changes only the keys
+    that it gives (so a coupon cannot drift from its frame)."""
     data = _read(path)
+    if "base" in data:
+        base = load_design(Path(path).parent / f"{data.pop('base')}.toml")
+        base.update(data)
+        data = base
     for key, value in (overrides or {}).items():
         if key not in data:
             raise ParamError(f"{path}: unknown parameter {key}")
