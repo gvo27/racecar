@@ -4,9 +4,17 @@
 - Verified now: the gate framework (`mechanical/src/rccar_mech/gates.py`): profiles, roles, contracts and the 5 result states. `make mech-check MODEL=test_bracket` gives the same findings as before. No rev3 model exists.
 - Active feature: `anchor-pair` (`in_progress`). `gate-framework` and `components` are `passing`.
 - Blocker: none.
-- Next step: `anchor-pair`: model `frame_rev3` with the two anchors, the studs and the chassis zones; gates MECH-ANCHOR and MECH-LOCK (below the shelf). Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Next step: after the evaluator gives Accept for `anchor-pair`, start `deck-lock`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
+
+### 2026-12-01 (anchor-pair)
+- Goal: feature `anchor-pair`.
+- Done: model `frame_rev3` (two anchors, four stud envelopes, two chassis zones), `parts/anchor.py`, `meshdist.py`, gates MECH-ANCHOR and MECH-LOCK (below the shelf) in `frame_gates.py`.
+- Verification run: `make mech-test` (95 passed), `make mech-check MODEL=frame_rev3` (exit 0, 11 gates pass), `make checks` (312 passed), `make context` (no findings).
+- Commits: branch `mech-frame-rev3-build`.
+- Risk: the shelf height, the wrench width and the chassis zone depth are `assumed`. The anchor change (two stud holes) needs a coupon and a fit test (owner-fit).
+- Next step: see "Current state".
 
 ### 2026-12-01 (components)
 - Goal: feature `components`.

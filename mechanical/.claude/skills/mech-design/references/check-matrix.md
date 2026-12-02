@@ -1,6 +1,6 @@
 # Check matrix
 
-The automatic checks run in `make mech-check MODEL=<model>` (`mechanical/src/rccar_mech/checks.py` and the model `acceptance()`). The ids are in `docs/mechanical/conventions.md`.
+The automatic checks run as gates in `make mech-check MODEL=<model>` (`gates.py`, `frame_gates.py`, `checks.py` and the model `acceptance()`). The profile of the design file selects them. The ids are in `docs/mechanical/conventions.md`.
 
 | Id | Pass condition | It cannot find |
 | --- | --- | --- |
@@ -16,6 +16,9 @@ The automatic checks run in `make mech-check MODEL=<model>` (`mechanical/src/rcc
 | MECH-MESH | The STL is watertight and its winding is consistent | Tessellation that is too coarse for a small hole |
 | MECH-STEP | The STEP file read back has the model volume, bounding box and labels | Colors in SolidWorks (owner check) |
 | MECH-EXPORT | The STEP and STL files exist. A warning if the model has no printed part | - |
+| MECH-ACCEPT | The `acceptance()` findings of the model | What the acceptance list does not name |
+| MECH-ANCHOR | Each anchor, moved back to the STL frame with its stud holes filled, equals the owner STL: box, volume and surface distance both ways, in a tolerance from the STL mesh. The chassis holes, the span, the center and the width match the facts | A wrong fact in `[anchor_owner]` that the STL also has. The fit on the car |
+| MECH-LOCK | Below the shelf: each stud head is outside the chassis zone (`free_from_edge`), and an open-end wrench has room from the side of the car, clear of the chassis zone and the anchor legs | The real wrench and the real chassis parts: confirm on the anchor coupon |
 
 ## Manual review (the checks cannot do this)
 - Look at the iso PNG and the SVG views. Is the shape the intent? Are the ref envelopes at the correct places?

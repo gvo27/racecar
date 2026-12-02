@@ -58,7 +58,14 @@
         "MECH-INTERFERE passes between the lock heads and the chassis bolts and nuts"
       ],
       "status": "in_progress",
-      "evidence": [],
+      "evidence": [
+        "make mech-test: 95 passed (ruff clean). tests/test_frame_rev3.py: test_anchor_pair_passes runs MECH-ANCHOR on the model: each anchor moved back to the STL frame, with the approved stud holes filled, equals mechanical/reference/tt02_anchor_owner.stl in box, volume (tolerance 0.09 mm3) and surface distance both ways (tolerance 0.003 mm), both tolerances calculated from the STL hole facets (frame_gates.stl_tolerance)",
+        "test_chassis_holes_of_the_model: 2 holes of 5.0 mm in each anchor, 66.0 mm apart, 9.0 mm below the shelf top. test_anchor_pair_is_268_end_to_end_and_centered: 268.0 mm, center 0, width 80.0 mm",
+        "Bad cases fail: test_267_mm_span_fails (box and surface distance 0.5 mm), test_anchor_that_is_not_turned_fails, test_moved_chassis_hole_fails (holes 68 mm apart, distance 1.0 mm), test_wider_shelf_fails (box, volume, distance), test_extra_hole_in_the_shelf_fails. Bad lock cases (MECH-LOCK below the shelf): test_stud_10_mm_from_the_edge_fails (head 5.96 mm from the chassis face), test_head_without_wrench_room_fails (stud_x 118: wrench zone in the chassis zone)",
+        "test_studs_do_not_touch_the_chassis_zone: MECH-INTERFERE gives no overlap between the 4 stud envelopes (head, shank, washer, nut) and the chassis zones that hold the chassis bolts and nuts below each shelf",
+        "make mech-check MODEL=frame_rev3: exit 0, 11 gates pass (9 base + MECH-ANCHOR + MECH-LOCK), 0 errors, 0 warnings, printed mass 27.0 g. Iso picture build/mech/frame_rev3/frame_rev3_iso.png looked at: shelves point to the center, legs at the outer ends",
+        "test_point_to_mesh_distance_on_a_known_box: the numpy point-to-triangle distance (meshdist.py) gives the hand values. make checks: 312 passed. make context: no findings"
+      ],
       "notes": ""
     },
     {

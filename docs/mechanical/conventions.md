@@ -41,6 +41,9 @@
 | MECH-STEP | The STEP file read back has the model volume, bounding box and part labels |
 | MECH-EXPORT | The STEP and STL files exist |
 | MECH-ACCEPT | Gate that runs the `acceptance()` of the model. Its findings keep their own ids (for example MECH-HOLE) |
+| MECH-PARTS | A part that the model needs is missing (model acceptance) |
+| MECH-ANCHOR | The owner anchor pair equals the owner STL and the anchor facts (frame rev3) |
+| MECH-LOCK | The deck stud locks: room for the head and the wrench below the shelf (frame rev3) |
 
 ## Gates and profiles
 - `make mech-check` runs gates (`mechanical/src/rccar_mech/gates.py`). A gate is one registered check with an id, the roles that it needs and a function that returns findings.
