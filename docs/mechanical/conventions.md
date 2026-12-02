@@ -52,6 +52,8 @@
 | MECH-FOV | The lidar sits on the deck top, no other part reaches its optical band, and the lidar is the highest part. Its ports point to the car center (frame rev3) |
 | MECH-CABLE | Each plug with its clearance goes through its cable hole, the plug column and the lidar plug zone are free, and the holes keep their distance from the edge and from other holes (frame rev3) |
 | MECH-TEXT | Each hole group has an engraved label with the thread, the kind (CLR, INS, PIL) and the size measured in the model; the label is on the deck, away from holes, not under a part, with a mean stroke of at least `min_text_stroke` (frame rev3) |
+| MECH-FOOT | In the top view, the printed and carried parts are inside the vehicle footprint, clear of the tyre envelopes, and no wider than the shelf above the anchors (frame rev3) |
+| MECH-RANGE | The fit gates pass again at both ends of the range (`<key>_range` in the fact file) of each assumed value of `range_checks`. An assumed value without a range gives `not_checked` (frame rev3) |
 
 ## Gates and profiles
 - `make mech-check` runs gates (`mechanical/src/rccar_mech/gates.py`). A gate is one registered check with an id, the roles that it needs and a function that returns findings.

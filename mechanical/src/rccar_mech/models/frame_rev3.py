@@ -143,6 +143,11 @@ def assemble_all(comp: dict, cfg: dict, facts: dict, replace: dict | None = None
     return assemble(comp["chassis"], comp["lock.deck"], cfg, facts["print.toml"], replace, extra, load)
 
 
+def build_from(cfg: dict, facts: dict, comp: dict) -> Compound:
+    """The assembly from given facts and components (MECH-RANGE rebuilds the model at the ends of assumed ranges)."""
+    return assemble_all(comp, cfg, facts)
+
+
 def build(cfg: dict) -> Compound:
     facts, comp = resolve(cfg)
     if all(r in comp for r in PAYLOAD_ROLES):

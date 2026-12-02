@@ -14,7 +14,7 @@ deck_t = 6.5
 deck_length = 248.0
 end_half_width = 40.0
 mid_half_width = 90.0
-mid_x_front = 84.0
+mid_x_front = 82.0
 mid_x_rear = -94.0
 corner_r = 6.0
 # stud holes: round at the front anchor, slots along X at the rear anchor (+-span_tol of the 268 mm span).
@@ -40,12 +40,12 @@ wrench_head_gap = 1.0
 # payload (car frame). Boards: center, turn about Z (0 = the board file frame), standoff height and diameter.
 # rev3 board: 66 x 140 mm, across the car behind the lidar. Pi 5: beside the lidar, its ports to the rear (turn 90).
 # The gap between the board and the Pi and lidar is for the cable holes
-pcb_x = -59.0
+pcb_x = -57.0
 pcb_y = 0.0
 pcb_rot = 0.0
 pcb_standoff_h = 8.0
 pcb_standoff_od = 8.0
-pi_x = 40.0
+pi_x = 38.0
 pi_y = 59.0
 pi_rot = 90.0
 pi_standoff_h = 6.0
@@ -53,8 +53,9 @@ pi_standoff_od = 6.0
 # lidar: center on the deck top, arrow direction (degrees from +X). -90: the arrow to the right, so the ears lie along
 # X and the ports (right of the arrow) face the rear (owner: cables to the center of the car). The laser frame then
 # has a -90 degree yaw (interface change, outside this plan). The front body edge stays out of the finger room.
-# lidar_y -5: the strip between the lidar and the Pi takes the Pi label
-lidar_x = 64.0
+# lidar_y -5: the strip between the lidar and the Pi takes the Pi label. lidar_x 57 and mid_x_front 82: clear of
+# the front finger rooms and the steered tyres at the ends of the assumed ranges (MECH-RANGE)
+lidar_x = 57.0
 lidar_y = -5.0
 lidar_yaw = -90.0
 # smallest thread length of a lidar screw in its insert
@@ -71,9 +72,9 @@ cable_edge_min = 15.0
 cable_web_min = 3.0
 cable_holes = [
     { name = "jst_rear", connector = "connector.cable", x = -98.0, y = 0.0, along = "y" },
-    { name = "jst_center_rear", connector = "connector.cable", x = -14.0, y = 0.0, along = "x" },
-    { name = "jst_center_front", connector = "connector.cable", x = 10.0, y = 0.0, along = "x" },
-    { name = "usb_eth", connector = "connector.usb_eth", x = -14.0, y = 24.0, along = "x" },
+    { name = "jst_center_rear", connector = "connector.cable", x = -12.0, y = 0.0, along = "x" },
+    { name = "jst_center_front", connector = "connector.cable", x = 10.0, y = 0.0, along = "y" },
+    { name = "usb_eth", connector = "connector.usb_eth", x = -11.0, y = 24.0, along = "x" },
 ]
 
 # hole labels (owner): engraved text next to each hole group with the exact size. Format "<thread> <kind> Ø<d>":
@@ -90,6 +91,27 @@ labels = [
     { group = "pcb", text = "M3 INS Ø4.0", x = -20.0, y = -50.0, rot = 90.0 },
     { group = "pi", text = "M2.5 PIL Ø2.2", x = 58.0, y = 27.25, rot = 0.0 },
     { group = "lidar", text = "M3 INS Ø4.0", x = 55.0, y = -37.0, rot = 0.0 },
+]
+
+# assumed values that change the fit, and the gates that run again at both ends of their ranges (MECH-RANGE)
+range_checks = [
+    { file = "hardware.toml", table = "pcb_rev3_heights", key = "top", gates = ["MECH-FOV", "MECH-INTERFERE"] },
+    { file = "hardware.toml", table = "pcb_rev3_heights", key = "bottom", gates = ["MECH-INTERFERE"] },
+    { file = "hardware.toml", table = "pi5_heights", key = "top", gates = ["MECH-FOV", "MECH-INTERFERE"] },
+    { file = "hardware.toml", table = "wheels", key = "track", gates = ["MECH-FOOT"] },
+    { file = "hardware.toml", table = "wheels", key = "tyre_d", gates = ["MECH-FOOT"] },
+    { file = "hardware.toml", table = "wheels", key = "steer_margin", gates = ["MECH-FOOT"] },
+    { file = "hardware.toml", table = "mapper_ears", key = "thickness", gates = ["MECH-MOUNT", "MECH-INTERFERE"] },
+    { file = "hardware.toml", table = "mapper_ears", key = "width", gates = ["MECH-INTERFERE", "MECH-CABLE"] },
+    { file = "hardware.toml", table = "mapper_ears", key = "reach", gates = ["MECH-INTERFERE", "MECH-LOCK"] },
+    { file = "hardware.toml", table = "plug_usb_a", key = "width", gates = ["MECH-CABLE"] },
+    { file = "hardware.toml", table = "plug_usb_a", key = "thickness", gates = ["MECH-CABLE"] },
+    { file = "hardware.toml", table = "plug_rj45", key = "thickness", gates = ["MECH-CABLE"] },
+    { file = "hardware.toml", table = "jst_xh_count", key = "pins", gates = ["MECH-CABLE"] },
+    { file = "hardware.toml", table = "deck_lock", key = "wing_span", gates = ["MECH-LOCK"] },
+    { file = "hardware.toml", table = "deck_lock", key = "wing_h", gates = ["MECH-LOCK", "MECH-FOV"] },
+    { file = "hardware.toml", table = "deck_lock", key = "finger_room", gates = ["MECH-LOCK"] },
+    { file = "hardware.toml", table = "deck_lock", key = "wrench_w", gates = ["MECH-LOCK"] },
 ]
 
 [profile]
@@ -112,6 +134,8 @@ gates = [
     "MECH-FOV",
     "MECH-CABLE",
     "MECH-TEXT",
+    "MECH-FOOT",
+    "MECH-RANGE",
 ]
 
 [profile.components]

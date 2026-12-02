@@ -601,6 +601,10 @@ def _hole_voids(deck, cfg, filled, z0: float, z1: float) -> list[checks.Finding]
             out.append(_err("MECH-CABLE", where, f"{len(mine)} holes at the hole position, need 1"))
             continue
         v = mine[0]
+        zc = (z0 + z1) / 2
+        merged = [o["name"] for o in cfg["cable_holes"] if o is not h and v.is_inside(Vector(o["x"], o["y"], zc))]
+        if merged:
+            out.append(_err("MECH-CABLE", where, f"web 0 mm: the hole runs into {merged[0]}"))
         edge = v.distance_to(edge_wire)
         if edge < cfg["cable_edge_min"] - NUM_TOL:
             out.append(_err("MECH-CABLE", where, f"{edge:.1f} mm from the deck edge, need {cfg['cable_edge_min']}"))
@@ -834,3 +838,122 @@ def _label_near_its_group(lb, where, cfg, comp, hw, print_cfg, z_top) -> list[ch
 def _text(ctx):
     comp = {r: ctx.component(r) for r in ("lock.deck", "board.power", "board.compute", "sensor.lidar", "screw.lidar")}
     return text(ctx.asm, ctx.cfg, comp, ctx.component("chassis"), ctx.facts["hardware.toml"], ctx.facts["print.toml"])
+
+
+# ---- MECH-FOOT ----------------------------------------------------------------------------------------------------
+
+
+def tyre_boxes(chassis, z0: float, h: float) -> list[tuple[str, Shape]]:
+    """Plan-view envelope of each tyre (front: with the steer margin) as a tall box from z0 up by h."""
+    out = []
+    for name, sx, sy in (("fl", 1, 1), ("fr", 1, -1), ("rl", -1, 1), ("rr", -1, -1)):
+        m = chassis.steer_margin if sx > 0 else 0.0
+        length, width = chassis.tyre_d + 2 * m, chassis.tyre_w + 2 * m
+        x, y = chassis.center_x + sx * chassis.wheelbase / 2, sy * chassis.track / 2
+        out.append((f"tyre_{name}", Pos(x, y, z0 + h / 2) * Box(length, width, h)))
+    return out
+
+
+def footprint(asm, chassis, cfg) -> list[checks.Finding]:
+    """In the top view: each printed part and each carried part is inside the vehicle footprint (over the tyres),
+    clear of the tyre envelopes, and 80 mm wide or less (the shelf width) above the anchors."""
+    parts = by_label(asm)
+    half_w = chassis.track / 2 + chassis.tyre_w / 2
+    half_l = chassis.wheelbase / 2 + chassis.tyre_d / 2
+    inner = chassis.span / 2 - chassis.anchor.shelf_y
+    out = []
+    zb = min(p.bounding_box().min.Z for p in parts.values())
+    zt = max(p.bounding_box().max.Z for p in parts.values())
+    tyres = tyre_boxes(chassis, zb - 1, zt - zb + 2)
+    for lbl, p in parts.items():
+        if lbl.startswith("ref_") and not lbl.startswith(MOVING):
+            continue  # chassis zones, studs and wing nuts: on the anchors
+        b = p.bounding_box()
+        if (
+            max(abs(b.min.Y), abs(b.max.Y)) > half_w + NUM_TOL
+            or max(abs(b.min.X - chassis.center_x), abs(b.max.X - chassis.center_x)) > half_l + NUM_TOL
+        ):
+            out.append(_err("MECH-FOOT", lbl, f"outside the footprint (|y| <= {half_w:.1f}, |x| <= {half_l:.1f})"))
+        for name, t in tyres:
+            if checks._bbox_gap(b, t.bounding_box()) > 0:
+                continue
+            v = checks._volume(p.intersect(t))
+            if v > checks.VOL_TOL:
+                out.append(_err("MECH-FOOT", lbl, f"over the {name} envelope in the top view ({v:.1f} mm3)"))
+        for sx in (1, -1):
+            zone = Pos(chassis.center_x + sx * (inner + 100), 0, (zb + zt) / 2) * Box(200, 1000, zt - zb + 2)
+            piece = as_shape(p.intersect(zone)) if checks._bbox_gap(b, zone.bounding_box()) <= 0 else None
+            if piece is None or checks._volume(piece) <= checks.VOL_TOL:
+                continue
+            pb = piece.bounding_box()
+            if pb.max.Y - pb.min.Y > chassis.anchor.shelf_x + NUM_TOL:
+                msg = f"{pb.max.Y - pb.min.Y:.1f} mm wide above the {'front' if sx > 0 else 'rear'} anchor"
+                out.append(_err("MECH-FOOT", lbl, msg + f", limit {chassis.anchor.shelf_x}"))
+    return out
+
+
+@REGISTRY.gate("MECH-FOOT", roles=("chassis",), summary="inside the footprint, clear of the tyres, narrow over anchors")
+def _foot(ctx):
+    return footprint(ctx.asm, ctx.component("chassis"), ctx.cfg)
+
+
+# ---- MECH-RANGE ---------------------------------------------------------------------------------------------------
+
+RANGE_SUFFIX = "_range"
+
+
+def range_cases(facts: dict, cfg: dict) -> tuple[list[tuple[str, str, float]], list[str]]:
+    """(cases, missing). A case is (table, key, value) at one end of an assumed range. cfg range_checks lists the
+    (file, table, key) values that change the fit. An assumed value there without a range is missing."""
+    cases, missing = [], []
+    for item in cfg["range_checks"]:
+        table = facts[item["file"]][item["table"]]
+        if table["status"] == "confirmed":
+            continue
+        rng = table.get(item["key"] + RANGE_SUFFIX)
+        if rng is None:
+            missing.append(f"{item['file']} [{item['table']}] {item['key']}")
+            continue
+        lo, hi = rng
+        if not lo <= table[item["key"]] <= hi:
+            raise ValueError(f"[{item['table']}] {item['key']} = {table[item['key']]} is outside its range {rng}")
+        cases += [(item["file"], item["table"], item["key"], lo), (item["file"], item["table"], item["key"], hi)]
+    return cases, missing
+
+
+def with_fact(facts: dict, file: str, table: str, key: str, value) -> dict:
+    out = {f: {t: dict(v) for t, v in d.items()} for f, d in facts.items()}
+    out[file][table][key] = value
+    return out
+
+
+def range_findings(ctx, cases, registry=None) -> list[checks.Finding]:
+    """Rebuild the model at each case (one fact at one end of its range) and run the gates of its range_checks
+    item. A gate that does not pass is a finding."""
+    from rccar_mech import components, gates, models
+
+    registry = registry or REGISTRY
+    mod = models.module(ctx.name)
+    items = {(i["file"], i["table"], i["key"]): i for i in ctx.cfg["range_checks"]}
+    out = []
+    for file, table, key, value in cases:
+        facts = with_fact(ctx.facts, file, table, key, value)
+        comp = components.COMPONENTS.resolve(ctx.cfg["profile"]["components"], facts)
+        asm = mod.build_from(ctx.cfg, facts, comp)
+        sub = gates.Context(ctx.name, asm, ctx.cfg, facts, comp, ctx.out_dir)
+        for gid in items[(file, table, key)]["gates"]:
+            r = gates.run_one(gid, sub, registry)
+            if r.state not in ("pass", "not_applicable"):
+                first = r.findings[0] if r.findings else None
+                detail = f"{first.where}: {first.message}" if first else r.reason
+                out.append(_err("MECH-RANGE", f"[{table}] {key} = {value:g}", f"{gid} {r.state}: {detail}"))
+    return out
+
+
+@REGISTRY.gate("MECH-RANGE", summary="the fit gates pass at both ends of each assumed range")
+def _range(ctx):
+    cases, missing = range_cases(ctx.facts, ctx.cfg)
+    out = range_findings(ctx, cases)
+    if not out and missing:
+        raise NotChecked(f"assumed values without a range: {missing}")
+    return out

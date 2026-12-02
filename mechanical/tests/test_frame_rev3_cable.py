@@ -105,7 +105,7 @@ def test_hole_near_an_edge_fails(built):
 def test_holes_that_touch_fail(built):
     _, cfg, _, _ = built
     moved = copy.deepcopy(cfg)
-    hole(moved, "jst_center_front")["x"] = hole(cfg, "jst_center_rear")["x"] + 22.0
+    hole(moved, "jst_center_front")["x"] = hole(cfg, "jst_center_rear")["x"] + 13.0
     deck = deck_of(built, cfg=moved)
     _, _, facts, comp = built
     asm = model.assemble_all(comp, moved, facts, {"deck": deck})

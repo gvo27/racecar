@@ -1,12 +1,20 @@
 # Progress: mechanical-frame-rev3
 
 ## Current state
-- Verified now: gate framework, components, anchor pair, deck lock and cable holes (`passing`). Model `frame_rev3` has the deck on four M4 studs, the boards, the lidar, 4 cable holes and 4 hole labels (18 gates pass). Models `lock_coupon` and `lock_joint` pass.
+- Verified now: all agent features except `payload-lidar` (owner look) are `passing` or under evaluation. Model `frame_rev3` passes 20 gates, also in release mode (no not_checked; MECH-RANGE over 34 range cases). Models `lock_coupon` and `lock_joint` pass.
 - Active feature: `vehicle-fit` (`in_progress`). `gate-framework`, `components`, `anchor-pair`, `deck-lock`, `cable-holes` and `hole-labels` are `passing`. `payload-lidar` is `blocked`: all agent steps pass, the owner SolidWorks look is open.
 - Blocker: `payload-lidar` waits for the owner to look at `build/mech/frame_rev3/frame_rev3.step` in SolidWorks.
-- Next step: `vehicle-fit`: MECH-FOOT, MECH-PATH with the payload, MECH-RANGE over the assumed ranges. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+- Next step: after the evaluator gives Accept for `vehicle-fit`: skill `simplify`, an independent code review, `mech-reviewer`, then the PR into `mech-frame-rev3`. Owner: the SolidWorks look (`payload-lidar`) and `owner-fit`. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
+
+### 2026-12-01 (vehicle-fit)
+- Goal: feature `vehicle-fit`.
+- Done: gates MECH-FOOT and MECH-RANGE, `<key>_range` for 17 assumed fit values in `hardware.toml`, `range_checks` in `frame_rev3.toml`, `build_from` in the model. MECH-RANGE found 5 worst-case conflicts; the layout changed to clear them. MECH-CABLE flags holes that run into each other.
+- Verification run: `make mech-test` (178 passed, about 7 min), `make mech-check MODEL=frame_rev3` (exit 0, 20 gates), release-mode check (exit 0, not_checked empty), `make checks` (312 passed), `make context` (no findings).
+- Commits: branch `mech-frame-rev3-build`.
+- Risk: the ranges are estimates. One value changes at a time. `make mech-check MODEL=frame_rev3` takes about 6 min.
+- Next step: see "Current state".
 
 ### 2026-12-01 (hole-labels)
 - Goal: feature `hole-labels`.

@@ -1,4 +1,5 @@
-# Hardware facts for the mounts (mm). Every table has status and source. Frame: docs/mechanical/conventions.md
+# Hardware facts for the mounts (mm). Every table has status and source. <key>_range = [low, high]: the
+# uncertainty of an assumed value (estimate); MECH-RANGE runs the fit gates at both ends. Frame: docs/mechanical/conventions.md
 # (X forward, Y left, Z up, origin = center of the four body posts at ground level).
 # Measure list for the owner: docs/mechanical/handoff.md. An assumed value stays assumed until a measurement confirms it.
 
@@ -13,7 +14,9 @@ source = "board file (Edge.Cuts outline and MountingHole footprints, read at run
 [pcb_rev3_heights]
 # top: tallest part above the board top (Pololu modules on headers, 10 mm radial C1). bottom: solder joints and wires
 top = 22.0
+top_range = [16.0, 30.0]
 bottom = 3.0
+bottom_range = [2.0, 5.0]
 # standoff: B.Cu is bare copper with VBAT_RAW, it faces the chassis (proposal in docs/pcb/fab_handoff.md, not approved)
 standoff_min = 5.0
 status = "assumed"
@@ -34,6 +37,7 @@ source = "docs/datasheets/compute_raspberry_pi5.md (product brief p.3; the drawi
 [pi5_heights]
 thickness = 1.6
 top = 17.0
+top_range = [15.0, 20.0]
 bottom = 3.0
 status = "assumed"
 source = "estimate: USB/Ethernet stack about 17 mm, parts under the board about 3 mm; read the official STEP model or measure"
@@ -117,8 +121,11 @@ source = "docs/datasheets/DS-15871-Slamtec_Mapper_Pro.pdf rev 1.1 page 13 (figur
 # ear plate at the base: thickness, width across the ear, reach from the lidar center to the ear tip. ports_side: the
 # side of the Ethernet and 5V DC ports, as seen with the arrow forward (+1 = left of the arrow, -1 = right)
 thickness = 2.7
+thickness_range = [2.2, 3.2]
 width = 10.5
+width_range = [9.5, 11.5]
 reach = 38.9
+reach_range = [37.9, 39.9]
 ports_side = -1
 status = "assumed"
 source = "scaled from datasheet page 13 (no dimension on the drawing); ports_side from figure 2-5 and the owner picture (inference); owner to confirm at the fit"
@@ -132,9 +139,12 @@ source = "retailer value (docs/datasheets/slamtec_mapper_M2M1_datasheet.md, [RET
 [wheels]
 # hub centers on the wheelbase ([tt02]), centered between the body posts. steer_margin: room for the front wheel sweep
 track = 160.0
+track_range = [156.0, 164.0]
 tyre_d = 66.0
+tyre_d_range = [64.0, 68.0]
 tyre_w = 26.0
 steer_margin = 10.0
+steer_margin_range = [8.0, 12.0]
 status = "assumed"
 source = "tyre 26/66 mm (Tamiya kit page 58716); track at the hub centers estimated from the 182-187 mm width over the tyres; axle positions assume the posts are centered on the wheelbase; owner to measure"
 
@@ -183,13 +193,16 @@ source = "docs/datasheets/connector_jst_xh.md (JST XH catalog page 96)"
 [jst_xh_count]
 # largest common header of the servo, motor and encoder wires (plan choice, owner to confirm)
 pins = 4
+pins_range = [2, 4]
 status = "assumed"
 source = "plan 2026-12-01: XH 4-pin covers 2, 3 and 4 wires; owner to confirm the series and the pin count"
 
 [plug_usb_a]
 # largest cross-section of the plug with its overmold
 width = 16.0
+width_range = [14.0, 18.0]
 thickness = 8.0
+thickness_range = [7.0, 9.0]
 status = "assumed"
 source = "lead: TE 114-40059 drawing gives an 8 x 16 mm overmold maximum (search excerpt, drawing not read); owner to measure the cable"
 
@@ -197,6 +210,7 @@ source = "lead: TE 114-40059 drawing gives an 8 x 16 mm overmold maximum (search
 # largest cross-section with the latch (no boot)
 width = 11.7
 thickness = 8.0
+thickness_range = [7.0, 9.0]
 status = "assumed"
 source = "leads: IEC 60603-7 plug width 11.68 mm (rj45-modularjack.com guide); 8.0 mm height with the latch (UNITEK Cat5e plug page); owner to measure the cable"
 
@@ -208,10 +222,14 @@ source = "leads: IEC 60603-7 plug width 11.68 mm (rj45-modularjack.com guide); 8
 thread = "M4-0.7"
 clear_d = 4.5
 wing_span = 20.0
+wing_span_range = [18.0, 22.0]
 wing_h = 10.5
+wing_h_range = [9.0, 12.0]
 wing_m = 4.6
 finger_room = 10.0
+finger_room_range = [8.0, 12.0]
 wrench_w = 18.0
+wrench_w_range = [16.0, 20.0]
 lengths = [10.0, 12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0]
 status = "assumed"
 source = "DIN 315 values from https://www.fasten.it/en/norms/norm/din_315 and a JC Fasteners sheet (not the standard); clear_d ISO 273 medium (secondary); finger_room, wrench_w and lengths are estimates; owner to measure the bought wing nut, the wrench and the store lengths"

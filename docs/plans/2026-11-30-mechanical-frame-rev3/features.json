@@ -180,7 +180,14 @@
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. No gate that the release needs is not_checked"
       ],
       "status": "in_progress",
-      "evidence": [],
+      "evidence": [
+        "Step 1: the owner statements are facts with the date and source: [anchor_owner], [anchor_span] (2026-12-01: 268 mm, free zone below the shelf, wrench room). Battery out of scope (owner 2026-12-01, README Scope). Body posts: not in the rev3 model; the chassis zones below the shelves stand for the chassis near the anchors (owner statement). Measurements not yet given (shelf height, wheel footprint, plugs, wing nut) stay assumed, each now with a <key>_range",
+        "make mech-test: 178 passed (ruff clean). tests/test_frame_rev3_fit.py: MECH-FOOT passes; the deck lifts off with the payload (MECH-PATH at nominal and at +-span_tol); each assumed fit value has a range",
+        "Bad cases fail with the named reason: part outside the footprint, part over a front tyre envelope ('tyre_fl envelope'), deck 84 mm wide above an anchor ('wide above the'), narrower car (track 150: 'outside the footprint'), fixed part in the lift path ('ref_chassis_bar'), a value that fits at nominal but not at one end (board top 36 mm: 'MECH-FOV fail ... optical band'), a range that does not contain its value (error), a missing range (not_checked list)",
+        "MECH-RANGE found 5 worst-case conflicts in the first layout: deck middle over the steered tyre at steer_margin 12; lidar in a front finger room at ear reach 39.9, wing span 22 and finger room 12; board in a rear finger room at finger room 12. Fixed in the layout, not in the ranges: deck middle to x 82, Pi -2 mm, lidar to x 57, board +2 mm, two center slots moved, one turned across. The ranges are estimates (hardware.toml comment), not measurements",
+        "Also found: two cable holes that run into each other formed one void and passed; MECH-CABLE now flags 'the hole runs into'",
+        "make mech-check MODEL=frame_rev3: exit 0, 20 gates pass. rccar_mech check frame_rev3 --release (the mech-release check): exit 0, not_checked = [] (34 range cases, about 5 min). lock_coupon and lock_joint: exit 0. make checks: 312 passed. make context: no findings"
+      ],
       "notes": ""
     },
     {
