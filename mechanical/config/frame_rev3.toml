@@ -52,9 +52,10 @@ pi_standoff_h = 6.0
 pi_standoff_od = 6.0
 # lidar: center on the deck top, arrow direction (degrees from +X). -90: the arrow to the right, so the ears lie along
 # X and the ports (right of the arrow) face the rear (owner: cables to the center of the car). The laser frame then
-# has a -90 degree yaw (interface change, outside this plan). The front body edge stays out of the finger room
+# has a -90 degree yaw (interface change, outside this plan). The front body edge stays out of the finger room.
+# lidar_y -5: the strip between the lidar and the Pi takes the Pi label
 lidar_x = 64.0
-lidar_y = 0.0
+lidar_y = -5.0
 lidar_yaw = -90.0
 # smallest thread length of a lidar screw in its insert
 screw_engage = 4.0
@@ -82,11 +83,13 @@ label_font = "DejaVuSansMono-Bold.ttf"
 label_size = 7.0
 label_depth = 0.6
 label_view_h = 30.0
+# a label is at most label_reach (top view) from a hole of its group, and nearer to it than to any other group
+label_reach = 35.0
 labels = [
-    { group = "stud", text = "M4 CLR\nØ4.5", x = 114.5, y = 0.0, rot = 90.0 },
+    { group = "stud", text = "M4 CLR\nØ4.5", x = -114.5, y = 0.0, rot = 90.0 },
     { group = "pcb", text = "M3 INS Ø4.0", x = -20.0, y = -50.0, rot = 90.0 },
-    { group = "pi", text = "M2.5 PIL Ø2.2", x = -14.0, y = 59.5, rot = 90.0 },
-    { group = "lidar", text = "M3 INS Ø4.0", x = 60.0, y = -40.0, rot = 0.0 },
+    { group = "pi", text = "M2.5 PIL Ø2.2", x = 58.0, y = 27.25, rot = 0.0 },
+    { group = "lidar", text = "M3 INS Ø4.0", x = 55.0, y = -37.0, rot = 0.0 },
 ]
 
 [profile]

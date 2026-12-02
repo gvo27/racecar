@@ -109,3 +109,21 @@ def test_not_engraved_fails(built):
     sub = {r: comp[r] for r in ROLES}
     out = frame_gates.text(asm, cfg, sub, comp["chassis"], facts["hardware.toml"], facts["print.toml"])
     assert any("not engraved" in f.message for f in out)
+
+
+def test_label_next_to_the_wrong_group_fails(built):
+    """The Pi label in the gap next to the board front holes: the board holes are nearer than the Pi holes."""
+    cfg = changed(built, "pi", x=-14.0, y=59.5, rot=90.0)
+    assert any("nearer to the pcb holes" in f.message for f in errs(built, cfg, rebuild=True))
+
+
+def test_label_far_from_its_group_fails(built):
+    cfg = copy.deepcopy(built[1])
+    cfg["label_reach"] = 3.0
+    assert any("limit 3.0" in f.message for f in errs(built, cfg))
+
+
+def test_shallow_engraving_fails(built):
+    cfg = copy.deepcopy(built[1])
+    cfg["label_depth"] = 0.1
+    assert any("mm deep <" in f.message for f in errs(built, cfg, rebuild=True))

@@ -662,7 +662,9 @@ def _label_holes(group, cfg, comp, hw, print_cfg) -> tuple[str, str, float, list
     f, hc = hw["fasteners"], print_cfg["limits"]["hole_comp"]
     if group == "stud":
         lk = comp["lock.deck"]
-        pts = [(x, y) for x, y in anchor_part.studs_car(cfg) if x > 0]  # the round holes (rear: slots)
+        # one group: the four studs (one fastener). The size is measured on the round front holes. MECH-MATE checks
+        # that the rear slots have the same width
+        pts = [(x, y) for x, y in anchor_part.studs_car(cfg) if x > 0]
         return lk.thread.split("-")[0], "CLR", lk.clear_d + hc, pts
     if group == "pcb":
         b = comp["board.power"]
@@ -706,6 +708,7 @@ def text(asm, cfg, comp, chassis, hw, print_cfg) -> list[checks.Finding]:
             out.append(_err("MECH-TEXT", where, "text is not '<thread> <CLR|INS|PIL> Ø<diameter>'"))
             continue
         thread, kind, d_cad, pts = _label_holes(lb["group"], cfg, comp, hw, print_cfg)
+        out += _label_near_its_group(lb, where, cfg, comp, hw, print_cfg, z1)
         measured = []
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         region = Pos((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, z0 + 19) * Box(
@@ -748,6 +751,11 @@ def text(asm, cfg, comp, chassis, hw, print_cfg) -> list[checks.Finding]:
         voids = list((lp - local).solids()) if local is not None else []
         engraving = [v for v in voids if v.bounding_box().min.Z >= z1 - cfg["label_depth"] - NUM_TOL]
         removed = sum(v.volume for v in engraving if checks._bbox_gap(v.bounding_box(), cb) <= NUM_TOL)
+        depth = z1 - min((v.bounding_box().min.Z for v in engraving), default=z1)
+        if depth < print_cfg["limits"]["min_text_depth"] - NUM_TOL:
+            out.append(
+                _err("MECH-TEXT", where, f"engraving {depth:.2f} mm deep < {print_cfg['limits']['min_text_depth']} mm")
+            )
         if removed < 0.5 * cut.volume:
             msg = f"not engraved: {removed:.2f} of {cut.volume:.2f} mm3 removed"
             out.append(_err("MECH-TEXT", where, msg))
@@ -780,6 +788,42 @@ def text(asm, cfg, comp, chassis, hw, print_cfg) -> list[checks.Finding]:
 
 
 LABEL_GROUPS = ("stud", "pcb", "pi", "lidar")
+
+
+def _group_points(group, cfg, comp, hw, print_cfg) -> list[tuple[float, float]]:
+    """All hole points of a group for the distance to its label (the studs: all four, also the rear slots)."""
+    if group == "stud":
+        return list(anchor_part.studs_car(cfg))
+    return list(_label_holes(group, cfg, comp, hw, print_cfg)[3])
+
+
+def _rect_distance(b, x: float, y: float) -> float:
+    """Top-view distance from a point to a bounding box (0 inside)."""
+    dx = max(b.min.X - x, 0.0, x - b.max.X)
+    dy = max(b.min.Y - y, 0.0, y - b.max.Y)
+    return math.hypot(dx, dy)
+
+
+def _label_near_its_group(lb, where, cfg, comp, hw, print_cfg, z_top) -> list[checks.Finding]:
+    """A label is within label_reach of a hole of its own group, and no hole of another group is nearer."""
+    b = label_part.cutter(lb, cfg, z_top).bounding_box()
+    dist = {
+        g: min(_rect_distance(b, x, y) for x, y in _group_points(g, cfg, comp, hw, print_cfg)) for g in LABEL_GROUPS
+    }
+    own = dist[lb["group"]]
+    out = []
+    if own > cfg["label_reach"] + NUM_TOL:
+        out.append(_err("MECH-TEXT", where, f"{own:.1f} mm from its {lb['group']} holes, limit {cfg['label_reach']}"))
+    nearer = [g for g, d in dist.items() if g != lb["group"] and d <= own]
+    if nearer:
+        out.append(
+            _err(
+                "MECH-TEXT",
+                where,
+                f"nearer to the {nearer[0]} holes ({dist[nearer[0]]:.1f} mm) than to its own ({own:.1f} mm)",
+            )
+        )
+    return out
 
 
 @REGISTRY.gate(

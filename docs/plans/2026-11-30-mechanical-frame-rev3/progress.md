@@ -11,7 +11,8 @@
 ### 2026-12-01 (hole-labels)
 - Goal: feature `hole-labels`.
 - Done: `parts/label.py` (engraved text, pinned font), 4 labels in `frame_rev3.toml`, gate MECH-TEXT, `min_text_stroke` in `print.toml` (assumed), near top PNG in the build.
-- Verification run: `make mech-test` (163 passed, about 5 min), `make mech-check` for the 3 models (exit 0), `make checks` (312 passed), `make context` (no findings).
+- Verification run: `make mech-test` (166 passed, about 6 min), `make mech-check` for the 3 models (exit 0), `make checks` (312 passed), `make context` (no findings).
+- Evaluator: Revise 1 (label next to its group, engraving depth, rear slots). Fixed: proximity and depth checks, labels moved, lidar 5 mm to the right.
 - Commits: branch `mech-frame-rev3-build`.
 - Risk: small text on the printer is not proven (coupon). `make mech-test` now takes about 5 min.
 - Next step: see "Current state".
