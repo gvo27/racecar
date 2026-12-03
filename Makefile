@@ -65,7 +65,7 @@ COMPOSE  := docker compose -f deploy/car/compose.yaml --env-file deploy/car/.env
 .PHONY: help open close context checks smoke msgs-sync config-check check-host setup clean build pcb-rules pcb-sch pcb-all flash monitor fw-image config models compiledb unit check-dev dev-setup \
         ros-image ros-test ros-test-image ros-test-run ros-shell car-up car-down car-ps car-logs car-pull \
         car-shutdown install-host teleop calibrate tune test rangefinder viz lidar-imu lidar-snapshot lidar-record mcu unit-run \
-        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-release views mech-views pcb-views views-check erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom \
+        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-release views mech-views pcb-views views-check pr-status erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom \
         _kicad-cfg _clean-build _pcb-view _need-config _need-stack _need-stack-down _need-drivers-down
 
 help:            ## list targets (grouped in README.md)
@@ -264,6 +264,10 @@ _pcb-view:
 
 views-check:     ## exit 1 if a CAD view folder is stale (no docker; also in make checks)
 	$(CAD_VIEWS) check mechanical/views pcb/views
+
+pr-status:       ## post a status comment on PR (PR=<n> BODY=<file.md>) with the iso image of each view that the PR changes; DRY=1 prints it
+	@test -n "$(PR)" -a -n "$(BODY)" || { echo "pr-status: set PR=<n> BODY=<file.md>"; exit 2; }
+	uv run --no-project python scripts/pr_status.py $(PR) "$(BODY)" $(if $(DRY),--dry-run)
 
 # ---- power board (KiCad 10 in docker, pcb/<BOARD>, default releases/rev1; no hardware) ------------------------
 kicad-image:     ## build the KiCad 10 image (docker/kicad.Dockerfile -> rccar-kicad:local)
