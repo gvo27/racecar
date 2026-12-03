@@ -2,13 +2,13 @@
 
 1. Claude changes a model on the Linux VM and runs `make mech-test` and `make mech-check MODEL=<model>`.
 2. Claude opens a PR. CI (`.github/workflows/mechanical.yml`) builds and checks each model again. It uploads the outputs as the run artifact `mech-outputs` (30 days).
-3. The owner downloads `mech-outputs` from the Actions run of the PR and imports `<model>.step` in SolidWorks on the Win11 workstation:
+3. The owner imports `mechanical/views/<model>.step` of the PR branch (or `<model>.step` of the run artifact `mech-outputs`) in SolidWorks on the Win11 workstation:
    - Units: mm. Keep the STEP coordinates (see `conventions.md`).
    - Check the part names and colors, the fit to the reference envelopes (`ref_*`), and the printability.
    - Write the findings as a PR comment. A change goes back into the Python model, not into SolidWorks.
 4. After the owner approves a design, Claude runs `make mech-release MODEL=<model> REV=<rev>`. It copies the checked files to `docs/mechanical/releases/<rev>/`. A release is frozen. A new change makes a new revision.
 
-Generated files stay out of git, except an approved release and a STEP file that the owner asks for in `docs/mechanical/review/`. Git LFS is not used: one release is a few MB.
+Generated files stay out of git, except an approved release and the views. The views are the STEP file and the iso image of each model in `mechanical/views/` (`VIEW_MODELS` in the Makefile). `make views` writes them before each push of a CAD change, and `make checks` fails when they are stale. Git LFS is not used: one release is a few MB.
 
 ## What the owner measures
 The car values in the models are `assumed` until the owner measures them. Give each value with the date. Frame rev3 (`mechanical/config/hardware.toml`; each assumed fit value has a `<key>_range` until it is measured):

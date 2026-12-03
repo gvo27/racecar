@@ -1,0 +1,13 @@
+{
+ "globs": [
+  "pcb/src/rc_power_board.kicad_pcb",
+  "docker/kicad.Dockerfile"
+ ],
+ "inputs": {
+  "docker/kicad.Dockerfile": "ae9b9aa2e035bd53692a3475ff40badc6acafceb39ed9a7170c135ba695c865a",
+  "pcb/src/rc_power_board.kicad_pcb": "ae9bd8559a7767a4595a142b460f5b62dd956a8b337225d75c234ae93ee8bc3b"
+ },
+ "views": {
+  "pcb/views/src_iso.png": "da55e1640a0cd8ebd5f9ea6282b4787529b45e7ab04ea9fa40895ef9c61e3947"
+ }
+}

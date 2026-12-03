@@ -56,6 +56,16 @@ jobs:
           done
           exit $rc
 
+      # the views in git (make views) must be the files of this build: same bytes (the build is deterministic)
+      - name: Views in git are current
+        run: |
+          rc=0
+          for f in mechanical/views/*.step mechanical/views/*_iso.png; do
+            n=$(basename "$f"); m=${n%.step}; m=${m%_iso.png}
+            cmp -s "$f" "build/mech/$m/$n" || { echo "::error file=$f::not the file of this build: run make views and commit mechanical/views"; rc=1; }
+          done
+          exit $rc
+
       - name: Upload outputs
         if: always()
         uses: actions/upload-artifact@v6

@@ -65,8 +65,8 @@ COMPOSE  := docker compose -f deploy/car/compose.yaml --env-file deploy/car/.env
 .PHONY: help open close context checks smoke msgs-sync config-check check-host setup clean build pcb-rules pcb-sch pcb-all flash monitor fw-image config models compiledb unit check-dev dev-setup \
         ros-image ros-test ros-test-image ros-test-run ros-shell car-up car-down car-ps car-logs car-pull \
         car-shutdown install-host teleop calibrate tune test rangefinder viz lidar-imu lidar-snapshot lidar-record mcu unit-run \
-        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-release erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom \
-        _kicad-cfg _clean-build _need-config _need-stack _need-stack-down _need-drivers-down
+        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-release views mech-views pcb-views views-check erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom \
+        _kicad-cfg _clean-build _pcb-view _need-config _need-stack _need-stack-down _need-drivers-down
 
 help:            ## list targets (grouped in README.md)
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-21s %s\n", $$1, $$2}'
@@ -236,6 +236,34 @@ mech-release: mech-build  ## copy the checked outputs of MODEL to docs/mechanica
 	@d=docs/mechanical/releases/$(REV); test ! -e $$d/$(MODEL).step || { echo "mech-release: $$d/$(MODEL).step exists. A release is frozen"; exit 1; }; \
 	  mkdir -p $$d && cp $(MECH_OUT)/$(MODEL)/$(MODEL).step $(MECH_OUT)/$(MODEL)/$(MODEL)_*.stl $(MECH_OUT)/$(MODEL)/*.svg \
 	  $(MECH_OUT)/$(MODEL)/$(MODEL)_iso.png $(MECH_OUT)/$(MODEL)/$(MODEL)_top.png $(MECH_OUT)/$(MODEL)/report.json $$d/ && echo "mech-release: $$d"
+
+# ---- CAD views in git for human viewing: STEP + iso PNG per model, iso PNG per board (scripts/cad_views.py) ----
+VIEW_MODELS := frame_rev3 lock_coupon lock_joint
+VIEW_BOARDS := src
+MECH_VIEW_INPUTS := "mechanical/src/*" "mechanical/config/*" "mechanical/reference/*" mechanical/uv.lock docker/cad.Dockerfile pcb/src/rc_power_board.kicad_pcb
+PCB_VIEW_INPUTS  := $(foreach b,$(VIEW_BOARDS),pcb/$(b)/rc_power_board.kicad_pcb) docker/kicad.Dockerfile
+CAD_VIEWS = uv run --no-project python scripts/cad_views.py
+
+views: mech-views pcb-views  ## write the CAD views (mechanical/views, pcb/views) and their input stamps; run before each push of a CAD change
+
+mech-views:      ## build each model of VIEW_MODELS, copy <model>.step and <model>_iso.png to mechanical/views/
+	@mkdir -p mechanical/views
+	@for m in $(VIEW_MODELS); do $(MAKE) --no-print-directory mech-build MODEL=$$m >/dev/null || exit 1; \
+	  cp $(MECH_OUT)/$$m/$$m.step $(MECH_OUT)/$$m/$$m\_iso.png mechanical/views/ && echo "mech-views: $$m"; done
+	$(CAD_VIEWS) stamp mechanical/views $(MECH_VIEW_INPUTS)
+
+pcb-views: _kicad-cfg  ## render an iso PNG of each board of VIEW_BOARDS to pcb/views/<board>_iso.png (kicad-cli pcb render)
+	@mkdir -p pcb/views
+	@for b in $(VIEW_BOARDS); do $(MAKE) --no-print-directory _pcb-view BOARD=$$b || exit 1; done
+	$(CAD_VIEWS) stamp pcb/views $(PCB_VIEW_INPUTS)
+
+_pcb-view:
+	$(KICAD_RUN) kicad-cli pcb render --rotate '-45,0,45' --width 1200 --height 800 --background opaque \
+	  -o $(CURDIR)/pcb/views/$(subst /,_,$(BOARD))_iso.png $(CURDIR)/$(BOARD_DIR)/rc_power_board.kicad_pcb >/dev/null
+	@echo "pcb-views: $(BOARD)"
+
+views-check:     ## exit 1 if a CAD view folder is stale (no docker; also in make checks)
+	$(CAD_VIEWS) check mechanical/views pcb/views
 
 # ---- power board (KiCad 10 in docker, pcb/<BOARD>, default releases/rev1; no hardware) ------------------------
 kicad-image:     ## build the KiCad 10 image (docker/kicad.Dockerfile -> rccar-kicad:local)
