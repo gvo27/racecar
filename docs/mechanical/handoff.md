@@ -8,7 +8,7 @@
    - Write the findings as a PR comment. A change goes back into the Python model, not into SolidWorks.
 4. After the owner approves a design, Claude runs `make mech-release MODEL=<model> REV=<rev>`. It copies the checked files to `docs/mechanical/releases/<rev>/`. A release is frozen. A new change makes a new revision.
 
-Generated files stay out of git, except an approved release. Git LFS is not used: one release is a few MB.
+Generated files stay out of git, except an approved release and a STEP file that the owner asks for in `docs/mechanical/review/`. Git LFS is not used: one release is a few MB.
 
 ## What the owner measures
 The car values in the models are `assumed` until the owner measures them. Give each value with the date. Frame rev3 (`mechanical/config/hardware.toml`; each assumed fit value has a `<key>_range` until it is measured):
