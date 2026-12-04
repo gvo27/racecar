@@ -32,13 +32,14 @@
         "make mech-test: AnchorExtensionSuite bound to frame_rev3: Y and Z box unchanged, extension only +X, length = computed minimum (1 mm shorter fails), rear anchor unchanged, deck end gap >= 2.0",
         "make mech-check MODEL=frame_rev3: MECH-ANCHOR passes (the extension band is checked)"
       ],
-      "status": "in_progress",
+      "status": "passing",
       "evidence": [
         "commit f09adc5 (front-shelf and rf-seat share parts/rangefinder.py and models/frame_rev3.py, so one commit); log build/verify-f09adc5.log",
         "make mech-test: 236 passed; make mech-check frame_rev3 (22 gates incl. MECH-SEAT, MECH-BEAM, MECH-RANGE), lock_coupon, lock_joint: exit 0; make checks: 325 passed",
         "tests/test_rangefinder_shelf.py binds AnchorExtensionSuite (front extended, rear untouched): footprint Y and min Z unchanged, extension only +X (nothing below the shelf past the face), shortest (x_back = max(by_deck 129.30, by_hand 132.23); body 1 mm back enters the wing-nut hand zone), deck gap, rear anchor = plain anchor (xor volume 0), extension shape length",
         "MECH-ANCHOR: remove_seat cuts the extension and the seat parts; a rib under the extension fails ('below the shelf'), a block on the rear anchor shelf fails ('above the shelf top'); the span comes from the legs",
-        "layout: extension 21.726 mm, shelf front x 155.726"
+        "layout: extension 21.726 mm, shelf front x 155.726",
+        "feature-evaluator 2026-12-03: Accept at 2bd4214 (own runs: mech-test 236 passed, mech-check frame_rev3 22 gates pass, make smoke 325 passed)"
       ],
       "notes": ""
     },
@@ -50,12 +51,13 @@
         "make mech-test: SensorSeatSuite and BeamSuite: tab fits the canal, stop and lip touch nothing, lip below the aperture, a tall lip fails, an off-center tab fails, a part in the beam fails",
         "make mech-check MODEL=frame_rev3: MECH-SEAT and MECH-BEAM pass"
       ],
-      "status": "in_progress",
+      "status": "passing",
       "evidence": [
         "commit f09adc5 (front-shelf and rf-seat share parts/rangefinder.py and models/frame_rev3.py, so one commit); log build/verify-f09adc5.log",
         "make mech-test: 236 passed; make mech-check frame_rev3 (22 gates incl. MECH-SEAT, MECH-BEAM, MECH-RANGE), lock_coupon, lock_joint: exit 0; make checks: 325 passed",
         "tests/test_rangefinder_seat.py binds SensorSeatSuite and BeamSuite: seat passes, parts measured (tab, stop, lip), tab rear face 0.2 ahead of the canal end, width fit at the tab height, wide tab fails ('canal'), tab 2 mm off-center fails, lip up to the lens fails, stop into the body fails, stop 1 mm too near the deck fails; beams free, a block in the beam fails",
-        "Fix found by MECH-WALL: checks._cyl took the convex 0.6 mm tab fillet for a hole (orientation flag); test_convex_fillet_is_not_an_inner_cylinder"
+        "Fix found by MECH-WALL: checks._cyl took the convex 0.6 mm tab fillet for a hole (orientation flag); test_convex_fillet_is_not_an_inner_cylinder",
+        "feature-evaluator 2026-12-03: Accept at 2bd4214 (own runs: mech-test 236 passed, mech-check frame_rev3 22 gates pass, make smoke 325 passed)"
       ],
       "notes": ""
     },
@@ -67,7 +69,7 @@
         "make mech-test: LatchSuite: span clearance, header clearance in [2, 4] (1.5 and 4.5 fail), top tab in the canal, preload gap, store bolt length, nut and head with the 2 mm margin and wrench room, latch inside the shelf outline",
         "make mech-check MODEL=frame_rev3: MECH-LATCH and MECH-PATH pass (the deck lifts past the rangefinder and the latch)"
       ],
-      "status": "not_started",
+      "status": "in_progress",
       "evidence": [],
       "notes": ""
     },

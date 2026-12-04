@@ -2,9 +2,9 @@
 
 ## Current state
 - Verified now: `rf-facts` facts and components (tests/test_rangefinder_facts.py, 6 passed). Base: `mech-frame-rev3-build` at 63ba13f (washer DIN 433, views with part STEP files).
-- Active feature: `front-shelf` and `rf-seat` (one commit, under evaluation). `rf-facts` is `passing`.
+- Active feature: `rf-latch`. `rf-facts`, `front-shelf`, `rf-seat` are `passing`.
 - Blocker: none
-- Next step: feature-evaluator for `front-shelf` and `rf-seat`, then `rf-latch`.
+- Next step: `rf-latch` (LatchSuite first, then the latch part and MECH-LATCH). Evaluator notes to take: seat_parts must report unknown or duplicate solids; extension 21.73 mm (finger room) for the owner report.
 
 ## Session log
 
