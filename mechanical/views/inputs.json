@@ -10,7 +10,7 @@
  "inputs": {
   "docker/cad.Dockerfile": "d7a283cf2646e859abd486a0f0a61bb8d90f8c53850b57a84188bd1fac2676a5",
   "mechanical/config/frame_rev3.toml": "262aa9bafdd83bba8fe39f6697f4d704aa4f781f5c66bbfb39ec6f5f9f507b45",
-  "mechanical/config/hardware.toml": "7666900b2439ad2f04968ced5eae8bbe20881edf69ab9c714f464bb999ee9997",
+  "mechanical/config/hardware.toml": "8978f55f96b6ec614e804772eb218f0a760e7bd02eda3d608f051e6fa0402e0b",
   "mechanical/config/lock_coupon.toml": "751683be43938acc1ae0e461bf5e851c86cd1497f3aab6585e4155f151e309fc",
   "mechanical/config/lock_joint.toml": "d9a01ed9971a3fc44b908d3ef699a6c216db8e49009ca64a2f32bcba1d9811a7",
   "mechanical/config/print.toml": "18cf31c73326a71ac543fb027bb27811f5c28d323bcf914cf21327abb18242a8",
@@ -21,8 +21,8 @@
   "mechanical/src/rccar_mech/__init__.py": "28c60bf44a38c4d4c94de1540d11d3b810234a0d5fdba66e43feb5f9a26cfd24",
   "mechanical/src/rccar_mech/__main__.py": "f55186f3d7b9622a6edbaf004f50f384593ca45cdef25eb2925b8f1bd518e03e",
   "mechanical/src/rccar_mech/checks.py": "bfb2007a211952dc636513dfa739447505dabdadc1fdff77adb50d7d5b3f2649",
-  "mechanical/src/rccar_mech/cli.py": "fdc6c0a5bb29e299350881a6758522a0ed2b902229110cff7ce8d1d101f058a5",
-  "mechanical/src/rccar_mech/components.py": "13da34b22a57ae03fd87c4c9f55102baa4f8ae8cd6837f80279ff9f88b37b2e6",
+  "mechanical/src/rccar_mech/cli.py": "1ee0ef0cc664d48144dd5347cb6758e3289d1e27f19ec617642d4c5ac8878d84",
+  "mechanical/src/rccar_mech/components.py": "ab3eabe7b7dbb1f0e80d6180ae2192b303f529467ec6034323f6c0d5f382404a",
   "mechanical/src/rccar_mech/diff.py": "af912972d49f302267e17775879b53f2ae2d553127a97b2b186bc549395b6f74",
   "mechanical/src/rccar_mech/export.py": "6f7a8ef437dafb321ab8b72cd3657052b181334e6bee413b4c89997e0fe6d9b3",
   "mechanical/src/rccar_mech/frame_gates.py": "5d06fe0a6d230c7edf974352011641a9489af102e52b76fc29cb68933943c263",
@@ -30,7 +30,7 @@
   "mechanical/src/rccar_mech/kicad.py": "0343d7ca0b18c20446edfbf5f09792f637228116001da544b5c490ded9181874",
   "mechanical/src/rccar_mech/meshdist.py": "30184b791b095288359ed3506cd26d631bf167636179aa3701af70256c110adc",
   "mechanical/src/rccar_mech/models/__init__.py": "8ce45e580bbf72439cc9d373eb3f5553f1b153c33350219a0c39521976f5d96d",
-  "mechanical/src/rccar_mech/models/frame_rev3.py": "fbba6e26a7f26ff73bfbff30271b347e66e0ccaaf56b2e419109347644262245",
+  "mechanical/src/rccar_mech/models/frame_rev3.py": "017490e3e0d6e80dd335cc8fdc26b3d48f10c310122ee89557bf2ffa41c455f3",
   "mechanical/src/rccar_mech/models/lock_coupon.py": "c1c97ada5172efdf8e08925d2bdab8443b9b72cf331fe5f35e63ac4b00c91605",
   "mechanical/src/rccar_mech/models/lock_joint.py": "0acdf7162efc108becf85df62d19c5577a176c81277b49b4776810c85ba4c04e",
   "mechanical/src/rccar_mech/models/test_bracket.py": "7249e339a286ea8764685b4d3ed6dcf276fcb05612221c99f26aa72fd14e2876",
@@ -42,16 +42,17 @@
   "mechanical/src/rccar_mech/parts/label.py": "2d8c2e1473ddba839414b4087b2de02cfa1063e700c03eedf40a0029ac1f044b",
   "mechanical/src/rccar_mech/parts/payload.py": "4bf1c713a24dea901f55d5d00b3556acbd16570a44ab73f6242b8da3d367d8b0",
   "mechanical/src/rccar_mech/refs.py": "15756fbe082236742363edaab7c18538b2e99f5cea5241fed46b58ef2a169c2b",
-  "mechanical/src/rccar_mech/render.py": "31c65d141da8785d4c41889cf3978ef434223ed711d0407258e1b95fc3295277",
+  "mechanical/src/rccar_mech/render.py": "0540d5e8f371785518c3841fb7700a35744031c484af00101513cd1a8e74f09e",
   "mechanical/uv.lock": "0a453723a52c64f4e07969c043beeda9e2a3fdb91872dd20379efd793bb693b2",
   "pcb/src/rc_power_board.kicad_pcb": "ae9bd8559a7767a4595a142b460f5b62dd956a8b337225d75c234ae93ee8bc3b"
  },
  "views": {
-  "mechanical/views/frame_rev3.step": "e3e069ec15848b93db7950871efb1cf5189c5da688a4e0a622dc7212651a4883",
-  "mechanical/views/frame_rev3_iso.png": "d87a7e7f1d773a103420595df1be0ce3ccc73b5d1ec64ee8e07c02df7ad4daeb",
-  "mechanical/views/lock_coupon.step": "7bf1974dbf78753b95354901a763ca8ace8dd08ed765296ef40327e2edf3d841",
-  "mechanical/views/lock_coupon_iso.png": "0013da12f655b8787fe3115a87513f4b8c4b1015433e9fde1c13524183210e2d",
-  "mechanical/views/lock_joint.step": "5c6ab4e6b4966e31d717dadf23be1ffdb7d6de58542563efed22adf25e050dd4",
-  "mechanical/views/lock_joint_iso.png": "1ef62457f44ca887b4e436f92131c4aecac45ba5df190f7ced3717540a044403"
+  "mechanical/views/frame_rev3.step": "0072a0bce27246f2d61709b035d89aa9c904470389e195f7c3c2c2430c45cf03",
+  "mechanical/views/frame_rev3_anchor_washer_iso.png": "08f5c2aca47d1923aa76e6b759326c04ad0db15ee159803bc8fed716b21321c8",
+  "mechanical/views/frame_rev3_iso.png": "a34133b30021fb5c935d991c934925412ddef81e5e5a03ed03d546aac80ffd8b",
+  "mechanical/views/lock_coupon.step": "d2add245e62277d32a7c3d28dea351bce25a719a522edf173f54f732d5edf3f2",
+  "mechanical/views/lock_coupon_iso.png": "3f261c98e44b290225ac039e2dbbad35d93137c0610410f8529be0808e8d5e8d",
+  "mechanical/views/lock_joint.step": "148f2a64f76fec88d3054e6ceb585a30173097f661877d91f9ebbd18eb8b5008",
+  "mechanical/views/lock_joint_iso.png": "e89fd6f89b023a50c4a88391f81af7b240f894525393049a7dc44aaeb1e3bdc8"
  }
 }

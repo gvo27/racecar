@@ -101,6 +101,23 @@
       "notes": ""
     },
     {
+      "id": "anchor-washer-din433",
+      "title": "Small DIN 433 washer on each anchor-to-chassis bolt, front and rear",
+      "behavior": "Each anchor-to-chassis bolt has a DIN 433 M4 washer (8 mm) on the inner face of its leg, on the front and the rear anchor. The shelf rises by the minimum for the 2 mm margin (1.0 mm). The legs do not grow in -Z (chassis conflict). Owner 2026-12-03.",
+      "verification": [
+        "make mech-test: exit 0. The reusable suite tests/suites/washer_clearance.py is bound to the front and the rear anchor (tests/test_frame_rev3_washer.py): washer on the leg face with the margin, raise = the minimum formula = 1.0, leg bottom equal to the owner leg bottom, a 0.4 mm larger washer fails, the unraised anchor fails",
+        "make mech-check MODEL=frame_rev3, lock_coupon, lock_joint: exit 0",
+        "make mech-build MODEL=frame_rev3 writes frame_rev3_anchor_washer_iso.png with the labeled values (washer OD, edge, margin, hole to shelf underside, hole to leg bottom) for the owner check; make views copies it to mechanical/views/"
+      ],
+      "status": "in_progress",
+      "evidence": [
+        "make mech-test: 206 passed (ruff clean). tests/test_frame_rev3_washer.py binds WasherClearanceSuite to the front and the rear anchor: 5 cases each + test_chassis_washer_is_din433 (8.0, 0.5)",
+        "test_frame_rev3.py: test_extension_is_the_minimum_for_the_washer_margin now expects 1.0 (spec change, owner 2026-12-03); the band tests use the raise as the band height",
+        "make mech-check: frame_rev3 0 errors (top z 75.5 mm, was 76.0), lock_coupon 0 errors, lock_joint 0 errors",
+        "build/mech/frame_rev3/frame_rev3_anchor_washer_iso.png: washer OD 8.0, edge 3.0 (min 2.0), margin 2.0 (min 2.0), hole to shelf underside 6.0 = owner 5.0 + raise 1.0, hole to leg bottom 7.0 (owner 7.0); copied to mechanical/views/ by make views; make checks 324 passed"
+      ]
+    },
+    {
       "id": "payload-lidar",
       "title": "Boards and lidar",
       "behavior": "The deck holds the power board, the Pi 5 and the lidar. The lidar sits directly on the deck with its ports to the center of the car. Its optical band is free, and it is the highest part.",

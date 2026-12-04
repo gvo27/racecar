@@ -2,12 +2,21 @@
 
 ## Current state
 - Verified now: all agent features except `payload-lidar` (owner look) are `passing` or under evaluation. Model `frame_rev3` passes 20 gates, also in release mode (no not_checked; MECH-RANGE over 36 range cases). Models `lock_coupon` and `lock_joint` pass.
-- Active feature: none. All agent features are `passing` (anchor-pair and deck-lock re-evaluated after the washer change); `payload-lidar` waits for the owner SolidWorks look; `owner-fit` is owner work. `payload-lidar` is `blocked`: all agent steps pass, the owner SolidWorks look is open.
+- Active feature: `anchor-washer-din433` (owner 2026-12-03), under evaluation. `payload-lidar` waits for the owner SolidWorks look; `owner-fit` is owner work.
 - Blocker: `payload-lidar` waits for the owner to look at `build/mech/frame_rev3/frame_rev3.step` in SolidWorks.
 - Resolved 2026-12-02: the MECH-WALL finding (deck corner near a Pi pilot hole) is fixed with the Pi 2 mm further back (pi_x 34). `vehicle-fit` waits for the evaluator re-grade.
 - Next step: owner items: README "Open after review" 3 to 6, the SolidWorks look, the measurements in `docs/mechanical/handoff.md`. Ask the owner for the SolidWorks look of `frame_rev3`. Branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
 
 ## Session log
+
+### 2026-12-03 (DIN 433 chassis washer)
+- Goal: owner 2026-12-03: a small washer on each anchor-to-chassis bolt, clearance tests, no -Z growth, a labeled iso image for the owner check.
+- Owner approval of the feature change: the plan of 2026-12-03 (new feature `anchor-washer-din433`).
+- Done: `[anchor_bolts]` washer DIN 433 M4; shelf raise 1.0 mm (was 1.5) on both anchors; reusable suite `tests/suites/washer_clearance.py`; `render.Dim` labeled dimensions; `frame_rev3_anchor_washer_iso.png` in `mechanical/views/`.
+- Verification run: `make mech-test` (206 passed), `make mech-check` frame_rev3, lock_coupon, lock_joint (exit 0), `make checks` (324 passed).
+- Commits: branch `mech-frame-rev3-build`.
+- Risk: the VM has 8 GB (about 5.6 GB in use): run mech-test and mech-check one after the other.
+- Next step: feature-evaluator for `anchor-washer-din433`, then the rangefinder mount (plan `docs/plans/2026-12-03-rangefinder-mount/`, branch `mech-rangefinder-mount`).
 
 ### 2026-12-02 (re-evaluation fixes)
 - Goal: the evaluator findings on the washer change (Block for anchor-pair, Revise for deck-lock).

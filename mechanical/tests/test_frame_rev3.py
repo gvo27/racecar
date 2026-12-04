@@ -164,12 +164,12 @@ def test_studs_do_not_touch_the_chassis_zone(built):
 
 
 def test_extension_is_the_minimum_for_the_washer_margin(built):
-    """Chassis bolt washer ISO 7089 M4 (OD 9) at 5.0 mm below the shelf underside, margin 2.0: the shelf rises
-    4.5 + 2.0 - 5.0 = 1.5 mm. The leg bottom already has 16 - 9 - 4.5 = 2.5 mm, so the legs are not longer."""
+    """Chassis bolt washer DIN 433 M4 (OD 8, owner 2026-12-03) at 5.0 mm below the shelf underside, margin 2.0: the
+    shelf rises 4.0 + 2.0 - 5.0 = 1.0 mm. The leg bottom already has 16 - 9 - 4.0 = 3.0 mm, so the legs are not longer."""
     ch = built[3]["chassis"]
     assert ch.name == "tt02_extended_anchors"
-    assert (ch.shelf_raise, ch.leg_extra) == pytest.approx((1.5, 0.0))
-    assert ch.anchor.hole_z == pytest.approx(ch.owner_anchor.hole_z - 1.5)
+    assert (ch.shelf_raise, ch.leg_extra) == pytest.approx((1.0, 0.0))
+    assert ch.anchor.hole_z == pytest.approx(ch.owner_anchor.hole_z - 1.0)
 
 
 def test_washers_fit_the_extended_anchors(built):
@@ -179,7 +179,7 @@ def test_washers_fit_the_extended_anchors(built):
 
 def test_owner_anchor_has_no_room_for_the_chassis_washer(built):
     """The unmodified anchor stays available (profile chassis = tt02_owner_anchors), but its chassis bolt washers
-    come within 0.5 mm of the shelf underside."""
+    come within 1.0 mm of the shelf underside (margin 2.0)."""
     _, cfg, facts, comp = built
     owner = components.tt02_owner_anchors(facts)
     asm = model.assemble(owner, comp["lock.deck"], cfg, facts["print.toml"])
@@ -192,7 +192,9 @@ def test_material_in_the_extension_band_fails(built):
     _, cfg, _, comp = built
     ch = comp["chassis"]
     part = anchor_part.anchor(ch, cfg, stud_d(built), 1)
-    gusset = Pos(ch.center_x + ch.span / 2 - 10, 0, ch.shelf_top_z - ch.anchor.shelf_t - 0.75) * Box(4, 10, 1.5)
+    gusset = Pos(ch.center_x + ch.span / 2 - 10, 0, ch.shelf_top_z - ch.anchor.shelf_t - ch.shelf_raise / 2) * Box(
+        4, 10, ch.shelf_raise
+    )
     errs = anchor_errors(built, with_front(built, part + gusset))
     assert any("shelf raise band" in f.message for f in errs)
 
@@ -236,8 +238,8 @@ def test_band_of_the_wrong_shape_fails(built):
     _, cfg, _, comp = built
     ch = comp["chassis"]
     part = anchor_part.anchor(ch, cfg, stud_d(built), 1)
-    z_band = ch.shelf_top_z - ch.anchor.shelf_t - 0.75
+    z_band = ch.shelf_top_z - ch.anchor.shelf_t - ch.shelf_raise / 2
     x_face = ch.center_x + ch.span / 2
-    moved = Pos(x_face - 2, 0, z_band) * Box(4, 4, 1.5)  # a block between the legs, in the band
+    moved = Pos(x_face - 2, 0, z_band) * Box(4, 4, ch.shelf_raise)  # a block between the legs, in the band
     errs = anchor_errors(built, with_front(built, part + moved))
     assert any("shelf raise band" in f.message for f in errs)

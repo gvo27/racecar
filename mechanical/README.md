@@ -4,7 +4,7 @@ Parametric CAD of the printed mounts for the Tamiya TT-02: the frame for the Pi 
 
 ![Frame rev3, iso view](views/frame_rev3_iso.png)
 
-Views for human viewing (`make views` writes them, `make checks` fails when they are stale): [views/](views/). Frame rev3: [STEP](views/frame_rev3.step). Lock test prints: [lock_coupon STEP](views/lock_coupon.step) ([iso](views/lock_coupon_iso.png)), [lock_joint STEP](views/lock_joint.step) ([iso](views/lock_joint_iso.png)).
+Views for human viewing (`make views` writes them, `make checks` fails when they are stale): [views/](views/). Frame rev3: [STEP](views/frame_rev3.step). Anchor-to-chassis washer with its dimensions: [anchor_washer](views/frame_rev3_anchor_washer_iso.png). Lock test prints: [lock_coupon STEP](views/lock_coupon.step) ([iso](views/lock_coupon_iso.png)), [lock_joint STEP](views/lock_joint.step) ([iso](views/lock_joint_iso.png)).
 
 ```
 make cad-image                      # one time: the CAD image (docker)

@@ -58,10 +58,10 @@ def _thread_d(thread: str) -> float:
     return float(thread[1:].split("-")[0])
 
 
-def _washer(size: str, kind: str, table: dict) -> dict:
-    """Washer sizes: an ISO type from bd_warehouse, or a DIN 433 small washer from the facts (d1, d2, h)."""
+def _washer(size: str, kind: str, table: dict, prefix: str) -> dict:
+    """Washer sizes: an ISO type from bd_warehouse, or a DIN 433 small washer from the facts (<prefix>_d1, _d2, _h)."""
     if kind == "din433":
-        return {"d1": table["stud_washer_d1"], "d2": table["stud_washer_d2"], "h": table["stud_washer_h"]}
+        return {k: table[f"{prefix}_{k}"] for k in ("d1", "d2", "h")}
     return PlainWasher(size, kind).washer_data
 
 
@@ -110,7 +110,7 @@ def stud_lock(facts: dict, table: str = "deck_lock") -> StudLock:
     screw = HexHeadScrew(t, 20, "iso4017", simple=True).screw_data
     nut = HexNut(t, "iso4032", simple=True).nut_data
     size = t.split("-")[0]
-    washer = _washer(size, lk["stud_washer"], lk)
+    washer = _washer(size, lk["stud_washer"], lk, "stud_washer")
     head_w = PlainWasher(size, lk["head_washer"]).washer_data
     top_w = PlainWasher(lk.get("top_washer_size", size), lk["top_washer"]).washer_data
     return StudLock(
@@ -244,7 +244,7 @@ def tt02_owner_anchors(facts: dict, extend: bool = False) -> Chassis:
     hw = _hw(facts)
     owner = AnchorGeometry(**{k: v for k, v in hw["anchor_owner"].items() if k not in ("status", "source")})
     sp, h, w, ab = hw["anchor_span"], hw["anchor_height"], hw["wheels"], hw["anchor_bolts"]
-    bw = PlainWasher(ab["thread"].split("-")[0], ab["washer"]).washer_data
+    bw = _washer(ab["thread"].split("-")[0], ab["washer"], ab, "washer")
     r, m = bw["d2"] / 2, ab["margin"]
     raise_, extra = 0.0, 0.0
     if extend:

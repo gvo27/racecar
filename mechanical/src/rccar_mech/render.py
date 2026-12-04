@@ -4,6 +4,7 @@ Each part is tessellated. The triangles of all parts are projected (orthographic
 (painter's algorithm) with matplotlib Agg. Good enough for a review picture, not a CAD view.
 """
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib
@@ -53,6 +54,51 @@ def _basis(eye):
     return d, right, up
 
 
+@dataclass(frozen=True)
+class Dim:
+    """A labeled dimension: from p0 to p1 (model points, mm), drawn at p0 + offset and p1 + offset."""
+
+    p0: tuple[float, float, float]
+    p1: tuple[float, float, float]
+    text: str
+    offset: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    shift: tuple[float, float, float] = (0.0, 0.0, 0.0)  # moves the label off a short dimension line
+
+
+@dataclass(frozen=True)
+class DimView:
+    """A dimensioned view of a model for the owner check: <model>_<name>_iso.png."""
+
+    name: str
+    shape: object
+    dims: list
+    eye: tuple
+    title: str
+
+
+def project_dims(dims, eye=EYE) -> list[dict]:
+    """2D view coordinates of each dimension: the extension lines (point -> offset point), the dimension line and the
+    label position (middle of the dimension line, moved by shift)."""
+    _, right, up = _basis(np.asarray(eye, dtype=float))
+
+    def p2(p):
+        p = np.asarray(p, dtype=float)
+        return np.array([p @ right, p @ up])
+
+    out = []
+    for d in dims:
+        a, b, o, s = (np.asarray(v, dtype=float) for v in (d.p0, d.p1, d.offset, d.shift))
+        out.append(
+            {
+                "ext": [(p2(a), p2(a + o)), (p2(b), p2(b + o))],
+                "line": (p2(a + o), p2(b + o)),
+                "label": (p2(a + o) + p2(b + o)) / 2 + p2(s),
+                "text": d.text,
+            }
+        )
+    return out
+
+
 def iso_png(
     shape,
     path: Path,
@@ -61,9 +107,10 @@ def iso_png(
     dpi: int = 150,
     ghost_prefix: str = "ref_",
     eye=EYE,
+    dims=(),
 ) -> Path:
     """Printed parts are shaded solids. Parts with a label that starts with ghost_prefix are drawn as edges only.
-    eye: the view direction (from the model to the eye)."""
+    eye: the view direction (from the model to the eye). dims: labeled dimensions (Dim) over the view."""
     matplotlib.use("Agg")
     d, right, up = _basis(np.asarray(eye, dtype=float))
     light = LIGHT / np.linalg.norm(LIGHT)
@@ -99,6 +146,26 @@ def iso_png(
             n = 2 if e.geom_type.name == "LINE" else 24
             pts = np.array([tuple(e.position_at(i / (n - 1))) for i in range(n)])
             ax.plot(pts @ right, pts @ up, color=(r * 0.7, g * 0.7, b * 0.7), linewidth=0.7)
+    for p in project_dims(dims, eye):
+        for s0, s1 in p["ext"]:
+            ax.plot(*zip(s0, s1, strict=True), color="0.25", linewidth=0.6)
+        l0, l1 = p["line"]
+        ax.annotate(
+            "",
+            xy=l1,
+            xytext=l0,
+            arrowprops={"arrowstyle": "<->", "color": "black", "linewidth": 0.9},
+            annotation_clip=False,
+        )
+        ax.annotate(
+            p["text"],
+            xy=p["label"],
+            annotation_clip=False,
+            ha="center",
+            va="center",
+            fontsize=8,
+            bbox={"boxstyle": "round,pad=0.2", "fc": "white", "ec": "0.4", "alpha": 0.9},
+        )
     ax.autoscale_view()
     ax.margins(0.04)
     ax.set_aspect("equal")

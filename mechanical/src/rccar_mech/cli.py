@@ -79,11 +79,16 @@ def report(name: str, asm: Compound, cfg: dict, results, out_dir: Path) -> dict:
 
 
 def cmd_build(a) -> int:
-    asm, _ = models.build(a.model, _overrides(a.set))
+    asm, cfg = models.build(a.model, _overrides(a.set))
     mod = models.module(a.model)
     out_dir = Path(a.out)
     parts = checks.parts(printed(asm))
     export.write_all(asm, out_dir, a.model, mod.STL_TOLERANCE, previews=not a.no_previews, stl_parts=parts)
+    if not a.no_previews and hasattr(mod, "dimension_views"):
+        from rccar_mech import render
+
+        for v in mod.dimension_views(asm, cfg):
+            render.iso_png(v.shape, out_dir / f"{a.model}_{v.name}_iso.png", title=v.title, dims=v.dims, eye=v.eye)
     print(f"mech-build: {a.model} -> {out_dir}")
     return 0
 

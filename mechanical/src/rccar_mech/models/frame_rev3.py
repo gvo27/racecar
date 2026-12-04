@@ -3,9 +3,10 @@ config/frame_rev3.toml. Plan: docs/plans/2026-11-30-mechanical-frame-rev3/README
 
 import copy
 
-from build123d import Box, Color, Compound, Cylinder, Pos, Shape
+from build123d import Box, Color, Compound, Cylinder, Pos, Rot, Shape
 
-from rccar_mech import checks, components, params
+from rccar_mech import checks, components, params, render
+from rccar_mech.frame_gates import as_shape, by_label
 from rccar_mech.gates import GateError
 from rccar_mech.parts import anchor as anchor_part
 from rccar_mech.parts import cable, payload, place
@@ -193,3 +194,74 @@ def payload_parts(comp: dict, cfg: dict, hw: dict, z_top: float) -> tuple[list, 
         cuts.append(Pos(x, y, z_top - cfg["deck_t"] / 2) * Cylinder(sc.insert_d / 2, cfg["deck_t"]))
         refs[f"ref_screw_lidar_{i}"] = (payload.lidar_screw(sc, length, x, y, z_top + lid.ear_t), STEEL)
     return adds, cuts, refs
+
+
+# ---- dimensioned views for the owner check (make mech-build: <model>_<view>_iso.png) -----------------------------
+WASHER_EYE = (-1.0, -0.5, -0.3)  # from the car center, a little below the shelf: the inner face of the right leg
+
+
+def _car(loc, x: float, y: float, z: float) -> tuple[float, float, float]:
+    p = (loc * Pos(x, y, z)).position
+    return (p.X, p.Y, p.Z)
+
+
+def washer_view(asm: Compound, cfg: dict) -> render.DimView:
+    """The front anchor with the anchor-to-chassis washers and the values that set the shelf raise (the rear anchor
+    is the same part, turned)."""
+    _, comp = resolve(cfg)
+    ch = comp["chassis"]
+    a, o, m = ch.anchor, ch.owner_anchor, ch.washer_margin
+    r, t = ch.bolt_washer_od / 2, ch.bolt_washer_t
+    loc = anchor_part.pose(ch, anchor_part.ENDS["front"])
+    x, y, hz, under, bottom = a.hole_x, -a.leg_t - t, a.hole_z, -a.shelf_t, -a.depth
+    # the right leg (STL +x) only: car y < 0
+    full = by_label(asm)["anchor_front"]
+    b = full.bounding_box()
+    crop = Pos((b.min.X + b.max.X) / 2, -(x + 30) / 2, (b.min.Z + b.max.Z) / 2) * Box(
+        b.size.X + 1, x + 30, b.size.Z + 1
+    )
+    part = _named(as_shape(full.intersect(crop)), "anchor_front_right", ANCHOR_COLOR)
+    w = loc * Pos(x, -a.leg_t - t / 2, hz) * Rot(90, 0, 0) * Cylinder(r, t)
+    washer = _named(w, "ref_bolt_washer", STEEL)
+    below = hz - bottom  # car-frame offsets: -Z below the leg, -Y outside the leg, +Y inside
+    out = a.leg_x1 - x
+    dims = [
+        render.Dim(
+            _car(loc, x - r, y, hz), _car(loc, x + r, y, hz), f"washer OD {2 * r:.1f}", (0, 0, -below - 5), (0, 0, -3)
+        ),
+        render.Dim(
+            _car(loc, x + r, y, hz),
+            _car(loc, a.leg_x1, y, hz),
+            f"edge {out - r:.1f} (min {m:.1f})",
+            (0, 0, -r - 2),
+            (0, 0, -3),
+        ),
+        render.Dim(
+            _car(loc, x, y, hz + r),
+            _car(loc, x, y, under),
+            f"margin {under - hz - r:.1f} (min {m:.1f})",
+            (0, -out - 5, 0),
+            (0, 0, 4),
+        ),
+        render.Dim(
+            _car(loc, x, y, hz),
+            _car(loc, x, y, under),
+            f"hole to shelf underside {under - hz:.1f} = owner {-o.shelf_t - o.hole_z:.1f} + raise {ch.shelf_raise:.1f}",
+            (0, -out - 16, 0),
+        ),
+        render.Dim(
+            _car(loc, x, y, hz),
+            _car(loc, x, y, bottom),
+            f"hole to leg bottom {below:.1f} (owner {o.hole_z + o.depth:.1f}): no -Z",
+            (0, a.leg_x1 - a.leg_x0 + 2, 0),
+        ),
+    ]
+    shape = Compound(children=[part, washer], label="anchor_washer")
+    title = (
+        f"front anchor, chassis washers {ch.bolt_washer_od:.0f} mm (DIN 433 M4): shelf raise {ch.shelf_raise:.1f} mm"
+    )
+    return render.DimView("anchor_washer", shape, dims, WASHER_EYE, title)
+
+
+def dimension_views(asm: Compound, cfg: dict) -> list[render.DimView]:
+    return [washer_view(asm, cfg)]

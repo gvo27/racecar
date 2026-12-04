@@ -182,12 +182,15 @@ source = "owner 2026-12-01: 268 mm end to end, centered, longitudinal; space bel
 
 [anchor_bolts]
 # the owner's 4 mm bolts and nuts from the anchor legs to the chassis, with a washer on the inner face of each leg
-# (ISO 7089 size from bd_warehouse). margin: free edge around each washer on the face that it bears on
+# (a small DIN 433 M4 washer: d1 bore, d2 outside, h thick). margin: free edge around each washer on the face that it bears on
 thread = "M4-0.7"
-washer = "iso7089"
+washer = "din433"
+washer_d1 = 4.3
+washer_d2 = 8.0
+washer_h = 0.5
 margin = 2.0
 status = "confirmed"
-source = "owner 2026-12-01 (4 mm bolts and nuts); owner 2026-12-02: add washers, check their radial clearance, extend the anchor by the minimum with a 2 mm margin, keep the unmodified anchor available"
+source = "owner 2026-12-01 (4 mm bolts and nuts); owner 2026-12-02: add washers, check their radial clearance, extend the anchor by the minimum with a 2 mm margin, keep the unmodified anchor available; owner 2026-12-03: small DIN 433 washer on the front and the rear anchor, no -Z extension"
 
 [anchor_height]
 # shelf top above the ground and the X center of the pair in the car frame
