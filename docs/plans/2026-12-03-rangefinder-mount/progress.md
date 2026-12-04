@@ -1,10 +1,10 @@
 # Progress: rangefinder-mount
 
 ## Current state
-- Verified now: rf-facts, front-shelf, rf-seat, rf-latch passing. rf-integration: views, reviews and the full run at 5799b4f (build/verify-rf-integration.log).
-- Active feature: `rf-integration` (CI, evaluator, PR status).
+- Verified now: all 5 features `passing` (evaluator Accept). CI passes on PR #39 at d059d08. Status comment: https://github.com/gvo27/racecar/pull/39#issuecomment-7405038949
+- Active feature: none. The owner answers the open questions of the README and reviews the views.
 - Blocker: none
-- Next step: feature-evaluator for `rf-integration` (round 2), then `make pr-status PR=39`.
+- Next step: wait for the owner (README "Open questions (owner)"). After #36 merges, retarget #39 to `mech-frame-rev3`.
 
 ## Session log
 

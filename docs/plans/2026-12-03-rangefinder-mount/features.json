@@ -93,13 +93,16 @@
         "make views, make checks, CI pass; skill simplify, code-review, mech-reviewer findings fixed or answered",
         "make pr-status with the changed view images"
       ],
-      "status": "in_progress",
+      "status": "passing",
       "evidence": [
         "Labeled view: tests/test_rangefinder_view.py first (red: build/view-red.log), then models/frame_rev3.rangefinder_view (ac57938): extension 21.7 (finger room), deck end to rear stop 4.9, header gap 3.0 (2 to 4), lip 2.0 (lens bottom 3.0), preload 0.1; mechanical/views/frame_rev3_rangefinder_iso.png, linked in mechanical/README.md",
         "build/verify-rf-integration.log at 5799b4f: mech-check frame_rev3 23 gates, lock_coupon, lock_joint 0 errors; make views; make checks 325 passed; make mech-test 269 passed",
         "Review records with each finding and its result: docs/plans/2026-12-03-rangefinder-mount/reviews.md (simplify, code-review, mech-reviewer, evaluator round 1)",
         "CI on PR #39 at 42774d5: build-test, deploy-tests, interfaces-sync, models, ros2-static pass",
-        "Evaluator round 1 (Revise): tab label added (tab 7.45 x 3.15 x 1.5, test assertion), reviews.md, progress next step; make views, make checks 325 passed"
+        "Evaluator round 1 (Revise): tab label added (tab 7.45 x 3.15 x 1.5, test assertion), reviews.md, progress next step; make views, make checks 325 passed",
+        "CI on PR #39 at d059d08: all 5 checks pass",
+        "feature-evaluator 2026-12-03: Accept at d059d08 (after 1 Revise)",
+        "make pr-status PR=39: https://github.com/gvo27/racecar/pull/39#issuecomment-7405038949"
       ],
       "notes": ""
     }
