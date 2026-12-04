@@ -2,9 +2,9 @@
 
 ## Current state
 - Verified now: `rf-facts` facts and components (tests/test_rangefinder_facts.py, 6 passed). Base: `mech-frame-rev3-build` at 63ba13f (washer DIN 433, views with part STEP files).
-- Active feature: `rf-facts` (under evaluation)
+- Active feature: `front-shelf`. `rf-facts` is `passing` (evaluator Accept).
 - Blocker: none
-- Next step: feature-evaluator for `rf-facts`, then feature `front-shelf`.
+- Next step: finish `front-shelf` (shelf extension, MECH-ANCHOR seat band, AnchorExtensionSuite).
 
 ## Session log
 
