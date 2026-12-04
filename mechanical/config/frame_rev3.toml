@@ -62,6 +62,19 @@ rf_tab_top_gap = 0.2
 # front lip: top at least this far below the lens bottom. Beam check length in front of the lens face
 rf_lip_margin = 0.5
 rf_beam_check = 300.0
+# latch (feature rf-latch): in front of the header tab by latch_header_gap (owner 2026-12-03: 2 to 4 mm). Wall of
+# the legs, top plate and flange thickness, flange edge past the bolt axis, gap from the leg to the bolt head corner.
+# latch_preload: gap under the flanges when the ceiling rests on the body (the bolts close it), up to latch_preload_max
+latch_header_gap = 3.0
+latch_header_gap_min = 2.0
+latch_header_gap_max = 4.0
+latch_wall = 3.0
+latch_top_t = 2.5
+latch_flange_t = 3.0
+latch_flange_edge = 4.0
+latch_head_gap = 0.5
+latch_preload = 0.3
+latch_preload_max = 0.5
 
 # payload (car frame). Boards: center, turn about Z (0 = the board file frame), standoff height and diameter.
 # rev3 board: 66 x 140 mm, across the car behind the lidar. Pi 5: beside the lidar, its ports to the rear (turn 90).
