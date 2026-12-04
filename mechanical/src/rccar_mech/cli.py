@@ -11,7 +11,7 @@ from pathlib import Path
 
 from build123d import Compound
 
-from rccar_mech import checks, components, diff, export, frame_gates, gates, models, params
+from rccar_mech import checks, components, diff, export, gates, models, params, rangefinder_gates
 
 FACT_FILES = ("print.toml", "hardware.toml")
 DENSITY_UNIT = 1e-3  # g/cm3 * mm3 -> g
@@ -40,7 +40,8 @@ def run_checks(name: str, asm: Compound, cfg: dict, out_dir: Path) -> list[gates
     prof = gates.load_profile(cfg, reg)
     facts = _facts()
     ctx = gates.Context(name, asm, cfg, facts, reg.resolve(prof.components, facts), out_dir)
-    return gates.run(prof, ctx, frame_gates.REGISTRY)  # the import registers the frame gates
+    # the import registers the rangefinder gates, and its import of frame_gates registers the frame gates
+    return gates.run(prof, ctx, rangefinder_gates.REGISTRY)
 
 
 def _sha(path: Path) -> str:

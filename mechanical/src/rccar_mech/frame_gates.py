@@ -100,6 +100,30 @@ def _slab(z0: float, z1: float) -> Shape:
     return Pos(0, 0, (z0 + z1) / 2) * Box(1000, 1000, z1 - z0)
 
 
+def _ahead(y0: float) -> Shape:
+    """A large box past the chassis face of an anchor (STL frame: y > y0)."""
+    return Pos(0, y0 + 500, 0) * Box(1000, 1000, 1000)
+
+
+def remove_seat(local: Shape, chassis, seat_allowed: bool) -> tuple[Shape, list[str]]:
+    """Cut off the parts of an anchor (STL frame) that the owner anchor does not have: the shelf extension past the
+    chassis face (y > 0) and the seat parts above the shelf top (z > 0). The extension must stay in the shelf band
+    (no -Z growth). Only the anchor of the rangefinder seat may carry parts above its shelf top."""
+    msgs = []
+    low = checks.overlap(local, Pos(0, 500, -chassis.anchor.shelf_t - 500) * Box(1000, 1000, 1000))
+    if low > checks.VOL_TOL:
+        msgs.append(f"{low:.2f} mm3 of the shelf extension below the shelf (the chassis is there)")
+    above = checks.overlap(local, _slab(0, 1000))
+    if above > checks.VOL_TOL and not seat_allowed:
+        msgs.append(
+            f"{above:.2f} mm3 above the shelf top (only the anchor of the rangefinder seat may have parts there)"
+        )
+    if low <= checks.VOL_TOL and above <= checks.VOL_TOL and checks.overlap(local, _ahead(0.0)) <= checks.VOL_TOL:
+        return local, msgs
+    rest = as_shape(local - _ahead(0.0) - _slab(0, 1000))
+    return (rest if rest is not None else local), msgs
+
+
 def remove_extension(local: Shape, chassis) -> tuple[Shape, list[str]]:
     """An extended anchor (STL frame) back to the owner shape: cut out the band that raises the shelf and the band
     that lengthens the legs, and close the gaps. Each band must equal the two leg boxes of the owner geometry, nothing
@@ -156,8 +180,9 @@ def anchor_findings(asm, chassis, cfg, stud_d: float) -> list[checks.Finding]:
         local = anchor_part.pose(chassis, end).inverse() * part
         for c in anchor_part.stud_cutters(a, anchor_part.studs_stl(cfg, chassis, end), stud_d + 0.1):
             local = local + c  # fill the approved stud holes
+        local, seat_msgs = remove_seat(local, chassis, name == cfg.get("rf_end"))
         local, band_msgs = remove_extension(local, chassis)
-        out += [_err("MECH-ANCHOR", label, m) for m in band_msgs]
+        out += [_err("MECH-ANCHOR", label, m) for m in seat_msgs + band_msgs]
         out += [_err("MECH-ANCHOR", label, m) for m in compare_with_stl(local, ref, tol_d, tol_v)]
         out += _anchor_holes(label, part, chassis, stud_d)
     if not out and len(anchor_part.ends(cfg)) == 2:
@@ -184,13 +209,22 @@ def _anchor_holes(label, part, chassis, stud_d) -> list[checks.Finding]:
     return out
 
 
+def _legs_box(part, chassis):
+    """Box of the material below the shelf (the legs): their outer faces are the chassis faces, also when the shelf
+    goes on past them (rangefinder seat)."""
+    z = chassis.shelf_top_z - chassis.anchor.shelf_t
+    legs = as_shape(part.intersect(Pos(0, 0, z - 500) * Box(4000, 4000, 1000)))
+    return (legs if legs is not None else part).bounding_box()
+
+
 def _pair(parts, chassis) -> list[checks.Finding]:
     f, r = parts["anchor_front"].bounding_box(), parts["anchor_rear"].bounding_box()
+    fl, rl = _legs_box(parts["anchor_front"], chassis), _legs_box(parts["anchor_rear"], chassis)
     out = []
-    span = f.max.X - r.min.X
+    span = fl.max.X - rl.min.X
     if abs(span - chassis.span) > NUM_TOL:
         out.append(_err("MECH-ANCHOR", "anchor pair", f"span {span:.3f} mm, need {chassis.span}"))
-    mid = (f.max.X + r.min.X) / 2
+    mid = (fl.max.X + rl.min.X) / 2
     if abs(mid - chassis.center_x) > NUM_TOL:
         out.append(_err("MECH-ANCHOR", "anchor pair", f"center x {mid:.3f}, need {chassis.center_x}"))
     for name, b in (("front", f), ("rear", r)):

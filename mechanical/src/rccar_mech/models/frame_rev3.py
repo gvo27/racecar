@@ -2,6 +2,7 @@
 config/frame_rev3.toml. Plan: docs/plans/2026-11-30-mechanical-frame-rev3/README.md"""
 
 import copy
+from dataclasses import dataclass
 
 from build123d import Box, Color, Compound, Cylinder, Pos, Rot, Shape
 
@@ -12,12 +13,14 @@ from rccar_mech.parts import anchor as anchor_part
 from rccar_mech.parts import cable, payload, place
 from rccar_mech.parts import deck as deck_part
 from rccar_mech.parts import label as label_part
+from rccar_mech.parts import rangefinder as rf_part
 
 STL_TOLERANCE = 0.01
 ANCHOR_COLOR = Color(0.2, 0.45, 0.85)
 DECK_COLOR = Color(0.95, 0.55, 0.1)
 CHASSIS_COLOR = Color(0.35, 0.35, 0.35, 0.5)
 STEEL = Color(0.6, 0.6, 0.62)
+RANGEFINDER_COLOR = Color(0.15, 0.15, 0.15, 0.6)
 
 
 def _named(shape: Shape, label: str, color: Color) -> Shape:
@@ -94,9 +97,11 @@ def assemble(
     replace: dict | None = None,
     extra: dict | None = None,
     load: tuple[dict, dict] | None = None,
+    seat: "Seat | None" = None,
 ) -> Compound:
     """The assembly. replace: label -> a replacement part, or None to remove it. extra: label -> an added part.
-    Both are for the tests of the gates. load: (components, hardware facts) of the payload, or None (no payload)."""
+    Both are for the tests of the gates. load: (components, hardware facts) of the payload, or None (no payload).
+    seat: the rangefinder seat (the anchor cfg["rf_end"] gets the shelf extension and the seat parts), or None."""
     replace = replace or {}
     d = stud_hole_d(lock, print_cfg)
     out = []
@@ -107,7 +112,12 @@ def assemble(
             out.append(_named(copy.copy(part), label, color))
 
     for name, end in anchor_part.ends(cfg).items():
-        add(f"anchor_{name}", lambda end=end: anchor_part.anchor(chassis, cfg, d, end), ANCHOR_COLOR)
+        has_seat = seat is not None and name == cfg.get("rf_end")
+        add(
+            f"anchor_{name}",
+            lambda end=end, s=has_seat: seat_anchor(chassis, cfg, d, end, seat if s else None),
+            ANCHOR_COLOR,
+        )
         add(f"ref_chassis_zone_{name}", lambda end=end: chassis_zone(chassis, cfg, end), CHASSIS_COLOR)
     top = chassis.shelf_top_z + cfg["deck_t"]
     adds, cuts, refs = payload_parts(load[0], cfg, load[1], top) if load else ([], [], {})
@@ -125,6 +135,8 @@ def assemble(
         return d
 
     add("deck", make_deck, DECK_COLOR)
+    if seat is not None:
+        add("ref_rangefinder", lambda: rf_part.body(chassis, seat.rf, cfg, seat.layout), RANGEFINDER_COLOR)
     for label, (shape, color) in refs.items():
         add(label, lambda shape=shape: shape, color)
     for x, y in anchor_part.studs_car(cfg):
@@ -136,10 +148,41 @@ def assemble(
     return Compound(children=out, label=cfg.get("name", "frame_rev3"))
 
 
+def seat_layout(comp: dict, cfg: dict) -> rf_part.SeatLayout | None:
+    """The rangefinder seat layout, or None when the profile has no rangefinder role."""
+    if "rangefinder" not in comp:
+        return None
+    return rf_part.layout(comp["chassis"], comp["lock.deck"], comp["rangefinder"], cfg)
+
+
+@dataclass(frozen=True)
+class Seat:
+    """The rangefinder seat of the assembly: the rangefinder component and its layout."""
+
+    rf: object
+    layout: rf_part.SeatLayout
+
+
+def seat_of(comp: dict, cfg: dict) -> Seat | None:
+    lay = seat_layout(comp, cfg)
+    return None if lay is None else Seat(comp["rangefinder"], lay)
+
+
+def seat_anchor(chassis, cfg: dict, hole_d: float, end: int, seat: Seat | None) -> Shape:
+    """One anchor; with a seat: the shelf extension and the seat parts on its shelf top."""
+    if seat is None:
+        return anchor_part.anchor(chassis, cfg, hole_d, end)
+    part = anchor_part.anchor(chassis, cfg, hole_d, end, rf_part.shelf_extension(chassis, seat.layout))
+    for s in rf_part.seat_solids(chassis, seat.rf, cfg, seat.layout):
+        part += s
+    return part
+
+
 def assemble_all(comp: dict, cfg: dict, facts: dict, replace: dict | None = None, extra: dict | None = None):
-    """The assembly with the payload."""
+    """The assembly with the payload (and the rangefinder seat, if the profile has the role)."""
     load = (comp, facts["hardware.toml"])
-    return assemble(comp["chassis"], comp["lock.deck"], cfg, facts["print.toml"], replace, extra, load)
+    seat = seat_of(comp, cfg)
+    return assemble(comp["chassis"], comp["lock.deck"], cfg, facts["print.toml"], replace, extra, load, seat)
 
 
 def build_from(cfg: dict, facts: dict, comp: dict) -> Compound:
