@@ -10,7 +10,7 @@
  "inputs": {
   "docker/cad.Dockerfile": "d7a283cf2646e859abd486a0f0a61bb8d90f8c53850b57a84188bd1fac2676a5",
   "mechanical/config/frame_rev3.toml": "262aa9bafdd83bba8fe39f6697f4d704aa4f781f5c66bbfb39ec6f5f9f507b45",
-  "mechanical/config/hardware.toml": "8978f55f96b6ec614e804772eb218f0a760e7bd02eda3d608f051e6fa0402e0b",
+  "mechanical/config/hardware.toml": "387f0f3b3232722e5a50e9f8b120af3b7f93eab15173ab80e2a835305267459c",
   "mechanical/config/lock_coupon.toml": "751683be43938acc1ae0e461bf5e851c86cd1497f3aab6585e4155f151e309fc",
   "mechanical/config/lock_joint.toml": "d9a01ed9971a3fc44b908d3ef699a6c216db8e49009ca64a2f32bcba1d9811a7",
   "mechanical/config/print.toml": "18cf31c73326a71ac543fb027bb27811f5c28d323bcf914cf21327abb18242a8",
@@ -22,7 +22,7 @@
   "mechanical/src/rccar_mech/__main__.py": "f55186f3d7b9622a6edbaf004f50f384593ca45cdef25eb2925b8f1bd518e03e",
   "mechanical/src/rccar_mech/checks.py": "bfb2007a211952dc636513dfa739447505dabdadc1fdff77adb50d7d5b3f2649",
   "mechanical/src/rccar_mech/cli.py": "8bf3961127ec9271889b2e41333c6402a0204f0e4034944288fc854a5f67a69e",
-  "mechanical/src/rccar_mech/components.py": "ab3eabe7b7dbb1f0e80d6180ae2192b303f529467ec6034323f6c0d5f382404a",
+  "mechanical/src/rccar_mech/components.py": "b7a6d928ba8a608517ba723de096dc366b8f6f42341e4ed05523ff57bcde4aa4",
   "mechanical/src/rccar_mech/diff.py": "d7fee84aaebdc0525d81683ddb395dfce98851bf7f6882e84aac04810bcf7cd4",
   "mechanical/src/rccar_mech/export.py": "b42aecf3354c81d485c2b79ecc83ab2f26b3891a64849638b6dd87822cf340ec",
   "mechanical/src/rccar_mech/frame_gates.py": "5d06fe0a6d230c7edf974352011641a9489af102e52b76fc29cb68933943c263",

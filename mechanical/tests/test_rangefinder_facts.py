@@ -5,7 +5,7 @@ import pathlib
 import re
 
 import pytest
-from bd_warehouse.fastener import HexNut, SocketHeadCapScrew
+from bd_warehouse.fastener import HexHeadScrew, HexNut
 
 from rccar_mech import components, params
 
@@ -63,10 +63,10 @@ def test_canal_width_at_a_depth(comp):
 def test_latch_bolt_from_bd_warehouse(facts, comp):
     b = comp["bolt.latch"]
     lb = facts["hardware.toml"]["latch_bolt"]
-    screw = SocketHeadCapScrew(lb["thread"], 10, "iso4762", simple=True).screw_data
+    screw = HexHeadScrew(lb["thread"], 10, "iso4017", simple=True).screw_data
     nut = HexNut(lb["thread"], "iso4032", simple=True).nut_data
     assert (b.thread_d, b.pitch) == (3.0, 0.5)
-    assert (b.head_d, b.head_k) == (screw["dk"], screw["k"])
+    assert (b.head_s, b.head_k) == (screw["s"], screw["k"])
     assert (b.nut_m, b.nut_s) == (nut["m"], nut["s"])
     assert b.clear_d > b.thread_d
     assert "latch_bolt" in params.assumed(facts["hardware.toml"])

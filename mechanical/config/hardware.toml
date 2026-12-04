@@ -345,7 +345,7 @@ status = "assumed"
 source = "scaled from the datasheet page 1 figure 2026-12-03 (no dimension on the drawing); owner to measure the header position and the canal"
 
 [latch_bolt]
-# the rangefinder latch: ISO 4762 socket head bolts down through the latch flange and the shelf, an ISO 4032 nut under
+# the rangefinder latch: ISO 4017 hex bolts down through the latch flange and the shelf, an ISO 4032 nut under
 # the shelf, no washers (owner 2026-12-03). clear_d: ISO 273 medium. lengths: store lengths
 thread = "M3-0.5"
 clear_d = 3.4

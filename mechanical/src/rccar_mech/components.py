@@ -7,7 +7,7 @@ Kinds: lock (a deck stud lock), screw (a sensor screw), sensor, chassis, board, 
 import dataclasses
 from dataclasses import dataclass
 
-from bd_warehouse.fastener import CounterSunkScrew, HexHeadScrew, HexNut, PlainWasher, SocketHeadCapScrew
+from bd_warehouse.fastener import CounterSunkScrew, HexHeadScrew, HexNut, PlainWasher
 
 from rccar_mech import kicad, params, refs
 from rccar_mech.gates import COMPONENTS
@@ -381,13 +381,13 @@ def rangefinder(facts: dict) -> Rangefinder:
 
 @dataclass(frozen=True)
 class ThroughBolt:
-    """A socket head bolt down through a printed part and a shelf, held by a hex nut below (bd_warehouse sizes)."""
+    """An ISO 4017 hex bolt down through a printed part and a shelf, held by an ISO 4032 hex nut below (bd_warehouse)."""
 
     name: str
     thread_d: float
     pitch: float
     clear_d: float
-    head_d: float
+    head_s: float
     head_k: float
     nut_m: float
     nut_s: float
@@ -405,14 +405,14 @@ class ThroughBolt:
 def m3_through(facts: dict) -> ThroughBolt:
     lb = _hw(facts)["latch_bolt"]
     t = lb["thread"]
-    screw = SocketHeadCapScrew(t, 10, "iso4762", simple=True).screw_data
+    screw = HexHeadScrew(t, 10, "iso4017", simple=True).screw_data
     nut = HexNut(t, "iso4032", simple=True).nut_data
     return ThroughBolt(
         "m3_through",
         _thread_d(t),
         _pitch(t),
         lb["clear_d"],
-        screw["dk"],
+        screw["s"],
         screw["k"],
         nut["m"],
         nut["s"],
@@ -424,6 +424,6 @@ COMPONENTS.contract(
     "rangefinder",
     ("body_y", "height_z", "depth_x", "aperture_d", "divergence_deg", "header_x0", "header_x1", "canal_len", "canal_d"),
 )
-COMPONENTS.contract("bolt", ("thread_d", "pitch", "clear_d", "head_d", "head_k", "nut_m", "nut_s", "lengths"))
+COMPONENTS.contract("bolt", ("thread_d", "pitch", "clear_d", "head_s", "head_k", "nut_m", "nut_s", "lengths"))
 COMPONENTS.add("rangefinder", "rangefinder", rangefinder)
 COMPONENTS.add("bolt", "m3_through", m3_through)
