@@ -1,12 +1,20 @@
 # Progress: rangefinder-mount
 
 ## Current state
-- Verified now: `rf-facts`, `front-shelf`, `rf-seat` passing (evaluator Accept). `rf-latch`: 23 gates of frame_rev3 pass, mech-test passes (build/verify-rf-latch-2.log after the MECH-PATH fix).
-- Active feature: `rf-integration`. `rf-facts`, `front-shelf`, `rf-seat`, `rf-latch` are `passing`.
+- Verified now: rf-facts, front-shelf, rf-seat, rf-latch passing. rf-integration: views, reviews and the full run at 5799b4f (build/verify-rf-integration.log).
+- Active feature: `rf-integration` (CI, evaluator, PR status).
 - Blocker: none
 - Next step: `rf-integration` (labeled view with the extension 21.73 mm and its cause, reviews, PR status).
 
 ## Session log
+
+### 2026-12-03 (rf-integration)
+- Goal: labeled view, views, reviews, PR status.
+- Done: rangefinder view; simplify; code-review and mech-reviewer findings fixed (flange strain: preload 0.1 mm); print orientations and owner questions in the README.
+- Verification run: build/verify-rf-integration.log (23 gates, 269 tests, 325 checks).
+- Commits: ac57938, 5799b4f.
+- Risk: see README "Open questions (owner)".
+- Next step: CI on #39, feature-evaluator, make pr-status.
 
 ### 2026-12-03 (rf-latch)
 - Goal: feature `rf-latch`.

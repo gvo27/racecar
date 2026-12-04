@@ -94,7 +94,13 @@
         "make pr-status with the changed view images"
       ],
       "status": "in_progress",
-      "evidence": [],
+      "evidence": [
+        "Labeled view: tests/test_rangefinder_view.py first (red: build/view-red.log), then models/frame_rev3.rangefinder_view (ac57938): extension 21.7 (finger room), deck end to rear stop 4.9, header gap 3.0 (2 to 4), lip 2.0 (lens bottom 3.0), preload 0.1; mechanical/views/frame_rev3_rangefinder_iso.png, linked in mechanical/README.md",
+        "Skill simplify (4 agents): shared box_cut, one tab check, _store_length, hex_corner_r, vertical_holes, explicit gate imports; MECH-LATCH owns the holes past the chassis face (new bad case). Skipped with reasons: seat as a separate part (owner: tabs printed on the front anchor), FIXED as part roles, caching",
+        "code-review (medium): MECH-LATCH added to the canal range cases, header_x0 range case, rf_end other than front refused, make target pattern; rejected: _cyl midpoint (the normal direction is uniform on a cylinder face), latch finger room (MECH-LOCK checks the hand zone against every part except the deck)",
+        "mech-reviewer: flange strain check and preload 0.1 (was 0.3, 5 % strain), header_x0 + header_t, extension width check, seat bad cases on geometry, latch print orientation (rear face), print orientations and open owner questions in the plan README",
+        "build/verify-rf-integration.log at 5799b4f: mech-check frame_rev3 23 gates, lock_coupon, lock_joint 0 errors; make views; make checks 325 passed; make mech-test 269 passed"
+      ],
       "notes": ""
     }
   ]
