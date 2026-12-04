@@ -4,7 +4,7 @@ Parametric CAD of the printed mounts for the Tamiya TT-02: the frame for the Pi 
 
 ![Frame rev3, iso view](views/frame_rev3_iso.png)
 
-Views for human viewing (`make views` writes them, `make checks` fails when they are stale): [views/](views/). Frame rev3: [assembly STEP](views/frame_rev3.step) for viewing; one STEP per printed part for printing: [deck](views/frame_rev3_deck.step), [front anchor](views/frame_rev3_anchor_front.step), [rear anchor](views/frame_rev3_anchor_rear.step), [rangefinder latch](views/frame_rev3_latch.step). Anchor-to-chassis washer with its dimensions: [anchor_washer](views/frame_rev3_anchor_washer_iso.png). Lock test prints: [lock_coupon STEP](views/lock_coupon.step) ([iso](views/lock_coupon_iso.png)), [lock_joint STEP](views/lock_joint.step) ([iso](views/lock_joint_iso.png)).
+Views for human viewing (`make views` writes them, `make checks` fails when they are stale): [views/](views/). Frame rev3: [assembly STEP](views/frame_rev3.step) for viewing; one STEP per printed part for printing: [deck](views/frame_rev3_deck.step), [front anchor](views/frame_rev3_anchor_front.step), [rear anchor](views/frame_rev3_anchor_rear.step), [rangefinder latch](views/frame_rev3_latch.step). Anchor-to-chassis washer with its dimensions: [anchor_washer](views/frame_rev3_anchor_washer_iso.png). Rangefinder seat and latch with their dimensions: [rangefinder](views/frame_rev3_rangefinder_iso.png). Lock test prints: [lock_coupon STEP](views/lock_coupon.step) ([iso](views/lock_coupon_iso.png)), [lock_joint STEP](views/lock_joint.step) ([iso](views/lock_joint_iso.png)).
 
 ```
 make cad-image                      # one time: the CAD image (docker)

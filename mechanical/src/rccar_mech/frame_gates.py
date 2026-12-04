@@ -44,6 +44,15 @@ def as_shape(x) -> Shape | None:
     return Compound(items) if items else None
 
 
+BIG = 1000.0  # mm: larger than any part of the car
+
+
+def box_cut(shape, x=(-BIG, BIG), y=(-BIG, BIG), z=(-BIG, BIG)) -> Shape | None:
+    """The part of a shape inside an axis-aligned box (x, y, z: (min, max)), or None."""
+    size = (x[1] - x[0], y[1] - y[0], z[1] - z[0])
+    return as_shape(shape.intersect(Pos(sum(x) / 2, sum(y) / 2, sum(z) / 2) * Box(*size)))
+
+
 def vertical_holes(shape) -> list:
     """The holes of a shape with a vertical axis (none for a None shape)."""
     if shape is None:
@@ -118,8 +127,8 @@ def remove_seat(local: Shape, chassis, seat_allowed: bool) -> tuple[Shape, list[
         msgs.append(
             f"{above:.2f} mm3 above the shelf top (only the anchor of the rangefinder seat may have parts there)"
         )
-    if low <= checks.VOL_TOL and above <= checks.VOL_TOL and checks.overlap(local, _ahead(0.0)) <= checks.VOL_TOL:
-        return local, msgs
+    if max(low, above, checks.overlap(local, _ahead(0.0))) <= checks.VOL_TOL:
+        return local, msgs  # nothing to cut: the plain anchor
     rest = as_shape(local - _ahead(0.0) - _slab(0, 1000))
     return (rest if rest is not None else local), msgs
 
@@ -214,8 +223,7 @@ def _anchor_holes(label, part, chassis, stud_d) -> list[checks.Finding]:
 def _legs_box(part, chassis):
     """Box of the material below the shelf (the legs): their outer faces are the chassis faces, also when the shelf
     goes on past them (rangefinder seat)."""
-    z = chassis.shelf_top_z - chassis.anchor.shelf_t
-    legs = as_shape(part.intersect(Pos(0, 0, z - 500) * Box(4000, 4000, 1000)))
+    legs = box_cut(part, z=(-BIG, chassis.shelf_top_z - chassis.anchor.shelf_t))
     return (legs if legs is not None else part).bounding_box()
 
 
@@ -550,7 +558,7 @@ FIXED = (
     "latch",
     "ref_latch_bolt_",
     "ref_rangefinder",
-)  # stay on the car when the deck comes off
+)  # label prefixes of the parts that stay on the car when the deck comes off (the latch and the rangefinder too)
 
 
 def removal_path(asm, cfg, dx_rear: float = 0.0) -> list[checks.Finding]:

@@ -5,6 +5,7 @@ Kinds: lock (a deck stud lock), screw (a sensor screw), sensor, chassis, board, 
 """
 
 import dataclasses
+import math
 from dataclasses import dataclass
 
 from bd_warehouse.fastener import CounterSunkScrew, HexHeadScrew, HexNut, PlainWasher
@@ -58,6 +59,16 @@ def _thread_d(thread: str) -> float:
     return float(thread[1:].split("-")[0])
 
 
+def _store_length(lengths, need: float) -> float | None:
+    """The shortest store length that is at least need, or None."""
+    return next((x for x in sorted(lengths) if x >= need - 1e-9), None)
+
+
+def hex_corner_r(s: float) -> float:
+    """Half the across-corners size of a hex with s across the flats."""
+    return s / math.cos(math.pi / 6) / 2
+
+
 def _washer(size: str, kind: str, table: dict, prefix: str) -> dict:
     """Washer sizes: an ISO type from bd_warehouse, or a DIN 433 small washer from the facts (<prefix>_d1, _d2, _h)."""
     if kind == "din433":
@@ -100,8 +111,7 @@ class StudLock:
 
     def length(self, grip: float) -> float | None:
         """The shortest store length for the grip, or None when no store length is long enough."""
-        need = self.min_length(grip)
-        return next((x for x in sorted(self.lengths) if x >= need - 1e-9), None)
+        return _store_length(self.lengths, self.min_length(grip))
 
 
 def stud_lock(facts: dict, table: str = "deck_lock") -> StudLock:
@@ -397,9 +407,16 @@ class ThroughBolt:
         """Shortest bolt for a grip: the full nut thread + 2 pitches."""
         return grip + self.nut_m + 2 * self.pitch
 
+    @property
+    def head_r(self) -> float:
+        return hex_corner_r(self.head_s)
+
+    @property
+    def nut_r(self) -> float:
+        return hex_corner_r(self.nut_s)
+
     def length(self, grip: float) -> float | None:
-        need = self.min_length(grip)
-        return next((x for x in sorted(self.lengths) if x >= need - 1e-9), None)
+        return _store_length(self.lengths, self.min_length(grip))
 
 
 def m3_through(facts: dict) -> ThroughBolt:

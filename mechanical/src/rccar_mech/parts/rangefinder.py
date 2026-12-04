@@ -160,8 +160,7 @@ def latch_layout(chassis, rf, bolt, cfg, seat: SeatLayout) -> LatchLayout:
     x1 = seat.x_front
     inner = rf.body_y / 2 + cfg["rf_fit"]
     outer = inner + cfg["latch_wall"]
-    corner = bolt.head_s / math.cos(math.pi / 6) / 2  # hex head across corners / 2
-    bolt_y = outer + corner + cfg["latch_head_margin"]
+    bolt_y = outer + bolt.head_r + cfg["latch_head_margin"]
     return LatchLayout(
         x0=x0,
         x1=x1,
@@ -218,11 +217,9 @@ def latch_grip(chassis, cfg) -> float:
 def latch_bolt(chassis, bolt, cfg, lay: LatchLayout, y: float, length: float) -> Shape:
     """Reference envelope of one latch bolt: hex head (as its across-corners circle) on the flange, the shank, and the
     nut under the shelf."""
-    corner = bolt.head_s / math.cos(math.pi / 6) / 2
     z_head = lay.z_flange + cfg["latch_flange_t"]
     z_shelf = chassis.shelf_top_z - chassis.anchor.shelf_t
-    nut_corner = bolt.nut_s / math.cos(math.pi / 6) / 2
-    ref = Pos(lay.bolt_x, y, z_head + bolt.head_k / 2) * Cylinder(corner, bolt.head_k)
+    ref = Pos(lay.bolt_x, y, z_head + bolt.head_k / 2) * Cylinder(bolt.head_r, bolt.head_k)
     ref += Pos(lay.bolt_x, y, z_head - length / 2) * Cylinder(bolt.thread_d / 2, length)
-    ref += Pos(lay.bolt_x, y, z_shelf - bolt.nut_m / 2) * Cylinder(nut_corner, bolt.nut_m)
+    ref += Pos(lay.bolt_x, y, z_shelf - bolt.nut_m / 2) * Cylinder(bolt.nut_r, bolt.nut_m)
     return ref

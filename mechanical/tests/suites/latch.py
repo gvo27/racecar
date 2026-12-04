@@ -128,3 +128,21 @@ class LatchSuite:
         _, comp, cfg, g = latch_subject
         c = {**cfg, "latch_wall": 8.0}
         assert any("nut" in f.message for f in g.latch_findings(g.rebuild(c), comp, c))
+
+    def test_extra_hole_in_the_extension_fails(self, latch_subject):
+        """Only the latch holes may be past the chassis face (MECH-ANCHOR leaves that zone to MECH-LATCH)."""
+        from build123d import Cylinder
+
+        asm, comp, cfg, g = latch_subject
+        anchor = f"anchor_{cfg['rf_end']}"
+        ch = comp["chassis"]
+        x = ch.center_x + ch.span / 2 + 3.0
+        hole = Pos(x, -35.0, ch.shelf_top_z - ch.anchor.shelf_t / 2) * Cylinder(1.5, ch.anchor.shelf_t + 1)
+        out = []
+        for p in asm.children:
+            q = p - hole if p.label == anchor else copy.copy(p)
+            q.label, q.color = p.label, p.color
+            out.append(q)
+        assert any(
+            "holes past the chassis face" in f.message for f in g.latch_findings(Compound(children=out), comp, cfg)
+        )

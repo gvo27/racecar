@@ -3,10 +3,10 @@ front anchor (the material above its shelf top), the reference body `ref_rangefi
 
 import math
 
-from build123d import Box, Cone, Pos, Rot
+from build123d import Cone, Pos, Rot
 
 from rccar_mech import checks
-from rccar_mech.frame_gates import _disc, _err, _face_holds, _plane_face, as_shape, by_label
+from rccar_mech.frame_gates import BIG, _disc, _err, _face_holds, _plane_face, box_cut, by_label, vertical_holes
 from rccar_mech.gates import REGISTRY
 
 REF = "ref_rangefinder"
@@ -31,7 +31,7 @@ def seat_parts(asm, comp, cfg) -> dict:
     if anchor is None or body is None:
         return {}
     top = ch.shelf_top_z
-    above = as_shape(anchor.intersect(Pos(0, 0, top + 500) * Box(4000, 4000, 1000)))
+    above = box_cut(anchor, z=(top, top + BIG))
     out = {}
     for s in above.solids() if above is not None else []:
         b = s.bounding_box()
@@ -46,6 +46,21 @@ def seat_parts(asm, comp, cfg) -> dict:
         if kind in out:
             kind = f"second {kind}"
         out[kind] = s
+    return out
+
+
+def _tab_findings(gate: str, where: str, name: str, t, h: float, rf, cfg, front_x: float) -> list[checks.Finding]:
+    """A tab (box t, height h into its canal) fits the canal of the body: width at its height with the side gap,
+    lower than the canal by the top gap, inside the canal length (front_x: the lens face)."""
+    out = []
+    half = rf.canal_width_at(h) / 2
+    reach = max(abs(t.min.Y), abs(t.max.Y)) + cfg["rf_tab_side_gap"]
+    if reach > half + TOL:
+        out.append(_err(gate, where, f"{name} reaches {reach:.2f} from the canal axis, canal half width {half:.2f}"))
+    if h > rf.canal_d - cfg["rf_tab_top_gap"] + TOL:
+        out.append(_err(gate, where, f"{name} {h:.2f} high, canal {rf.canal_d:.2f} deep"))
+    if t.min.X < front_x - rf.canal_len - TOL or t.max.X > front_x + TOL:
+        out.append(_err(gate, where, f"{name} outside the canal length"))
     return out
 
 
@@ -64,21 +79,11 @@ def seat_findings(asm, comp, cfg) -> list[checks.Finding]:
     if "tab" in found:
         t = found["tab"].bounding_box()
         canal_end = body.max.X - rf.canal_len
-        h = t.max.Z - top
-        half = rf.canal_width_at(h) / 2
-        reach = max(abs(t.min.Y), abs(t.max.Y)) + cfg["rf_tab_side_gap"]
-        if reach > half + TOL:
-            out.append(
-                _err("MECH-SEAT", where, f"tab reaches {reach:.2f} from the canal axis, canal half width {half:.2f}")
-            )
-        if h > rf.canal_d - cfg["rf_tab_top_gap"] + TOL:
-            out.append(_err("MECH-SEAT", where, f"tab {h:.2f} high, canal {rf.canal_d:.2f} deep"))
+        out += _tab_findings("MECH-SEAT", where, "tab", t, t.max.Z - top, rf, cfg, body.max.X)
         if t.min.X < canal_end + TOL:
             out.append(_err("MECH-SEAT", where, f"tab starts {t.min.X - canal_end:.2f} from the canal end (behind it)"))
         elif t.min.X - canal_end > cfg["rf_tab_end_gap"] + TOL:
             out.append(_err("MECH-SEAT", where, f"tab {t.min.X - canal_end:.2f} ahead of the canal end: forward play"))
-        if t.max.X > body.max.X + TOL:
-            out.append(_err("MECH-SEAT", where, "tab goes past the lens face"))
         r = cfg["rf_tab_fillet"]
         full = t.size.X * t.size.Y * t.size.Z
         want = full - 2 * (1 - math.pi / 4) * r * r * t.size.X
@@ -150,10 +155,6 @@ def _beam(ctx):
 LATCH = "latch"
 
 
-def _cut(shape, x0, x1, y0, y1, z0, z1):
-    return as_shape(shape.intersect(Pos((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) * Box(x1 - x0, y1 - y0, z1 - z0)))
-
-
 def latch_measures(asm, comp, cfg) -> dict:
     """Values measured on the model: the header gap, the leg gaps, the ceiling, the flange gap, the top tab, the bolt
     axes (latch holes in line with shelf holes), the grip and the bolt length, the boxes of the latch and the shelf."""
@@ -162,21 +163,22 @@ def latch_measures(asm, comp, cfg) -> dict:
     if latch is None or ref is None or anchor is None:
         return {}
     lb, top = latch.bounding_box(), ch.shelf_top_z
-    body = _cut(ref, lb.min.X, lb.max.X, -1000, 1000, -1000, 1000).bounding_box()
+    lx = (lb.min.X, lb.max.X)
+    body = box_cut(ref, x=lx).bounding_box()
     side = cfg["rf_header_side"]
-    y_lo, y_hi = (body.max.Y + TOL, 1000) if side > 0 else (-1000, body.min.Y - TOL)
-    header = _cut(ref, -1000, lb.min.X, y_lo, y_hi, -1000, 1000)
+    ys = (body.max.Y + TOL, BIG) if side > 0 else (-BIG, body.min.Y - TOL)
+    header = box_cut(ref, x=(-BIG, lb.min.X), y=ys)
     zm = (body.min.Z + body.max.Z) / 2
     w = rf.canal_w_top / 2 + 0.5
-    roof = _cut(latch, lb.min.X, lb.max.X, w, body.max.Y - 0.5, zm, 1000)
+    roof = box_cut(latch, x=lx, y=(w, body.max.Y - 0.5), z=(zm, BIG))
     ceiling = roof.bounding_box().min.Z if roof is not None else math.inf
     # each leg over its full height: from the flange top to the ceiling, on its side of the top tab
     z0 = lb.min.Z + cfg["latch_flange_t"] + TOL
-    sides = [_cut(latch, lb.min.X, lb.max.X, y0, y1, z0, ceiling - TOL) for y0, y1 in ((w, 1000), (-1000, -w))]
+    sides = [box_cut(latch, x=lx, y=yr, z=(z0, ceiling - TOL)) for yr in ((w, BIG), (-BIG, -w))]
     left, right = ([s.bounding_box()] if s is not None else [] for s in sides)
-    tab = _cut(latch, lb.min.X, lb.max.X, -w - 1, w + 1, ceiling - rf.canal_d - 0.5, ceiling)
-    lh = [h for h in checks.holes(latch) if abs(h.axis[2]) > 0.99]
-    ah = [h for h in checks.holes(anchor) if abs(h.axis[2]) > 0.99 and h.x > ch.center_x + ch.span / 2]
+    tab = box_cut(latch, x=lx, y=(-w - 1, w + 1), z=(ceiling - rf.canal_d - 0.5, ceiling))
+    lh = vertical_holes(latch)
+    ah = [h for h in vertical_holes(anchor) if abs(h.x - ch.center_x) > ch.span / 2]  # past the chassis face
     axes = [
         (h.x, h.y)
         for h in lh
@@ -184,7 +186,7 @@ def latch_measures(asm, comp, cfg) -> dict:
     ]
     flange_top = max((h.z + h.depth / 2 for h in lh), default=lb.min.Z)
     grip = flange_top - (top - ch.anchor.shelf_t)
-    shelf = _cut(anchor, -1000, 1000, -1000, 1000, top - ch.anchor.shelf_t, top).bounding_box()
+    shelf = box_cut(anchor, z=(top - ch.anchor.shelf_t, top)).bounding_box()
     return {
         "latch_box": lb,
         "shelf_box": shelf,
@@ -196,6 +198,7 @@ def latch_measures(asm, comp, cfg) -> dict:
         "flange_gap": lb.min.Z - top,
         "tab_box": tab.bounding_box() if tab is not None else None,
         "bolt_axes": axes,
+        "extension_holes": len(ah),
         "flange_top_z": flange_top,
         "grip": grip,
         "bolt_length": bolt.length(grip),
@@ -232,27 +235,21 @@ def latch_findings(asm, comp, cfg) -> list[checks.Finding]:
         out.append(_err("MECH-LATCH", LATCH, "no top tab under the ceiling"))
     else:
         h = m["ceiling_z"] - t.min.Z
-        reach = max(abs(t.min.Y), abs(t.max.Y)) + cfg["rf_tab_side_gap"]
-        if reach > rf.canal_width_at(h) / 2 + TOL:
-            out.append(
-                _err(
-                    "MECH-LATCH",
-                    LATCH,
-                    f"top tab reaches {reach:.2f} from the canal axis, canal half width {rf.canal_width_at(h) / 2:.2f}",
-                )
-            )
-        if h > rf.canal_d - cfg["rf_tab_top_gap"] + TOL:
-            out.append(_err("MECH-LATCH", LATCH, f"top tab {h:.2f} high, canal {rf.canal_d:.2f} deep"))
-        if t.min.X < m["body_front_x"] - rf.canal_len - TOL or t.max.X > m["body_front_x"] + TOL:
-            out.append(_err("MECH-LATCH", LATCH, "top tab outside the canal length"))
+        out += _tab_findings("MECH-LATCH", LATCH, "top tab", t, h, rf, cfg, m["body_front_x"])
     if len(m["bolt_axes"]) != 2:
         out.append(_err("MECH-LATCH", LATCH, f"{len(m['bolt_axes'])} latch holes in line with a shelf hole, need 2"))
+    if m["extension_holes"] != len(m["bolt_axes"]):
+        n = m["extension_holes"]
+        out.append(
+            _err(
+                "MECH-LATCH", _anchor_label(cfg), f"{n} holes past the chassis face, only the latch holes may be there"
+            )
+        )
     if m["bolt_length"] is None:
         need = bolt.min_length(m["grip"])
         out.append(_err("MECH-LATCH", LATCH, f"no store bolt for {need:.1f} mm (grip {m['grip']:.1f})"))
     margin = cfg["latch_head_margin"]
-    head_r = bolt.head_s / math.cos(math.pi / 6) / 2 + margin
-    nut_r = bolt.nut_s / math.cos(math.pi / 6) / 2 + margin
+    head_r, nut_r = bolt.head_r + margin, bolt.nut_r + margin
     parts = by_label(asm)
     z_under = ch.shelf_top_z - ch.anchor.shelf_t
     for x, y in m["bolt_axes"]:
