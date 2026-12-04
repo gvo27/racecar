@@ -191,9 +191,11 @@ def anchor_findings(asm, chassis, cfg, stud_d: float) -> list[checks.Finding]:
 
 
 def _anchor_holes(label, part, chassis, stud_d) -> list[checks.Finding]:
-    """The chassis holes: diameter, distance, height below the shelf top. The stud holes: two, diameter stud_d."""
+    """The chassis holes: diameter, distance, height below the shelf top. The stud holes: two, diameter stud_d.
+    Holes in the shelf extension past the chassis face (the rangefinder latch bolts) are for MECH-LATCH."""
     a = chassis.anchor
-    hs = checks.holes(part)
+    face = chassis.span / 2
+    hs = [h for h in checks.holes(part) if abs(h.x - chassis.center_x) <= face + NUM_TOL]
     ch = [h for h in hs if abs(h.diameter - a.hole_d) <= NUM_TOL]
     st = [h for h in hs if abs(h.diameter - stud_d) <= NUM_TOL]
     out = []

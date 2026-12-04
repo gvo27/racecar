@@ -4,7 +4,7 @@
 from types import SimpleNamespace
 
 import pytest
-from suites.sensor_seat import BeamSuite, SensorSeatSuite
+from suites.sensor_seat import BeamSuite, SeatPartsSuite, SensorSeatSuite
 
 from rccar_mech import models, rangefinder_gates
 from rccar_mech.models import frame_rev3 as model
@@ -31,6 +31,10 @@ class TestRangefinderBeam(BeamSuite):
     pass
 
 
+class TestRangefinderSeatParts(SeatPartsSuite):
+    pass
+
+
 def test_body_reference_has_the_canals_and_the_header(seat_subject):
     """The reference body: 21.2 deep, the header tab on the left side, the canals cut into the top and bottom."""
     asm, comp, _, seat, _ = seat_subject
@@ -42,3 +46,19 @@ def test_body_reference_has_the_canals_and_the_header(seat_subject):
     ref = next(p for p in asm.children if p.label == "ref_rangefinder")
     box = rf.depth_x * rf.body_y * rf.height_z
     assert ref.volume < box + rf.header_out * rf.header_h * (rf.header_x1 - rf.header_x0)
+
+
+def test_both_canals_are_open_along_the_canal_length(seat_subject):
+    """The body has no material in either canal over the canal length (a cutter extruded the wrong way, 2026-12-03:
+    the top canal was cut behind the body and the latch tab overlapped the body)."""
+    from build123d import Box, Pos
+
+    from rccar_mech import checks
+
+    asm, comp, _, seat, _ = seat_subject
+    rf, ch = comp["rangefinder"], comp["chassis"]
+    ref = next(p for p in asm.children if p.label == "ref_rangefinder")
+    x0 = seat.x_front - rf.canal_len
+    for z in (ch.shelf_top_z + 0.5, ch.shelf_top_z + rf.height_z - 0.5):
+        probe = Pos((x0 + seat.x_front) / 2, 0, z) * Box(rf.canal_len - 0.2, rf.canal_w_bottom - 0.2, 0.8)
+        assert checks.overlap(ref, probe) <= checks.VOL_TOL

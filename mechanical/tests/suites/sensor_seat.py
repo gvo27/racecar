@@ -116,3 +116,14 @@ class BeamSuite:
             q.label = p.label
         errs = g.beam_findings(bad, comp, cfg)
         assert any("block" in f.message or f.where == "block" for f in errs)
+
+
+class SeatPartsSuite:
+    """The seat gate reports a solid above the shelf that it does not know (it does not drop it)."""
+
+    def test_unknown_solid_above_the_shelf_fails(self, seat_subject):
+        _, comp, cfg, seat, g = seat_subject
+        ch = comp["chassis"]
+        block = Pos(seat.x_back + 2.0, 15.0, ch.shelf_top_z + 0.5) * Box(1.0, 1.0, 1.0)
+        errs = g.seat_findings(SensorSeatSuite().with_anchor_change(seat_subject, add=block), comp, cfg)
+        assert any("unknown solid" in f.message for f in errs)

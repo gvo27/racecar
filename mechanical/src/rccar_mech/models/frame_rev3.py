@@ -21,6 +21,7 @@ DECK_COLOR = Color(0.95, 0.55, 0.1)
 CHASSIS_COLOR = Color(0.35, 0.35, 0.35, 0.5)
 STEEL = Color(0.6, 0.6, 0.62)
 RANGEFINDER_COLOR = Color(0.15, 0.15, 0.15, 0.6)
+LATCH_COLOR = Color(0.3, 0.7, 0.35)
 
 
 def _named(shape: Shape, label: str, color: Color) -> Shape:
@@ -137,6 +138,16 @@ def assemble(
     add("deck", make_deck, DECK_COLOR)
     if seat is not None:
         add("ref_rangefinder", lambda: rf_part.body(chassis, seat.rf, cfg, seat.layout), RANGEFINDER_COLOR)
+        if seat.latch is not None:
+            lay, b = seat.latch, seat.bolt
+            add("latch", lambda: rf_part.latch(chassis, seat.rf, b, cfg, lay, seat.hole_d), LATCH_COLOR)
+            length = b.length(rf_part.latch_grip(chassis, cfg)) or max(b.lengths)
+            for s, c in ((1, "l"), (-1, "r")):
+                add(
+                    f"ref_latch_bolt_{c}",
+                    lambda s=s: rf_part.latch_bolt(chassis, b, cfg, lay, s * lay.bolt_y, length),
+                    STEEL,
+                )
     for label, (shape, color) in refs.items():
         add(label, lambda shape=shape: shape, color)
     for x, y in anchor_part.studs_car(cfg):
@@ -157,15 +168,26 @@ def seat_layout(comp: dict, cfg: dict) -> rf_part.SeatLayout | None:
 
 @dataclass(frozen=True)
 class Seat:
-    """The rangefinder seat of the assembly: the rangefinder component and its layout."""
+    """The rangefinder seat of the assembly: the rangefinder and the latch bolt components, the seat and latch layouts
+    and the latch bolt hole diameter."""
 
     rf: object
     layout: rf_part.SeatLayout
+    bolt: object = None
+    latch: rf_part.LatchLayout | None = None
+    hole_d: float = 0.0
 
 
-def seat_of(comp: dict, cfg: dict) -> Seat | None:
+def seat_of(comp: dict, cfg: dict, print_cfg: dict) -> Seat | None:
     lay = seat_layout(comp, cfg)
-    return None if lay is None else Seat(comp["rangefinder"], lay)
+    if lay is None:
+        return None
+    bolt = comp.get("bolt.latch")
+    if bolt is None:
+        return Seat(comp["rangefinder"], lay)
+    latch = rf_part.latch_layout(comp["chassis"], comp["rangefinder"], bolt, cfg, lay)
+    hole_d = bolt.clear_d + print_cfg["limits"]["hole_comp"]
+    return Seat(comp["rangefinder"], lay, bolt, latch, hole_d)
 
 
 def seat_anchor(chassis, cfg: dict, hole_d: float, end: int, seat: Seat | None) -> Shape:
@@ -175,13 +197,16 @@ def seat_anchor(chassis, cfg: dict, hole_d: float, end: int, seat: Seat | None) 
     part = anchor_part.anchor(chassis, cfg, hole_d, end, rf_part.shelf_extension(chassis, seat.layout))
     for s in rf_part.seat_solids(chassis, seat.rf, cfg, seat.layout):
         part += s
+    if seat.latch is not None:
+        for h in rf_part.latch_holes(chassis, seat.latch, seat.hole_d):
+            part -= h
     return part
 
 
 def assemble_all(comp: dict, cfg: dict, facts: dict, replace: dict | None = None, extra: dict | None = None):
     """The assembly with the payload (and the rangefinder seat, if the profile has the role)."""
     load = (comp, facts["hardware.toml"])
-    seat = seat_of(comp, cfg)
+    seat = seat_of(comp, cfg, facts["print.toml"])
     return assemble(comp["chassis"], comp["lock.deck"], cfg, facts["print.toml"], replace, extra, load, seat)
 
 

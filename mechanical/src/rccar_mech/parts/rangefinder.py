@@ -5,7 +5,7 @@ y = 0, its header tab on the side cfg["rf_header_side"] (+1 = left)."""
 import math
 from dataclasses import dataclass
 
-from build123d import Axis, Box, Plane, Polygon, Pos, Shape, extrude, fillet
+from build123d import Axis, Box, Cylinder, Plane, Polygon, Pos, Shape, extrude, fillet
 
 from rccar_mech.parts import anchor as anchor_part
 
@@ -114,7 +114,8 @@ def _canal(rf, x_front: float, z_face: float, down: int) -> Shape:
     zf, zb = z_face, z_face - down * d
     pts = [(-wt / 2, zf + down * 0.01), (wt / 2, zf + down * 0.01), (wb / 2, zb), (-wb / 2, zb)]
     sec = Plane.YZ * Polygon(*pts, align=None)
-    return Pos(x_front - rf.canal_len, 0, 0) * extrude(sec, rf.canal_len + 0.01)
+    # explicit direction: the face normal follows the winding of the points, which differs for the top and the bottom
+    return Pos(x_front - rf.canal_len, 0, 0) * extrude(sec, rf.canal_len + 0.01, dir=(1, 0, 0))
 
 
 def body(chassis, rf, cfg, seat: SeatLayout) -> Shape:
@@ -130,3 +131,98 @@ def body(chassis, rf, cfg, seat: SeatLayout) -> Shape:
     b -= _canal(rf, seat.x_front, top + rf.height_z, 1)
     b -= _canal(rf, seat.x_front, top, -1)
     return b
+
+
+# ---- latch (feature rf-latch) -----------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class LatchLayout:
+    """The latch in the car frame. x0..x1: along the car (in front of the header tab). inner_y: half the gap
+    between the legs. bolt_y: |y| of the two bolts. z_flange: flange underside (the shelf top + the preload gap)."""
+
+    x0: float
+    x1: float
+    inner_y: float
+    outer_y: float
+    bolt_y: float
+    flange_y: float
+    z_flange: float
+    z_ceiling: float
+    z_top: float
+    bolt_x: float
+    flange_x1: float  # the flanges go on past the lens face to the shelf front (beside the body, outside the beams)
+
+
+def latch_layout(chassis, rf, bolt, cfg, seat: SeatLayout) -> LatchLayout:
+    top = chassis.shelf_top_z
+    x0 = seat.x_back + rf.header_x1 + cfg["latch_header_gap"]
+    x1 = seat.x_front
+    inner = rf.body_y / 2 + cfg["rf_fit"]
+    outer = inner + cfg["latch_wall"]
+    corner = bolt.head_s / math.cos(math.pi / 6) / 2  # hex head across corners / 2
+    bolt_y = outer + corner + cfg["latch_head_margin"]
+    return LatchLayout(
+        x0=x0,
+        x1=x1,
+        inner_y=inner,
+        outer_y=outer,
+        bolt_y=bolt_y,
+        flange_y=bolt_y + cfg["latch_flange_edge"],
+        z_flange=top + cfg["latch_preload"],
+        z_ceiling=top + rf.height_z,
+        z_top=top + rf.height_z + cfg["latch_top_t"],
+        bolt_x=(x0 + seat.shelf_front) / 2,
+        flange_x1=seat.shelf_front,
+    )
+
+
+def latch(chassis, rf, bolt, cfg, lay: LatchLayout, hole_d: float) -> Shape:
+    """The latch: a bridge over the body (top plate and two legs), a flange with a bolt hole on each side, and a
+    tab under the top plate in the top canal (fillets along X on its lower edges). Print it upside down."""
+    dx = lay.x1 - lay.x0
+    xc = (lay.x0 + lay.x1) / 2
+    top_plate = Pos(xc, 0, (lay.z_ceiling + lay.z_top) / 2) * Box(dx, 2 * lay.outer_y, lay.z_top - lay.z_ceiling)
+    part = top_plate
+    zf1 = lay.z_flange + cfg["latch_flange_t"]
+    for s in (1, -1):
+        leg_y = s * (lay.inner_y + lay.outer_y) / 2
+        part += Pos(xc, leg_y, (lay.z_flange + lay.z_ceiling) / 2) * Box(
+            dx, lay.outer_y - lay.inner_y, lay.z_ceiling - lay.z_flange
+        )
+        fy = s * (lay.inner_y + lay.flange_y) / 2
+        fx = (lay.x0 + lay.flange_x1) / 2
+        part += Pos(fx, fy, (lay.z_flange + zf1) / 2) * Box(
+            lay.flange_x1 - lay.x0, lay.flange_y - lay.inner_y, zf1 - lay.z_flange
+        )
+    l, w, h = cfg["rf_tab_l"], cfg["rf_tab_w"], cfg["rf_tab_h"]
+    tab = Pos(xc, 0, lay.z_ceiling - h / 2) * Box(l, w, h)
+    tab = fillet(tab.edges().filter_by(Axis.X).sort_by(Axis.Z)[:2], cfg["rf_tab_fillet"])
+    part += tab
+    for s in (1, -1):
+        part -= Pos(lay.bolt_x, s * lay.bolt_y, (lay.z_flange + zf1) / 2) * Cylinder(hole_d / 2, zf1 - lay.z_flange + 1)
+    return part
+
+
+def latch_holes(chassis, lay: LatchLayout, hole_d: float) -> list[Shape]:
+    """Through holes for the latch bolts in the shelf extension (car frame)."""
+    top, t = chassis.shelf_top_z, chassis.anchor.shelf_t
+    return [Pos(lay.bolt_x, s * lay.bolt_y, top - t / 2) * Cylinder(hole_d / 2, t + 1) for s in (1, -1)]
+
+
+def latch_grip(chassis, cfg) -> float:
+    """Flange, preload gap and shelf: the stack that the bolt and the nut hold before tightening."""
+    return cfg["latch_flange_t"] + cfg["latch_preload"] + chassis.anchor.shelf_t
+
+
+def latch_bolt(chassis, bolt, cfg, lay: LatchLayout, y: float, length: float) -> Shape:
+    """Reference envelope of one latch bolt: hex head (as its across-corners circle) on the flange, the shank, and the
+    nut under the shelf."""
+    corner = bolt.head_s / math.cos(math.pi / 6) / 2
+    z_head = lay.z_flange + cfg["latch_flange_t"]
+    z_shelf = chassis.shelf_top_z - chassis.anchor.shelf_t
+    nut_corner = bolt.nut_s / math.cos(math.pi / 6) / 2
+    ref = Pos(lay.bolt_x, y, z_head + bolt.head_k / 2) * Cylinder(corner, bolt.head_k)
+    ref += Pos(lay.bolt_x, y, z_head - length / 2) * Cylinder(bolt.thread_d / 2, length)
+    ref += Pos(lay.bolt_x, y, z_shelf - bolt.nut_m / 2) * Cylinder(nut_corner, bolt.nut_m)
+    return ref

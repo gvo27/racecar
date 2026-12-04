@@ -6,7 +6,7 @@ import math
 from build123d import Box, Cone, Pos, Rot
 
 from rccar_mech import checks
-from rccar_mech.frame_gates import _err, as_shape, by_label
+from rccar_mech.frame_gates import _disc, _err, _face_holds, _plane_face, as_shape, by_label
 from rccar_mech.gates import REGISTRY
 
 REF = "ref_rangefinder"
@@ -36,11 +36,16 @@ def seat_parts(asm, comp, cfg) -> dict:
     for s in above.solids() if above is not None else []:
         b = s.bounding_box()
         if b.max.X <= body.min.X + TOL:
-            out["stop"] = s
+            kind = "stop"
         elif b.min.X >= body.max.X - TOL:
-            out["lip"] = s
+            kind = "lip"
         elif b.min.X >= body.max.X - rf.canal_len - 1.0:
-            out["tab"] = s
+            kind = "tab"
+        else:
+            kind = f"unknown solid at x {b.center().X:.1f} y {b.center().Y:.1f}"
+        if kind in out:
+            kind = f"second {kind}"
+        out[kind] = s
     return out
 
 
@@ -52,6 +57,7 @@ def seat_findings(asm, comp, cfg) -> list[checks.Finding]:
         return [_err("MECH-SEAT", REF, "missing part")]
     found = seat_parts(asm, comp, cfg)
     out = [_err("MECH-SEAT", where, f"no {k} found above the shelf") for k in ("tab", "stop", "lip") if k not in found]
+    out += [_err("MECH-SEAT", where, f"{k} above the shelf") for k in found if k not in ("tab", "stop", "lip")]
     top, fit = ch.shelf_top_z, cfg["rf_fit"]
     if abs(body.min.Z - top) > TOL:
         out.append(_err("MECH-SEAT", REF, f"body bottom {body.min.Z:.2f}, not on the shelf top {top:.2f}"))
@@ -138,3 +144,138 @@ def _seat(ctx):
 @REGISTRY.gate("MECH-BEAM", roles=("rangefinder",), summary="the rangefinder beams are free of parts")
 def _beam(ctx):
     return beam_findings(ctx.asm, ctx.components, ctx.cfg)
+
+
+# ---- MECH-LATCH --------------------------------------------------------------------------------------------------
+LATCH = "latch"
+
+
+def _cut(shape, x0, x1, y0, y1, z0, z1):
+    return as_shape(shape.intersect(Pos((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2) * Box(x1 - x0, y1 - y0, z1 - z0)))
+
+
+def latch_measures(asm, comp, cfg) -> dict:
+    """Values measured on the model: the header gap, the leg gaps, the ceiling, the flange gap, the top tab, the bolt
+    axes (latch holes in line with shelf holes), the grip and the bolt length, the boxes of the latch and the shelf."""
+    parts, rf, ch, bolt = by_label(asm), comp["rangefinder"], comp["chassis"], comp["bolt.latch"]
+    latch, ref, anchor = parts.get(LATCH), parts.get(REF), parts.get(_anchor_label(cfg))
+    if latch is None or ref is None or anchor is None:
+        return {}
+    lb, top = latch.bounding_box(), ch.shelf_top_z
+    body = _cut(ref, lb.min.X, lb.max.X, -1000, 1000, -1000, 1000).bounding_box()
+    side = cfg["rf_header_side"]
+    y_lo, y_hi = (body.max.Y + TOL, 1000) if side > 0 else (-1000, body.min.Y - TOL)
+    header = _cut(ref, -1000, lb.min.X, y_lo, y_hi, -1000, 1000)
+    zm = (body.min.Z + body.max.Z) / 2
+    w = rf.canal_w_top / 2 + 0.5
+    roof = _cut(latch, lb.min.X, lb.max.X, w, body.max.Y - 0.5, zm, 1000)
+    ceiling = roof.bounding_box().min.Z if roof is not None else math.inf
+    # each leg over its full height: from the flange top to the ceiling, on its side of the top tab
+    z0 = lb.min.Z + cfg["latch_flange_t"] + TOL
+    sides = [_cut(latch, lb.min.X, lb.max.X, y0, y1, z0, ceiling - TOL) for y0, y1 in ((w, 1000), (-1000, -w))]
+    left, right = ([s.bounding_box()] if s is not None else [] for s in sides)
+    tab = _cut(latch, lb.min.X, lb.max.X, -w - 1, w + 1, ceiling - rf.canal_d - 0.5, ceiling)
+    lh = [h for h in checks.holes(latch) if abs(h.axis[2]) > 0.99]
+    ah = [h for h in checks.holes(anchor) if abs(h.axis[2]) > 0.99 and h.x > ch.center_x + ch.span / 2]
+    axes = [
+        (h.x, h.y)
+        for h in lh
+        if any(math.hypot(h.x - k.x, h.y - k.y) < TOL and abs(h.diameter - k.diameter) < TOL for k in ah)
+    ]
+    flange_top = max((h.z + h.depth / 2 for h in lh), default=lb.min.Z)
+    grip = flange_top - (top - ch.anchor.shelf_t)
+    shelf = _cut(anchor, -1000, 1000, -1000, 1000, top - ch.anchor.shelf_t, top).bounding_box()
+    return {
+        "latch_box": lb,
+        "shelf_box": shelf,
+        "body_top_z": body.max.Z,
+        "body_front_x": body.max.X,
+        "header_gap": lb.min.X - (header.bounding_box().max.X if header is not None else -math.inf),
+        "leg_gaps": [b.min.Y - body.max.Y for b in left] + [body.min.Y - b.max.Y for b in right],
+        "ceiling_z": ceiling,
+        "flange_gap": lb.min.Z - top,
+        "tab_box": tab.bounding_box() if tab is not None else None,
+        "bolt_axes": axes,
+        "flange_top_z": flange_top,
+        "grip": grip,
+        "bolt_length": bolt.length(grip),
+    }
+
+
+def latch_findings(asm, comp, cfg) -> list[checks.Finding]:
+    m = latch_measures(asm, comp, cfg)
+    if not m:
+        return [_err("MECH-LATCH", LATCH, "missing latch, rangefinder or anchor")]
+    rf, ch, bolt = comp["rangefinder"], comp["chassis"], comp["bolt.latch"]
+    out = []
+    g, lo, hi = m["header_gap"], cfg["latch_header_gap_min"], cfg["latch_header_gap_max"]
+    if not lo - TOL <= g <= hi + TOL:
+        out.append(_err("MECH-LATCH", LATCH, f"{g:.2f} mm in front of the header tab, need {lo} to {hi}"))
+    if len(m["leg_gaps"]) != 2:
+        out.append(_err("MECH-LATCH", LATCH, f"{len(m['leg_gaps'])} legs beside the body, need 2"))
+    for gap in m["leg_gaps"]:
+        if gap < cfg["rf_fit"] - TOL:
+            out.append(_err("MECH-LATCH", LATCH, f"leg {gap:.2f} from the body, need {cfg['rf_fit']}"))
+    if abs(m["ceiling_z"] - m["body_top_z"]) > TOL:
+        out.append(_err("MECH-LATCH", LATCH, f"ceiling {m['ceiling_z'] - m['body_top_z']:+.2f} from the body top"))
+    fg = m["flange_gap"]
+    if not TOL < fg <= cfg["latch_preload_max"] + TOL:
+        out.append(
+            _err(
+                "MECH-LATCH",
+                LATCH,
+                f"preload gap {fg:.2f} under the flanges, need > 0 and <= {cfg['latch_preload_max']}",
+            )
+        )
+    t = m["tab_box"]
+    if t is None:
+        out.append(_err("MECH-LATCH", LATCH, "no top tab under the ceiling"))
+    else:
+        h = m["ceiling_z"] - t.min.Z
+        reach = max(abs(t.min.Y), abs(t.max.Y)) + cfg["rf_tab_side_gap"]
+        if reach > rf.canal_width_at(h) / 2 + TOL:
+            out.append(
+                _err(
+                    "MECH-LATCH",
+                    LATCH,
+                    f"top tab reaches {reach:.2f} from the canal axis, canal half width {rf.canal_width_at(h) / 2:.2f}",
+                )
+            )
+        if h > rf.canal_d - cfg["rf_tab_top_gap"] + TOL:
+            out.append(_err("MECH-LATCH", LATCH, f"top tab {h:.2f} high, canal {rf.canal_d:.2f} deep"))
+        if t.min.X < m["body_front_x"] - rf.canal_len - TOL or t.max.X > m["body_front_x"] + TOL:
+            out.append(_err("MECH-LATCH", LATCH, "top tab outside the canal length"))
+    if len(m["bolt_axes"]) != 2:
+        out.append(_err("MECH-LATCH", LATCH, f"{len(m['bolt_axes'])} latch holes in line with a shelf hole, need 2"))
+    if m["bolt_length"] is None:
+        need = bolt.min_length(m["grip"])
+        out.append(_err("MECH-LATCH", LATCH, f"no store bolt for {need:.1f} mm (grip {m['grip']:.1f})"))
+    margin = cfg["latch_head_margin"]
+    head_r = bolt.head_s / math.cos(math.pi / 6) / 2 + margin
+    nut_r = bolt.nut_s / math.cos(math.pi / 6) / 2 + margin
+    parts = by_label(asm)
+    z_under = ch.shelf_top_z - ch.anchor.shelf_t
+    for x, y in m["bolt_axes"]:
+        p = (x, y, m["flange_top_z"])
+        f = _plane_face(parts[LATCH], (0, 0, 1), p)
+        if f is None or not _face_holds(f, _disc(p, (0, 0, 1), head_r)):
+            out.append(
+                _err("MECH-LATCH", f"bolt y {y:+.1f}", f"bolt head with its {margin} mm margin is not on the flange")
+            )
+        q = (x, y, z_under)
+        f = _plane_face(parts[_anchor_label(cfg)], (0, 0, -1), q)
+        if f is None or not _face_holds(f, _disc(q, (0, 0, -1), nut_r)):
+            out.append(
+                _err("MECH-LATCH", f"bolt y {y:+.1f}", f"nut with its {margin} mm margin is not on the shelf underside")
+            )
+    lb, sb = m["latch_box"], m["shelf_box"]
+    if lb.min.X < sb.min.X - TOL or lb.max.X > sb.max.X + TOL or lb.min.Y < sb.min.Y - TOL or lb.max.Y > sb.max.Y + TOL:
+        out.append(_err("MECH-LATCH", LATCH, "latch outside the shelf outline (top view)"))
+    return out
+
+
+@REGISTRY.gate(
+    "MECH-LATCH", roles=("chassis", "rangefinder", "bolt.latch"), summary="rangefinder latch: header gap, clamp, bolts"
+)
+def _latch(ctx):
+    return latch_findings(ctx.asm, ctx.components, ctx.cfg)
