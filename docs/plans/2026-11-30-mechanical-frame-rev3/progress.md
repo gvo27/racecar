@@ -11,8 +11,9 @@
 
 ### 2026-12-03 (DIN 433 chassis washer)
 - Goal: owner 2026-12-03: a small washer on each anchor-to-chassis bolt, clearance tests, no -Z growth, a labeled iso image for the owner check.
-- Owner approval of the feature change: the plan of 2026-12-03 (new feature `anchor-washer-din433`).
+- Owner approval of the feature change: the plan `docs/plans/2026-12-03-washer-rangefinder.md` (approved 2026-12-03, new feature `anchor-washer-din433`).
 - Done: `[anchor_bolts]` washer DIN 433 M4; shelf raise 1.0 mm (was 1.5) on both anchors; reusable suite `tests/suites/washer_clearance.py`; `render.Dim` labeled dimensions; `frame_rev3_anchor_washer_iso.png` in `mechanical/views/`.
+- Also in this change: `make pcb-views` renders only when `pcb/views` is stale. The KiCad render is not byte-stable, so each `make views` for this feature rewrote the PCB view without a board change. `.claude/rules/mechanical.md` names the views as a second exception to "do not commit generated files": the rule contradicted the views that this feature commits.
 - Verification run: `make mech-test` (206 passed), `make mech-check` frame_rev3, lock_coupon, lock_joint (exit 0), `make checks` (324 passed).
 - Commits: branch `mech-frame-rev3-build`.
 - Risk: the VM has 8 GB (about 5.6 GB in use): run mech-test and mech-check one after the other.
