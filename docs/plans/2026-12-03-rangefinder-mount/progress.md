@@ -2,9 +2,9 @@
 
 ## Current state
 - Verified now: the plan folder only. Base: `mech-frame-rev3-build` at 63ba13f (washer DIN 433, views with part STEP files).
-- Active feature: none
+- Active feature: `rf-facts` (under evaluation)
 - Blocker: none
-- Next step: feature `rf-facts`: write the facts test first.
+- Next step: feature-evaluator for `rf-facts`, then feature `front-shelf`.
 
 ## Session log
 
