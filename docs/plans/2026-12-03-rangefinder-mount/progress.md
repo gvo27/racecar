@@ -2,11 +2,19 @@
 
 ## Current state
 - Verified now: `rf-facts` facts and components (tests/test_rangefinder_facts.py, 6 passed). Base: `mech-frame-rev3-build` at 63ba13f (washer DIN 433, views with part STEP files).
-- Active feature: `rf-latch`. `rf-facts`, `front-shelf`, `rf-seat` are `passing`.
+- Active feature: `rf-latch` (under evaluation). `rf-facts`, `front-shelf`, `rf-seat` are `passing`.
 - Blocker: none
-- Next step: `rf-latch` (LatchSuite first, then the latch part and MECH-LATCH). Evaluator notes to take: seat_parts must report unknown or duplicate solids; extension 21.73 mm (finger room) for the owner report.
+- Next step: feature-evaluator for `rf-latch`, then `rf-integration` (labeled view with the extension 21.73 mm and its cause, reviews, PR status).
 
 ## Session log
+
+### 2026-12-03 (rf-latch)
+- Goal: feature `rf-latch`.
+- Done: LatchSuite first (5c08755, red), then the latch, its bolts and MECH-LATCH (843d1a8). Fixes found by the gates: the top canal cutter, the head margin at the end of the header range, the anchor hole count. Skill references: lessons 11 to 13, check-matrix rows (no skill-reviewer run: owner 2026-12-03).
+- Verification run: `build/verify-rf-latch-final.log` (23 gates, 255 tests, 325 checks).
+- Commits: 5c08755, 843d1a8.
+- Risk: the clamp force and the creep of the print are not checked; the header and canal values are scaled from the figure.
+- Next step: feature-evaluator for `rf-latch`.
 
 ### 2026-12-03 (front-shelf, rf-seat)
 - Goal: features `front-shelf` and `rf-seat`.
