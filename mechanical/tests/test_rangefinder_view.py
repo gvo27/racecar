@@ -33,6 +33,7 @@ def test_labels_carry_the_layout_values(view):
     assert f"header gap {cfg['latch_header_gap']:.1f}" in texts
     assert f"lip {cfg['rf_lip_h']:.1f}" in texts
     assert f"preload {cfg['latch_preload']:.1f}" in texts
+    assert f"tab {cfg['rf_tab_l']:.2f} x {cfg['rf_tab_w']:.2f} x {cfg['rf_tab_h']:.1f}" in texts
 
 
 def test_each_dimension_has_a_length(view):

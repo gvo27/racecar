@@ -5,6 +5,7 @@ Status: active
 ## Files
 - `features.json`: the scope and the status of each feature (the owner of the status).
 - `progress.md`: the current state and the session log.
+- `reviews.md`: the agent review findings and their results.
 - Approved plan with the owner answers of 2026-12-03: [`../2026-12-03-washer-rangefinder.md`](../2026-12-03-washer-rangefinder.md).
 
 ## Goal

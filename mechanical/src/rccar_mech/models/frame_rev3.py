@@ -383,6 +383,12 @@ def rangefinder_view(asm: Compound, cfg: dict) -> render.DimView | None:
             (6, -4, 0),
             (4, -4, -3),
         ),
+        render.Dim(
+            (lay.x_front - rf.canal_len + cfg["rf_tab_end_gap"], 0, top),
+            (lay.x_front - rf.canal_len + cfg["rf_tab_end_gap"] + cfg["rf_tab_l"], 0, top),
+            f"tab {cfg['rf_tab_l']:.2f} x {cfg['rf_tab_w']:.2f} x {cfg['rf_tab_h']:.1f} (top and bottom canal)",
+            (0, 0, -14),
+        ),
     ]
     title = "front anchor: rangefinder seat and latch (proposal)"
     return render.DimView("rangefinder", Compound(children=parts, label="rangefinder"), dims, RANGEFINDER_EYE, title)

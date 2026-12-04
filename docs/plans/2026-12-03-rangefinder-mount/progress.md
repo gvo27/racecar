@@ -4,7 +4,7 @@
 - Verified now: rf-facts, front-shelf, rf-seat, rf-latch passing. rf-integration: views, reviews and the full run at 5799b4f (build/verify-rf-integration.log).
 - Active feature: `rf-integration` (CI, evaluator, PR status).
 - Blocker: none
-- Next step: `rf-integration` (labeled view with the extension 21.73 mm and its cause, reviews, PR status).
+- Next step: feature-evaluator for `rf-integration` (round 2), then `make pr-status PR=39`.
 
 ## Session log
 
@@ -14,7 +14,7 @@
 - Verification run: build/verify-rf-integration.log (23 gates, 269 tests, 325 checks).
 - Commits: ac57938, 5799b4f.
 - Risk: see README "Open questions (owner)".
-- Next step: CI on #39, feature-evaluator, make pr-status.
+- Next step: feature-evaluator round 2, then `make pr-status PR=39`. Round 1 fixes: reviews.md, tab label, this line.
 
 ### 2026-12-03 (rf-latch)
 - Goal: feature `rf-latch`.
