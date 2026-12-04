@@ -1,0 +1,67 @@
+{
+  "plan": "rangefinder-mount",
+  "features": [
+    {
+      "id": "rf-facts",
+      "title": "Rangefinder and latch bolt facts and components",
+      "behavior": "Kind `rangefinder` (component `rangefinder`) and kind `bolt` (component `m3_through`) read their facts. Datasheet values are confirmed; the values scaled from the figure are assumed with a range.",
+      "verification": [
+        "make mech-test: exit 0. A test compares the body facts with the datasheet page 1 (52.17, 44.98, 24.03, 21.2, 10.6, 14.9, 18, 4.77 deg)",
+        "The bolt and nut sizes come from bd_warehouse (ISO 4017, ISO 4032 M3). The bolt length is a store length",
+        "The name rule: no model name in code or facts (`.claude/rules/rangefinder.md`)"
+      ],
+      "status": "not_started",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "front-shelf",
+      "title": "Front anchor shelf extension (minimum, +X only)",
+      "behavior": "The front anchor shelf extends along +X by the minimum for the rangefinder, its stops and the deck gap. Y and Z of the anchor do not change. The rear anchor is the owner anchor plus the washer raise only.",
+      "verification": [
+        "make mech-test: AnchorExtensionSuite bound to frame_rev3: Y and Z box unchanged, extension only +X, length = computed minimum (1 mm shorter fails), rear anchor unchanged, deck end gap >= 2.0",
+        "make mech-check MODEL=frame_rev3: MECH-ANCHOR passes (the extension band is checked)"
+      ],
+      "status": "not_started",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "rf-seat",
+      "title": "Rangefinder seat: canal tab, rear stop, front lip, beam",
+      "behavior": "The front anchor carries a 7.45 x 3.15 x 1.5 tab with a fillet along X in the bottom canal, a rear stop and a front lip below the apertures. The beam cone hits no part.",
+      "verification": [
+        "make mech-test: SensorSeatSuite and BeamSuite: tab fits the canal, stop and lip touch nothing, lip below the aperture, a tall lip fails, an off-center tab fails, a part in the beam fails",
+        "make mech-check MODEL=frame_rev3: MECH-SEAT and MECH-BEAM pass"
+      ],
+      "status": "not_started",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "rf-latch",
+      "title": "Rangefinder latch",
+      "behavior": "A bridge latch over the body in front of the header (2 to 4 mm), with a top-canal tab, a preload gap under each flange and an M3 through-bolt with a nut under the shelf (no washers).",
+      "verification": [
+        "make mech-test: LatchSuite: span clearance, header clearance in [2, 4] (1.5 and 4.5 fail), top tab in the canal, preload gap, store bolt length, nut and head with the 2 mm margin and wrench room, latch inside the shelf outline",
+        "make mech-check MODEL=frame_rev3: MECH-LATCH and MECH-PATH pass (the deck lifts past the rangefinder and the latch)"
+      ],
+      "status": "not_started",
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "id": "rf-integration",
+      "title": "Labeled view, views, reviews",
+      "behavior": "frame_rev3 writes a labeled iso view of the shelf, the seat and the latch. The views are current. The reviews ran.",
+      "verification": [
+        "make mech-build MODEL=frame_rev3 writes frame_rev3_rangefinder_iso.png with the extension length, deck gap, tab, stop, lip and header clearance",
+        "make views, make checks, CI pass; skill simplify, code-review, mech-reviewer findings fixed or answered",
+        "make pr-status with the changed view images"
+      ],
+      "status": "not_started",
+      "evidence": [],
+      "notes": ""
+    }
+  ]
+}
