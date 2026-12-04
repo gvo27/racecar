@@ -65,7 +65,8 @@ rf_beam_check = 300.0
 # latch (feature rf-latch): in front of the header tab by latch_header_gap (owner 2026-12-03: 2 to 4 mm). Wall of
 # the legs, top plate and flange thickness, flange edge past the bolt axis. latch_head_margin: free flange around the
 # bolt head (across corners) and the shelf underside around the nut.
-# latch_preload: gap under the flanges when the ceiling rests on the body (the bolts close it), up to latch_preload_max
+# latch_preload: gap under the flanges when the ceiling rests on the body (the bolts close it), up to latch_preload_max.
+# 0.1 mm keeps the flange root strain within snap_strain_max of print.toml (0.3 mm gave 5 %, mech-reviewer 2026-12-03)
 latch_header_gap = 3.0
 latch_header_gap_min = 2.0
 latch_header_gap_max = 4.0
@@ -74,7 +75,7 @@ latch_top_t = 2.5
 latch_flange_t = 3.0
 latch_flange_edge = 5.2
 latch_head_margin = 2.0
-latch_preload = 0.3
+latch_preload = 0.1
 latch_preload_max = 0.5
 
 # payload (car frame). Boards: center, turn about Z (0 = the board file frame), standoff height and diameter.
@@ -137,11 +138,12 @@ labels = [
 
 # assumed values that change the fit, and the gates that run again at both ends of their ranges (MECH-RANGE)
 range_checks = [
-    { file = "hardware.toml", table = "rangefinder_fit", key = "header_x1", gates = ["MECH-LATCH"] },
-    { file = "hardware.toml", table = "rangefinder_fit", key = "canal_len", gates = ["MECH-SEAT", "MECH-BEAM"] },
-    { file = "hardware.toml", table = "rangefinder_fit", key = "canal_d", gates = ["MECH-SEAT"] },
-    { file = "hardware.toml", table = "rangefinder_fit", key = "canal_w_top", gates = ["MECH-SEAT"] },
-    { file = "hardware.toml", table = "rangefinder_fit", key = "canal_w_bottom", gates = ["MECH-SEAT"] },
+    { file = "hardware.toml", table = "rangefinder_fit", key = "header_x0", gates = ["MECH-LOCK", "MECH-SEAT", "MECH-LATCH"] },
+    { file = "hardware.toml", table = "rangefinder_fit", key = "header_t", gates = ["MECH-LATCH"] },
+    { file = "hardware.toml", table = "rangefinder_fit", key = "canal_len", gates = ["MECH-SEAT", "MECH-BEAM", "MECH-LATCH"] },
+    { file = "hardware.toml", table = "rangefinder_fit", key = "canal_d", gates = ["MECH-SEAT", "MECH-LATCH"] },
+    { file = "hardware.toml", table = "rangefinder_fit", key = "canal_w_top", gates = ["MECH-SEAT", "MECH-LATCH"] },
+    { file = "hardware.toml", table = "rangefinder_fit", key = "canal_w_bottom", gates = ["MECH-SEAT", "MECH-LATCH"] },
     { file = "hardware.toml", table = "pcb_rev3_heights", key = "top", gates = ["MECH-FOV", "MECH-INTERFERE"] },
     { file = "hardware.toml", table = "pcb_rev3_heights", key = "bottom", gates = ["MECH-INTERFERE"] },
     { file = "hardware.toml", table = "pi5_heights", key = "top", gates = ["MECH-FOV", "MECH-INTERFERE"] },

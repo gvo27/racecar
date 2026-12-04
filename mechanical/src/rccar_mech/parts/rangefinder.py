@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from build123d import Axis, Box, Cylinder, Plane, Polygon, Pos, Shape, extrude, fillet
 
+from rccar_mech.gates import GateError
 from rccar_mech.parts import anchor as anchor_part
 
 
@@ -57,6 +58,8 @@ def hand_limit(rf, lock, cfg) -> float:
 def layout(chassis, lock, rf, cfg) -> SeatLayout:
     """The seat as far back as the deck gap (with the rear stop) and the hand zone of the front wing nuts permit; the
     shelf ends at the front lip. This gives the shortest extension."""
+    if cfg["rf_end"] != "front":
+        raise GateError(f"rf_end {cfg['rf_end']!r}: the seat layout supports only the front anchor")
     face = chassis.center_x + chassis.span / 2
     deck_end = chassis.center_x + cfg["deck_length"] / 2
     fit = cfg["rf_fit"]
@@ -178,7 +181,9 @@ def latch_layout(chassis, rf, bolt, cfg, seat: SeatLayout) -> LatchLayout:
 
 def latch(chassis, rf, bolt, cfg, lay: LatchLayout, hole_d: float) -> Shape:
     """The latch: a bridge over the body (top plate and two legs), a flange with a bolt hole on each side, and a
-    tab under the top plate in the top canal (fillets along X on its lower edges). Print it upside down."""
+    tab under the top plate in the top canal (fillets along X on its lower edges). Print it on its rear (x0) face: the
+    layers then lie in YZ planes, so the flange bending and the leg tension run along the layers (mech-reviewer
+    2026-12-03; upside down is the worst orientation, 271 mm2 of overhang)."""
     dx = lay.x1 - lay.x0
     xc = (lay.x0 + lay.x1) / 2
     top_plate = Pos(xc, 0, (lay.z_ceiling + lay.z_top) / 2) * Box(dx, 2 * lay.outer_y, lay.z_top - lay.z_ceiling)

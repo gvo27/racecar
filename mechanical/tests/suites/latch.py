@@ -146,3 +146,17 @@ class LatchSuite:
         assert any(
             "holes past the chassis face" in f.message for f in g.latch_findings(Compound(children=out), comp, cfg)
         )
+
+    def test_flange_strain_is_within_the_material_limit(self, latch_subject):
+        """Closing the preload gap bends each flange as a cantilever from the leg to the bolt: root strain
+        3 * gap * t / (2 * L^2) must stay within the material limit (mech-reviewer 2026-12-03: 0.3 mm gave 5 %)."""
+        asm, comp, cfg, g = latch_subject
+        m = g.latch_measures(asm, comp, cfg)
+        lever, t, gap = m["flange_lever"], m["flange_t"], m["flange_gap"]
+        assert m["flange_strain"] == pytest.approx(3 * gap * t / (2 * lever * lever))
+        assert m["flange_strain"] <= g.strain_max
+
+    def test_large_preload_gap_fails_the_strain(self, latch_subject):
+        _, comp, cfg, g = latch_subject
+        c = {**cfg, "latch_preload": 0.3}
+        assert any("strain" in f.message for f in g.latch_findings(g.rebuild(c), comp, c))

@@ -127,3 +127,43 @@ class SeatPartsSuite:
         block = Pos(seat.x_back + 2.0, 15.0, ch.shelf_top_z + 0.5) * Box(1.0, 1.0, 1.0)
         errs = g.seat_findings(SensorSeatSuite().with_anchor_change(seat_subject, add=block), comp, cfg)
         assert any("unknown solid" in f.message for f in errs)
+
+
+class SeatBadCasesSuite:
+    """More bad cases of the seat gate (mech-reviewer 2026-12-03). Each one changes the geometry, not the design
+    file, because the gate compares the geometry with the design file values."""
+
+    def run(self, seat_subject, add=None, cut=None):
+        _, comp, cfg, _, g = seat_subject
+        return g.seat_findings(SensorSeatSuite().with_anchor_change(seat_subject, add=add, cut=cut), comp, cfg)
+
+    def tab(self, seat_subject):
+        asm, comp, cfg, _, g = seat_subject
+        return g.seat_parts(asm, comp, cfg)["tab"].bounding_box()
+
+    def test_tab_without_fillet_fails(self, seat_subject):
+        t = self.tab(seat_subject)
+        sharp = Pos(t.center().X, t.center().Y, t.center().Z) * Box(t.size.X, t.size.Y, t.size.Z)
+        assert any("fillet" in f.message for f in self.run(seat_subject, add=sharp))
+
+    def test_tab_too_far_forward_fails(self, seat_subject):
+        """A tab 0.5 mm further forward lets the sensor slide forward until the canal end meets it."""
+        t = self.tab(seat_subject)
+        c = t.center()
+        cut = Pos(c.X, c.Y, c.Z) * Box(t.size.X + 0.02, t.size.Y + 0.2, t.size.Z)
+        moved = Pos(c.X + 0.5, c.Y, c.Z) * Box(t.size.X, t.size.Y, t.size.Z)
+        assert any("forward play" in f.message for f in self.run(seat_subject, add=moved, cut=cut))
+
+    def test_tab_too_tall_fails(self, seat_subject):
+        _, comp, _, _, _ = seat_subject
+        t = self.tab(seat_subject)
+        extra = comp["rangefinder"].canal_d - t.size.Z
+        c = t.center()
+        grow = Pos(c.X, c.Y, t.max.Z + extra / 2) * Box(t.size.X / 2, t.size.Y / 2, extra + 0.01)
+        assert any("deep" in f.message for f in self.run(seat_subject, add=grow))
+
+    def test_lip_on_the_lens_face_fails(self, seat_subject):
+        _, comp, _, seat, _ = seat_subject
+        ch = comp["chassis"]
+        grow = Pos(seat.lip_x0 - 0.125, 0, ch.shelf_top_z + 1) * Box(0.25 + 0.01, 10, 2)
+        assert any("from the lens face" in f.message for f in self.run(seat_subject, add=grow))

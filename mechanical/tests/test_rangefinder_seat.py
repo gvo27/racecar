@@ -4,7 +4,7 @@
 from types import SimpleNamespace
 
 import pytest
-from suites.sensor_seat import BeamSuite, SeatPartsSuite, SensorSeatSuite
+from suites.sensor_seat import BeamSuite, SeatBadCasesSuite, SeatPartsSuite, SensorSeatSuite
 
 from rccar_mech import models, rangefinder_gates
 from rccar_mech.models import frame_rev3 as model
@@ -32,6 +32,10 @@ class TestRangefinderBeam(BeamSuite):
 
 
 class TestRangefinderSeatParts(SeatPartsSuite):
+    pass
+
+
+class TestRangefinderSeatBadCases(SeatBadCasesSuite):
     pass
 
 

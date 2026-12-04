@@ -122,6 +122,10 @@ def remove_seat(local: Shape, chassis, seat_allowed: bool) -> tuple[Shape, list[
     low = checks.overlap(local, Pos(0, 500, -chassis.anchor.shelf_t - 500) * Box(1000, 1000, 1000))
     if low > checks.VOL_TOL:
         msgs.append(f"{low:.2f} mm3 of the shelf extension below the shelf (the chassis is there)")
+    half = chassis.anchor.shelf_x / 2  # the extension keeps the shelf width (STL x = car y)
+    wide = sum(checks._volume(box_cut(local, x=xs, y=(0.0, BIG))) for xs in ((half, BIG), (-BIG, -half)))
+    if wide > checks.VOL_TOL:
+        msgs.append(f"{wide:.2f} mm3 of the shelf extension outside the shelf width {chassis.anchor.shelf_x}")
     above = checks.overlap(local, _slab(0, 1000))
     if above > checks.VOL_TOL and not seat_allowed:
         msgs.append(

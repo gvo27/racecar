@@ -13,8 +13,10 @@ from rccar_mech.models import frame_rev3 as model
 def latch_subject():
     cfg = models.config("frame_rev3")
     facts, comp = model.resolve(cfg)
+    strain_max = facts["print.toml"]["material"]["snap_strain_max"]
     g = SimpleNamespace(
-        latch_findings=rangefinder_gates.latch_findings,
+        latch_findings=lambda a, c, k: rangefinder_gates.latch_findings(a, c, k, strain_max),
+        strain_max=strain_max,
         latch_measures=rangefinder_gates.latch_measures,
         removal_path=frame_gates.removal_path,
         rebuild=lambda c: model.assemble_all(comp, c, facts),

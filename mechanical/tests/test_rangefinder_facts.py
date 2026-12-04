@@ -43,7 +43,7 @@ def test_figure_values_are_assumed_with_ranges(facts, comp):
     hw = facts["hardware.toml"]
     assert "rangefinder_fit" in params.assumed(hw)
     fit = hw["rangefinder_fit"]
-    for key in ("header_x0", "header_x1", "canal_len", "canal_d", "canal_w_top", "canal_w_bottom"):
+    for key in ("header_x0", "header_t", "canal_len", "canal_d", "canal_w_top", "canal_w_bottom"):
         lo, hi = fit[f"{key}_range"]
         assert lo <= fit[key] <= hi, key
     r = comp["rangefinder"]

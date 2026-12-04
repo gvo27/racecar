@@ -326,13 +326,13 @@ source = "docs/datasheets/LIDAR-Lite LED v4 Instructions_EN-US.pdf page 1 (table
 
 [rangefinder_fit]
 # values scaled from the page 1 figure (vector lines: 3.092 pt/mm side view, 2.4906 pt/mm lens-face view).
-# header_x0, header_x1: faces of the 1.6 mm header tab, measured from the back face along X. The header tab is centered
-# in Z. canal: the cable-tie canal on the top and the bottom face, centered in Y, open at the lens face, canal_len long,
+# header_x0: rear face of the header tab, measured from the back face along X; header_t: its thickness (one position
+# and one thickness, so that MECH-RANGE moves the tab and does not change its thickness). The tab is centered in Z. canal: the cable-tie canal on the top and the bottom face, centered in Y, open at the lens face, canal_len long,
 # a V section canal_w_top wide at the face, canal_w_bottom at the full depth canal_d
 header_x0 = 5.51
 header_x0_range = [4.5, 6.5]
-header_x1 = 7.11
-header_x1_range = [6.1, 8.1]
+header_t = 1.6
+header_t_range = [1.4, 1.8]
 canal_len = 11.45
 canal_len_range = [10.5, 12.5]
 canal_d = 3.7

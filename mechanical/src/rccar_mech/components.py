@@ -367,7 +367,7 @@ class Rangefinder:
     divergence_deg: float
     mass_g: float
     header_x0: float
-    header_x1: float
+    header_t: float
     canal_len: float
     canal_d: float
     canal_w_top: float
@@ -376,6 +376,11 @@ class Rangefinder:
     @property
     def header_out(self) -> float:
         return self.overall_y - self.body_y
+
+    @property
+    def header_x1(self) -> float:
+        """Front face of the header tab from the back face."""
+        return self.header_x0 + self.header_t
 
     def canal_width_at(self, depth: float) -> float:
         """Width of the V canal at a depth below the face (linear from the top width to the bottom width)."""
@@ -439,7 +444,7 @@ def m3_through(facts: dict) -> ThroughBolt:
 
 COMPONENTS.contract(
     "rangefinder",
-    ("body_y", "height_z", "depth_x", "aperture_d", "divergence_deg", "header_x0", "header_x1", "canal_len", "canal_d"),
+    ("body_y", "height_z", "depth_x", "aperture_d", "divergence_deg", "header_x0", "header_t", "canal_len", "canal_d"),
 )
 COMPONENTS.contract("bolt", ("thread_d", "pitch", "clear_d", "head_s", "head_k", "nut_m", "nut_s", "lengths"))
 COMPONENTS.add("rangefinder", "rangefinder", rangefinder)

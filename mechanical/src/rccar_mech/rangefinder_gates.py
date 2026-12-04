@@ -39,7 +39,9 @@ def seat_parts(asm, comp, cfg) -> dict:
             kind = "stop"
         elif b.min.X >= body.max.X - TOL:
             kind = "lip"
-        elif b.min.X >= body.max.X - rf.canal_len - 1.0:
+        elif (
+            b.min.X >= body.max.X - rf.canal_len - 1.0
+        ):  # 1 mm window behind the canal end: a tab that sits too far back
             kind = "tab"
         else:
             kind = f"unknown solid at x {b.center().X:.1f} y {b.center().Y:.1f}"
@@ -169,7 +171,7 @@ def latch_measures(asm, comp, cfg) -> dict:
     ys = (body.max.Y + TOL, BIG) if side > 0 else (-BIG, body.min.Y - TOL)
     header = box_cut(ref, x=(-BIG, lb.min.X), y=ys)
     zm = (body.min.Z + body.max.Z) / 2
-    w = rf.canal_w_top / 2 + 0.5
+    w = rf.canal_w_top / 2 + 0.5  # 0.5 mm past the canal edge: the roof and the legs, not the top tab
     roof = box_cut(latch, x=lx, y=(w, body.max.Y - 0.5), z=(zm, BIG))
     ceiling = roof.bounding_box().min.Z if roof is not None else math.inf
     # each leg over its full height: from the flange top to the ceiling, on its side of the top tab
@@ -185,6 +187,12 @@ def latch_measures(asm, comp, cfg) -> dict:
         if any(math.hypot(h.x - k.x, h.y - k.y) < TOL and abs(h.diameter - k.diameter) < TOL for k in ah)
     ]
     flange_top = max((h.z + h.depth / 2 for h in lh), default=lb.min.Z)
+    # flange cantilever: from the outer face of the leg to the bolt axis; closing the preload gap bends it
+    outer = left[0].max.Y if left else lb.max.Y
+    lever = min((abs(y) for _, y in axes), default=outer) - outer
+    flange_t = flange_top - lb.min.Z
+    gap = lb.min.Z - top
+    strain = 3 * gap * flange_t / (2 * lever * lever) if lever > TOL else math.inf
     grip = flange_top - (top - ch.anchor.shelf_t)
     shelf = box_cut(anchor, z=(top - ch.anchor.shelf_t, top)).bounding_box()
     return {
@@ -195,7 +203,10 @@ def latch_measures(asm, comp, cfg) -> dict:
         "header_gap": lb.min.X - (header.bounding_box().max.X if header is not None else -math.inf),
         "leg_gaps": [b.min.Y - body.max.Y for b in left] + [body.min.Y - b.max.Y for b in right],
         "ceiling_z": ceiling,
-        "flange_gap": lb.min.Z - top,
+        "flange_gap": gap,
+        "flange_lever": lever,
+        "flange_t": flange_t,
+        "flange_strain": strain,
         "tab_box": tab.bounding_box() if tab is not None else None,
         "bolt_axes": axes,
         "extension_holes": len(ah),
@@ -205,7 +216,8 @@ def latch_measures(asm, comp, cfg) -> dict:
     }
 
 
-def latch_findings(asm, comp, cfg) -> list[checks.Finding]:
+def latch_findings(asm, comp, cfg, strain_max: float) -> list[checks.Finding]:
+    """MECH-LATCH on the measured values. strain_max: the bending strain limit of the print material."""
     m = latch_measures(asm, comp, cfg)
     if not m:
         return [_err("MECH-LATCH", LATCH, "missing latch, rangefinder or anchor")]
@@ -230,6 +242,9 @@ def latch_findings(asm, comp, cfg) -> list[checks.Finding]:
                 f"preload gap {fg:.2f} under the flanges, need > 0 and <= {cfg['latch_preload_max']}",
             )
         )
+    if m["flange_strain"] > strain_max + 1e-9:
+        msg = f"flange strain {m['flange_strain'] * 100:.1f} % to close the {fg:.2f} mm gap (lever {m['flange_lever']:.2f}), limit {strain_max * 100:.1f} %"
+        out.append(_err("MECH-LATCH", LATCH, msg))
     t = m["tab_box"]
     if t is None:
         out.append(_err("MECH-LATCH", LATCH, "no top tab under the ceiling"))
@@ -275,4 +290,4 @@ def latch_findings(asm, comp, cfg) -> list[checks.Finding]:
     "MECH-LATCH", roles=("chassis", "rangefinder", "bolt.latch"), summary="rangefinder latch: header gap, clamp, bolts"
 )
 def _latch(ctx):
-    return latch_findings(ctx.asm, ctx.components, ctx.cfg)
+    return latch_findings(ctx.asm, ctx.components, ctx.cfg, ctx.facts["print.toml"]["material"]["snap_strain_max"])
