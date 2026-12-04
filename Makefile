@@ -60,7 +60,7 @@ EXTRA_REPOS :=
 COMPOSE  := docker compose -f deploy/car/compose.yaml --env-file deploy/car/.env.generated
 
 .DEFAULT_GOAL := help
-.PHONY: help open close context checks msgs-sync config-check plugins-reset check-host setup clean build pcb-rules pcb-sch pcb-all flash monitor fw-image config models compiledb unit check-dev dev-setup \
+.PHONY: help open close context checks netplan netplan-check msgs-sync config-check plugins-reset check-host setup clean build pcb-rules pcb-sch pcb-all flash monitor fw-image config models compiledb unit check-dev dev-setup \
         ros-image ros-test ros-test-image ros-test-run ros-shell car-up car-down car-ps car-logs car-pull \
         car-shutdown install-host teleop calibrate tune test rangefinder viz lidar-imu lidar-snapshot lidar-record mcu unit-run \
         drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-release erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom \
@@ -122,6 +122,14 @@ config:          ## render deploy/car/.env.generated from .env + tuning.toml [pl
 	@docker image inspect $(ROS_IMAGE) >/dev/null 2>&1 || { echo "image $(ROS_IMAGE) missing: run make ros-image"; exit 1; }
 	docker run --rm --user $(shell id -u):$(shell id -g) -v "$(CURDIR)":/work -w /work $(ROS_IMAGE) \
 	  python3 deploy/render_env.py --repo-dir "$(CURDIR)" --dialout-gid $(DIALOUT_GID)
+
+netplan:         ## install Pi network profile PROFILE (deploy/car/netplan/<PROFILE>.yaml.in); asks Wi-Fi credentials + sudo, backs up /etc/netplan, rolls back without confirmation (docs/setup.md)
+	@test -n "$(PROFILE)" || { echo "usage: make netplan PROFILE=<name>; profiles:"; uv run --no-project python deploy/netplan_profile.py --list; exit 1; }
+	uv run --no-project python deploy/netplan_profile.py $(PROFILE)
+
+netplan-check:   ## render + check network profile PROFILE with netplan generate in a temp root; asks values, changes nothing, no root
+	@test -n "$(PROFILE)" || { echo "usage: make netplan-check PROFILE=<name>"; exit 1; }
+	uv run --no-project python deploy/netplan_profile.py --check $(PROFILE)
 
 config-check: config  ## render the env file, then validate deploy/car/compose.yaml (docker compose config -q); starts no car service
 	$(COMPOSE) config -q && echo "config-check: compose file OK"

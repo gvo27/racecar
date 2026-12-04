@@ -1,0 +1,26 @@
+# DRAFT: not confirmed. deploy/netplan_profile.py refuses this profile while this line is here.
+# Profile hotspot-eth-lidar: wlan0 = mobile hotspot (internet), eth0 = LiDAR only.
+# Before use: confirm the LiDAR Ethernet addressing (DHCP from the LiDAR, or a static
+# address on its subnet) in the vendor manual or on the bench, then remove the DRAFT line.
+network:
+  version: 2
+  ethernets:
+    eth0:
+      renderer: networkd
+      optional: true
+      dhcp4: true
+      dhcp4-overrides: {use-routes: false, use-dns: false}
+      link-local: []
+  wifis:
+    wlan0:
+      renderer: NetworkManager
+      optional: true
+      dhcp4: true
+      regulatory-domain: "US"
+      access-points:
+        ${HOTSPOT_SSID}:
+          auth:
+            key-management: "psk"
+            password: ${HOTSPOT_PSK}
+          networkmanager:
+            name: "rccar-hotspot"

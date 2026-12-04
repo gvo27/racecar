@@ -1,0 +1,38 @@
+# Profile car-wifi. Install: make netplan PROFILE=car-wifi (docs/setup.md, "Pi network").
+# eth0: internet fallback (lab LAN or laptop connection sharing), route metric 100.
+# wlan0 (NetworkManager): home Wi-Fi first, then the LiDAR AP, else no Wi-Fi.
+# Home Wi-Fi metric 50 wins over eth0. The LiDAR AP never gets the default route.
+network:
+  version: 2
+  ethernets:
+    eth0:
+      renderer: networkd
+      optional: true
+      dhcp4: true
+      dhcp6: true
+      dhcp4-overrides: {route-metric: 100}
+      dhcp6-overrides: {route-metric: 100}
+  wifis:
+    wlan0:
+      renderer: NetworkManager
+      optional: true
+      dhcp4: true
+      regulatory-domain: "US"
+      access-points:
+        ${HOME_SSID}:
+          auth:
+            key-management: "psk"
+            password: ${HOME_PSK}
+          networkmanager:
+            name: "rccar-home"
+            passthrough:
+              connection.autoconnect-priority: "100"
+              ipv4.route-metric: "50"
+              ipv6.route-metric: "50"
+        ${LIDAR_SSID}:
+          networkmanager:
+            name: "rccar-lidar"
+            passthrough:
+              connection.autoconnect-priority: "10"
+              ipv4.never-default: "true"
+              ipv6.never-default: "true"
