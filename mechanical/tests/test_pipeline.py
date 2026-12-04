@@ -132,3 +132,21 @@ def test_imgdiff_ignores_render_noise_and_finds_a_change(tmp_path):
     assert cli.main(["imgdiff", str(paths["a"]), str(paths["b"])]) == 0
     assert cli.main(["imgdiff", str(paths["a"]), str(paths["c"])]) == 1
     assert cli.main(["imgdiff", str(paths["a"]), str(paths["a"])]) == 0
+
+
+def test_diff_finds_a_moved_pocket_with_the_same_volume(tmp_path):
+    """A label pocket moved on a part: same volume, same box, same holes. The shape compare must still see it."""
+    from build123d import Box, Compound, Pos
+
+    def plate(x):
+        p = Box(40, 20, 4) - Pos(x, 0, 1.5) * Box(6, 4, 1)
+        p.label = "deck"
+        return Compound(children=[p])
+
+    export.write_step(plate(-8), tmp_path / "a.step")
+    export.write_step(plate(8), tmp_path / "b.step")
+    export.write_step(plate(-8), tmp_path / "c.step")
+    d = diff.diff(tmp_path / "a.step", tmp_path / "b.step")
+    assert d["volume_delta"] == pytest.approx(0.0, abs=1e-6) and not d["same"]
+    assert d["parts_changed"] == ["deck"]
+    assert diff.diff(tmp_path / "a.step", tmp_path / "c.step")["same"]

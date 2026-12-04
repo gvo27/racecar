@@ -250,10 +250,13 @@ CAD_VIEWS = uv run --no-project python scripts/cad_views.py
 
 views: mech-views pcb-views  ## write the CAD views (mechanical/views, pcb/views) and their input stamps; run before each push of a CAD change
 
-mech-views:      ## build each model of VIEW_MODELS, copy <model>.step (assembly), <model>_<part>.step (each printed part), <model>_iso.png and the dimensioned <model>_<view>_iso.png to mechanical/views/
+mech-views:      ## build each model of VIEW_MODELS, copy <model>.step (assembly), <model>_<part>.step (each printed part), <model>_iso.png and the dimensioned <model>_<view>_iso.png to mechanical/views/; a file with the same geometry (STEP) or the same pixels (PNG) stays, so git does not get new bytes for no change
 	@mkdir -p mechanical/views
 	@for m in $(VIEW_MODELS); do $(MAKE) --no-print-directory mech-build MODEL=$$m >/dev/null || exit 1; \
-	  cp $(MECH_OUT)/$$m/$$m.step $(MECH_OUT)/$$m/$$m\_*.step $(MECH_OUT)/$$m/$$m*_iso.png mechanical/views/ && echo "mech-views: $$m"; done
+	  for f in $(MECH_OUT)/$$m/$$m.step $(MECH_OUT)/$$m/$$m\_*.step $(MECH_OUT)/$$m/$$m*_iso.png; do \
+	    t=mechanical/views/$$(basename $$f); case $$f in *.png) c=imgdiff;; *) c=diff;; esac; \
+	    if [ -f $$t ] && $(MECH_RUN) python -m rccar_mech $$c "$$f" "$(CURDIR)/$$t" >/dev/null 2>&1; then :; else cp $$f $$t; echo "mech-views: $$t"; fi; \
+	  done; done
 	$(CAD_VIEWS) stamp mechanical/views $(MECH_VIEW_INPUTS)
 
 pcb-views: _kicad-cfg  ## render an iso PNG of each board of VIEW_BOARDS to pcb/views/<board>_iso.png (kicad-cli pcb render); skipped when the folder is current (the render is not byte-stable)
