@@ -1,13 +1,13 @@
 """Components of the rev3 frame. Each one reads its facts (hardware.toml, print.toml, the board file, bd_warehouse)
 and meets the contract of its kind (gates.Components). A profile selects them by role. Units mm.
 
-Kinds: lock (a deck stud lock), screw (a sensor screw), sensor, chassis, board, connector.
+Kinds: lock (a deck stud lock), screw (a sensor screw), sensor, chassis, board, connector, rangefinder, bolt.
 """
 
 import dataclasses
 from dataclasses import dataclass
 
-from bd_warehouse.fastener import CounterSunkScrew, HexHeadScrew, HexNut, PlainWasher
+from bd_warehouse.fastener import CounterSunkScrew, HexHeadScrew, HexNut, PlainWasher, SocketHeadCapScrew
 
 from rccar_mech import kicad, params, refs
 from rccar_mech.gates import COMPONENTS
@@ -338,3 +338,92 @@ COMPONENTS.add("board", "pcb_rev3", pcb_rev3)
 COMPONENTS.add("board", "pi5", pi5)
 COMPONENTS.add("connector", "jst_xh", jst_xh)
 COMPONENTS.add("connector", "usb_a_rj45", usb_a_and_rj45)
+
+
+@dataclass(frozen=True)
+class Rangefinder:
+    """The rangefinder lying with its lens face forward (+X): body_y along Y without the header tab, height_z, depth_x
+    along the beam. Header tab and canal positions from the back face (x = 0 at the back face)."""
+
+    name: str
+    overall_y: float
+    body_y: float
+    header_h: float
+    height_z: float
+    lens_d: float
+    lens_pitch: float
+    depth_x: float
+    aperture_d: float
+    divergence_deg: float
+    mass_g: float
+    header_x0: float
+    header_x1: float
+    canal_len: float
+    canal_d: float
+    canal_w_top: float
+    canal_w_bottom: float
+
+    @property
+    def header_out(self) -> float:
+        return self.overall_y - self.body_y
+
+    def canal_width_at(self, depth: float) -> float:
+        """Width of the V canal at a depth below the face (linear from the top width to the bottom width)."""
+        return self.canal_w_top - (self.canal_w_top - self.canal_w_bottom) * depth / self.canal_d
+
+
+def rangefinder(facts: dict) -> Rangefinder:
+    hw = _hw(facts)
+    body = {k: v for k, v in hw["rangefinder_body"].items() if k not in ("status", "source")}
+    fit = {k: v for k, v in hw["rangefinder_fit"].items() if k not in ("status", "source") and not k.endswith("_range")}
+    return Rangefinder("rangefinder", **body, **fit)
+
+
+@dataclass(frozen=True)
+class ThroughBolt:
+    """A socket head bolt down through a printed part and a shelf, held by a hex nut below (bd_warehouse sizes)."""
+
+    name: str
+    thread_d: float
+    pitch: float
+    clear_d: float
+    head_d: float
+    head_k: float
+    nut_m: float
+    nut_s: float
+    lengths: tuple[float, ...]
+
+    def min_length(self, grip: float) -> float:
+        """Shortest bolt for a grip: the full nut thread + 2 pitches."""
+        return grip + self.nut_m + 2 * self.pitch
+
+    def length(self, grip: float) -> float | None:
+        need = self.min_length(grip)
+        return next((x for x in sorted(self.lengths) if x >= need - 1e-9), None)
+
+
+def m3_through(facts: dict) -> ThroughBolt:
+    lb = _hw(facts)["latch_bolt"]
+    t = lb["thread"]
+    screw = SocketHeadCapScrew(t, 10, "iso4762", simple=True).screw_data
+    nut = HexNut(t, "iso4032", simple=True).nut_data
+    return ThroughBolt(
+        "m3_through",
+        _thread_d(t),
+        _pitch(t),
+        lb["clear_d"],
+        screw["dk"],
+        screw["k"],
+        nut["m"],
+        nut["s"],
+        tuple(lb["lengths"]),
+    )
+
+
+COMPONENTS.contract(
+    "rangefinder",
+    ("body_y", "height_z", "depth_x", "aperture_d", "divergence_deg", "header_x0", "header_x1", "canal_len", "canal_d"),
+)
+COMPONENTS.contract("bolt", ("thread_d", "pitch", "clear_d", "head_d", "head_k", "nut_m", "nut_s", "lengths"))
+COMPONENTS.add("rangefinder", "rangefinder", rangefinder)
+COMPONENTS.add("bolt", "m3_through", m3_through)
