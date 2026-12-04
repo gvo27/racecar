@@ -178,14 +178,14 @@ The tool is a *route metric*: a priority number on a default route. The lowest n
 | wlan0 | Mapper AP (`SLAMWARE-...`, open) | 2nd (priority 10) | Never |
 | eth0 | Lab LAN or laptop connection sharing | Always when cabled | Yes, metric 100 (fallback) |
 
-NetworkManager uses the priority when it starts a connection. It does not leave a working Mapper connection when the home AP comes into range. Profile `hotspot-eth-lidar` (wlan0 = mobile hotspot, eth0 = Mapper) is a draft: the script refuses it until the Ethernet addressing of the Mapper is confirmed.
+NetworkManager uses the priority when it starts a connection. It does not leave a working Mapper connection when the home AP comes into range. Profile `hotspot-eth-lidar` (wlan0 = mobile hotspot, eth0 = Mapper) is a draft: `make netplan` refuses it until the Ethernet addressing of the Mapper is confirmed. `make netplan-check` accepts it.
 
 ```sh
 make netplan-check PROFILE=car-wifi   # ask the values, check with netplan generate; changes nothing, no root
 make netplan PROFILE=car-wifi         # install; asks for sudo
 ```
 
-`make netplan` backs up `/etc/netplan/*.yaml` to `~/.local/state/rccar/netplan-backup/<time>/` (outside the repo, mode 600). Then it installs `/etc/netplan/90-rccar.yaml`, removes the other files, disables the cloud-init network config, and runs `netplan apply`. Type `y` within 120 s to keep the result. Else the script restores the backup. Run it over the eth0 cable, not over SSH on Wi-Fi: the Wi-Fi link drops while wlan0 changes renderer. To go back to an old config by hand, copy a backup file to `/etc/netplan/` (`sudo install -m 600`), remove `90-rccar.yaml` and run `sudo netplan apply`.
+`make netplan` backs up `/etc/netplan/*.yaml` to `~/.local/state/rccar/netplan-backup/<time>/` (outside the repo, mode 600). First it stops if NetworkManager does not run or if your SSH session uses wlan0. Then it installs `/etc/netplan/90-rccar.yaml`, removes the other files, disables the cloud-init network config, and runs `netplan apply`. Type `y` within 120 s to keep the result. Else the script restores the backup. Run it over the eth0 cable, not over SSH on Wi-Fi: the Wi-Fi link drops while wlan0 changes renderer. To go back to an old config by hand, copy a backup file to `/etc/netplan/` (`sudo install -m 600`), remove `90-rccar.yaml` and run `sudo netplan apply`.
 
 Checks (all read-only):
 

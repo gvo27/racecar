@@ -75,3 +75,28 @@ def test_unknown_profile_is_refused():
 def test_path_in_profile_name_is_refused():
     with pytest.raises(n.ProfileError):
         n.load_template(PROFILES, '../car/netplan/car-wifi')
+
+
+def test_render_keeps_non_ascii_ssid_literal():
+    assert n.render('s: $HOTSPOT_SSID\n', {'HOTSPOT_SSID': 'Phone 📱'}) == 's: "Phone 📱"\n'
+
+
+def test_same_ssid_for_two_networks_is_refused():
+    with pytest.raises(n.ProfileError, match='same SSID'):
+        n.check_values({'HOME_SSID': 'Net', 'HOME_PSK': 'password123', 'LIDAR_SSID': 'Net'})
+
+
+def test_different_ssids_are_accepted():
+    n.check_values({'HOME_SSID': 'Home', 'HOME_PSK': 'password123', 'LIDAR_SSID': 'SLAMWARE-X'})
+
+
+@pytest.mark.parametrize('answer,keep', [('y\n', True), ('Yes\n', True), (' Y \n', True),
+                                         ('\n', False), ('n\n', False), ('', False)])
+def test_confirmation_answer(answer, keep):
+    assert n.is_yes(answer) is keep
+
+
+def test_ssh_over_wlan0_is_detected():
+    assert n.ssh_over('192.0.2.5 5000 198.51.100.20 22', ['198.51.100.20'])
+    assert not n.ssh_over('192.0.2.5 5000 203.0.113.7 22', ['198.51.100.20'])
+    assert not n.ssh_over('', ['198.51.100.20'])

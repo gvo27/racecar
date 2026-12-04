@@ -1,6 +1,6 @@
 # Plan: netplan profiles for the car Pi
 
-Status: active
+Status: active (step 5 is user-run on the Pi)
 
 ## Problem
 The Pi Wi-Fi config is two merged files: `50-cloud-init.yaml` (home Wi-Fi) and `60-mapper.yaml` (the LiDAR AP, metrics). Netplan on networkd has no access-point priority. When both APs are in range, `wpa_supplicant` picks one by its own ranking. So the Pi can join the LiDAR AP at home and lose internet. The config is also not in version control.

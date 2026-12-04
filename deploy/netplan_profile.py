@@ -9,17 +9,19 @@ A field that ends in _PSK is a password: it is not shown and is asked two times.
 Steps:
   1. Ask and check the values. Render the profile.
   2. Check the result with "netplan generate --root-dir" in a private temp folder (no root).
-     --check stops here and changes nothing.
+     --check stops here and changes nothing. It also accepts a DRAFT profile.
+     Before step 3: NetworkManager must run, and the SSH session must not use wlan0.
   3. Back up /etc/netplan/*.yaml to ~/.local/state/rccar/netplan-backup/<time>/ (mode 600).
   4. Install /etc/netplan/90-rccar.yaml, remove the other files, disable the cloud-init
      network config, and run "netplan apply".
-  5. Ask for confirmation. With no "y" in 120 s, restore the backup and run "netplan apply".
+  5. Ask for confirmation. Without "y" in 120 s, restore the backup and run "netplan apply".
 Steps 3-5 use sudo. Standard library only.
 """
 
 import argparse
 import getpass
 import json
+import os
 import re
 import select
 import shutil
@@ -77,9 +79,41 @@ def check_value(field, value):
         raise ProfileError(f'{field}: an SSID has 1-32 bytes and no control characters')
 
 
+def check_values(values):
+    ssids = [v for k, v in values.items() if k.endswith('_SSID')]
+    if len(ssids) != len(set(ssids)):
+        raise ProfileError('two networks have the same SSID. Each network needs its own SSID.')
+
+
 def render(template, values):
     # JSON strings are valid YAML double-quoted scalars, so quotes, colons and # stay literal.
-    return string.Template(template).substitute({k: json.dumps(v) for k, v in values.items()})
+    # ensure_ascii=False: YAML cannot decode the surrogate pairs that JSON uses for emoji.
+    return string.Template(template).substitute(
+        {k: json.dumps(v, ensure_ascii=False) for k, v in values.items()})
+
+
+def is_yes(answer):
+    return answer.strip().lower() in ('y', 'yes')
+
+
+def ssh_over(ssh_connection, addresses):
+    """True if the SSH session (value of $SSH_CONNECTION) ends on one of the addresses."""
+    parts = ssh_connection.split()
+    return len(parts) == 4 and parts[2] in addresses
+
+
+def wlan0_addresses():
+    r = subprocess.run(['ip', '-o', 'addr', 'show', 'dev', 'wlan0'], check=False, capture_output=True, text=True)
+    return [w.split('/')[0] for line in r.stdout.splitlines() for w in line.split()[3:4]]
+
+
+def preflight():
+    """Refuse a change that cannot work or that cuts off this session."""
+    if not shutil.which('nmcli') or subprocess.run(
+            ['systemctl', 'is-active', '--quiet', 'NetworkManager'], check=False).returncode != 0:
+        raise ProfileError('NetworkManager is not installed or not running. wlan0 needs it.')
+    if ssh_over(os.environ.get('SSH_CONNECTION', ''), wlan0_addresses()):
+        raise ProfileError('this SSH session uses wlan0, which the change drops. Use the eth0 cable or a console.')
 
 
 def ask(field):
@@ -90,7 +124,7 @@ def ask(field):
                 print('ERROR: the two values are not the same. Try again.')
                 continue
         else:
-            value = input(f'{field}: ').strip()
+            value = input(f'{field}: ')
         try:
             check_value(field, value)
             return value
@@ -146,13 +180,12 @@ def restore(saved, cloud_off_existed):
 
 
 def confirmed(seconds=CONFIRM_SECONDS):
-    print(f'Keep this network config? Type y and Enter within {seconds} s. Else it is rolled back.')
+    print(f'Keep this network config? Type y and Enter within {seconds} s. Any other answer rolls it back.')
     end = time.monotonic() + seconds
     while (left := end - time.monotonic()) > 0:
         ready, _, _ = select.select([sys.stdin], [], [], left)
         if ready:
-            line = sys.stdin.readline()
-            return line.strip().lower() == 'y'  # EOF ('') = session lost = roll back
+            return is_yes(sys.stdin.readline())  # EOF ('') = session lost = roll back
     return False
 
 
@@ -166,14 +199,16 @@ def main(argv=None):
         print('\n'.join(list_profiles()))
         return 0 if a.list else 2
     try:
-        template = load_template(PROFILES, a.profile)
+        template = load_template(PROFILES, a.profile, allow_draft=a.check)
         values = {f: ask(f) for f in fields(template)}
+        check_values(values)
         text = render(template, values)
         with tempfile.TemporaryDirectory(prefix='rccar-netplan-') as tmp:
             rendered = netplan_check(text, tmp)
             print(f'OK   netplan generate accepts profile {a.profile}')
             if a.check:
                 return 0
+            preflight()
             signal.signal(signal.SIGHUP, signal.SIG_IGN)  # a lost SSH session must not stop the rollback
             dest = BACKUP_ROOT / time.strftime('%Y%m%d-%H%M%S')
             saved = backup(dest)
@@ -186,7 +221,13 @@ def main(argv=None):
             except (subprocess.CalledProcessError, KeyboardInterrupt):
                 keep = False
             if not keep:
-                restore(saved, cloud_off_existed)
+                try:
+                    restore(saved, cloud_off_existed)
+                except subprocess.CalledProcessError as e:
+                    print(f'ERROR: rollback failed at: {" ".join(map(str, e.cmd))}. Backup: {dest}. '
+                          f'Copy its files to /etc/netplan/ (sudo install -m 600), remove {TARGET.name}, '
+                          'run sudo netplan apply.', file=sys.stderr)
+                    return 1
                 print(f'WARN rolled back to the backup in {dest}')
                 return 1
             print(f'OK   profile {a.profile} is active: {TARGET}')
