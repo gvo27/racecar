@@ -168,97 +168,40 @@ Software name: *lidar* (topics `/rccar/lidar/*`, `/rccar/mapper/*`). Datasheet d
 
 **Networking (novice notes).** A Wi-Fi radio is either a *station* (it joins the network of another device) or an *access point* (AP, it offers a network). The Mapper is an AP named `SLAMWARE-xxxxxx` at 192.168.11.1. (Bench-confirmed: `nc -vz 192.168.11.1 1445` succeeded on this unit. The `opensw` default of 192.168.11.11 does not apply.) The `wlan0` interface of the Pi joins it as a station. At the lab, `eth0` stays on the LAN. The *default route* is where the Pi sends traffic for any address that has no specific route (the internet). The Mapper network has no internet. So it must not win the default route at the lab. If it does, `apt`, `docker pull` and SSH-by-name break.
 
-The tool is a *route metric*: a priority number on a default route. The lowest number wins. We give `eth0` 100 and `wlan0` 600 (for any SSID). At the lab, both interfaces exist and `eth0` (100) wins. The Pi still reaches the 192.168.11.0/24 subnet of the Mapper over `wlan0`. At home, there is no cable, so `wlan0` is the only default route and home internet works. (At the lab without `eth0`, the only default route is through the Mapper, which has no internet. This is harmless while driving.)
+The tool is a *route metric*: a priority number on a default route. The lowest number wins. Netplan on the networkd renderer has no priority between saved SSIDs. So with the home AP and the Mapper AP both in range, `wpa_supplicant` picks one by its own ranking, and the Pi can join the Mapper at home and lose internet. For this reason wlan0 uses the NetworkManager renderer, which has a priority for each SSID. eth0 stays on networkd.
 
-Netplan merges every `/etc/netplan/*.yaml` file *per interface*. So a setting in one file applies to that interface for all SSIDs. An earlier version of this doc dropped routes/DNS on `wlan0`. That also removed internet on the home Wi-Fi. Use a separate file `/etc/netplan/60-mapper.yaml` (run `sudo chmod 600` on it). It only adds metrics and the SSID of the Mapper. DHCP and the home SSID stay in `50-cloud-init.yaml`. (cloud-init may regenerate that file. Our file is not touched.)
+**Pi network profiles.** The templates are in `deploy/car/netplan/`. The Wi-Fi credentials are not in the repo: `make netplan` asks for them at run time. Profile `car-wifi`:
 
-```yaml
-network:
-  version: 2
-  ethernets:
-    eth0:
-      dhcp4-overrides: {route-metric: 100}   # lab LAN wins when cabled
-      dhcp6-overrides: {route-metric: 100}   # must equal dhcp4 (eth0 has dhcp6: true in 50-cloud-init)
-  wifis:
-    wlan0:
-      dhcp4-overrides: {route-metric: 600}   # any Wi-Fi (home or Mapper) loses to eth0
-      dhcp6-overrides: {route-metric: 600}
-      access-points:
-        "SLAMWARE-D22981": {}                # this unit's SSID; yours: label or laptop Wi-Fi list (open; add password: if set)
-```
+| Interface | Network | Join order | Default route |
+|---|---|---|---|
+| wlan0 | Home Wi-Fi | 1st (priority 100) | Yes, metric 50 |
+| wlan0 | Mapper AP (`SLAMWARE-...`, open) | 2nd (priority 10) | Never |
+| eth0 | Lab LAN or laptop connection sharing | Always when cabled | Yes, metric 100 (fallback) |
+
+NetworkManager uses the priority when it starts a connection. It does not leave a working Mapper connection when the home AP comes into range. Profile `hotspot-eth-lidar` (wlan0 = mobile hotspot, eth0 = Mapper) is a draft: `make netplan` refuses it until the Ethernet addressing of the Mapper is confirmed. `make netplan-check` accepts it.
 
 ```sh
-sudo chmod 600 /etc/netplan/60-mapper.yaml
-sudo netplan try
+make netplan-check PROFILE=car-wifi   # ask the values, check with netplan generate; changes nothing, no root
+make netplan PROFILE=car-wifi         # install; asks for sudo
 ```
 
-`netplan try` applies the config and reverts by itself after 120 s unless you press Enter. So a mistake cannot lock you out for good. If you use SSH over Wi-Fi (home), prefer to apply the config at the lab over Ethernet. If it shows the error `networkd requires that route-metric has the same value in both dhcp4_overrides and dhcp6_overrides`, the merged config has DHCPv6 on that interface without a matching `dhcp6-overrides`. (cloud-init sets `dhcp6: true` on `eth0`.) That is why both are set. The warning `netplan-ovs-cleanup.service changed on disk` is harmless. `sudo systemctl daemon-reload` clears it.
+`make netplan` backs up `/etc/netplan/*.yaml` to `~/.local/state/rccar/netplan-backup/<time>/` (outside the repo, mode 600). First it stops if NetworkManager does not run or if your SSH session uses wlan0. Then it installs `/etc/netplan/90-rccar.yaml`, removes the other files, disables the cloud-init network config, and runs `netplan apply`. Type `y` within 120 s to keep the result. Else the script restores the backup. Run it over the eth0 cable, not over SSH on Wi-Fi: the Wi-Fi link drops while wlan0 changes renderer. To go back to an old config by hand, copy a backup file to `/etc/netplan/` (`sudo install -m 600`), remove `90-rccar.yaml` and run `sudo netplan apply`.
 
-Checks (all read-only). First, check the merged config. This works before you apply it. (`netplan get` needs a key path. A bare name prints `null`.) Expect these values: eth0 has dhcp4, dhcp6, optional and both overrides 100. wlan0 has both SSIDs, regulatory-domain and 600.
+Checks (all read-only):
 
 ```sh
-sudo netplan get ethernets.eth0
-sudo netplan get wifis.wlan0
+nmcli -t -f NAME,DEVICE,AUTOCONNECT-PRIORITY con show   # rccar-home 100, rccar-lidar 10
+nmcli dev wifi list                                      # the APs that wlan0 sees
+ip route show default                                    # home: wlan0 metric 50 first; lab: eth0 metric 100 only
+nc -vz 192.168.11.1 1445                                 # on the Mapper AP: succeeded
 ```
 
-Check what networkd uses (100 for eth0, 600 for wlan0):
+**The Pi does not join a Wi-Fi network.** Do these checks in order:
 
-```sh
-grep -H RouteMetric /run/systemd/network/10-netplan-*.network
-```
-
-Lab (cable in, Mapper on):
-
-```sh
-ip route show default
-networkctl status wlan0
-nc -vz 192.168.11.1 1445
-ping -c1 ubuntu.com
-```
-
-Expect these results:
-- The default route is via eth0 with metric 100, listed first (wlan0 600 may follow).
-- wlan0 is on `SLAMWARE-...` with a 192.168.11.x address.
-- `nc` prints `succeeded`.
-- The ping works.
-
-Slow DNS at the lab: `resolvectl status` shows whether the DHCP of the Mapper offered a DNS server.
-
-Home (no Mapper):
-
-```sh
-ip route show default
-ping -c1 ubuntu.com
-```
-
-Expect these results: the default route is via wlan0 only, and the ping works.
-
-**One radio, one network.** With the home SSID in range, wpa_supplicant has no priority between saved SSIDs and stays on the current one. At the lab only the Mapper is in range, so the Pi joins it automatically. To switch by hand, run `sudo wpa_cli -i wlan0 list_networks`, then `sudo wpa_cli -i wlan0 select_network <id>` (SSH over Wi-Fi drops). To switch back, run `select_network <home id>` and `sudo wpa_cli -i wlan0 enable_network all`.
-
-**The Pi does not join the Mapper Wi-Fi.** Do these checks in order:
-
-1. Check for the placeholder. A leftover `SLAMWARE-XXXXXX` makes wpa_supplicant look for a network that does not exist (wlan0 no-carrier, "Network is unreachable"):
-   ```sh
-   sudo netplan get wifis.wlan0.access-points
-   sudo sed -i 's/SLAMWARE-XXXXXX/<real SSID>/' /etc/netplan/60-mapper.yaml
-   sudo netplan apply
-   ```
-   (Use `netplan try` instead of `apply` when you are on SSH over Wi-Fi.)
-2. Find the network that wlan0 uses: `networkctl status wlan0` (see "One radio, one network" above).
-3. Check that the AP is visible. Check the frequency and the signal. For 5 GHz, `iw reg get` should also show US:
-   ```sh
-   sudo wpa_cli -i wlan0 scan
-   sudo wpa_cli -i wlan0 scan_results | grep -i slamware
-   ```
-4. Read the client log. Look for `CTRL-EVENT-CONNECTED` and association attempts:
-   ```sh
-   journalctl -u netplan-wpa-wlan0 -b
-   ```
-5. Force the join: `sudo wpa_cli -i wlan0 select_network <id>` (ids from `list_networks`). Revert as above.
-6. If the Pi joined but has no IP (DHCP), read the log:
-   ```sh
-   journalctl -u systemd-networkd -b | grep wlan0
-   ```
+1. Check that the profile is active: `ls /etc/netplan/` shows only `90-rccar.yaml`, and `nmcli dev` shows wlan0 as managed.
+2. Check that the AP is visible: `nmcli dev wifi rescan; nmcli dev wifi list`. An empty list in a place with Wi-Fi is a radio or driver problem, not a profile problem.
+3. Read the log: `journalctl -u NetworkManager -b | grep -i wlan0`.
+4. Join by hand: `sudo nmcli con up rccar-lidar` (or `rccar-home`). SSH over Wi-Fi drops.
 
 - Live tests: the only radio is busy, so admin SSH from the laptop also goes over the Mapper AP. Join the laptop to the same `SLAMWARE-xxxxxx` network. Then use SSH to the address of the Pi on it (`ip -4 addr show wlan0`).
 - Fallback: cable the Mapper to the Ethernet port of the Pi (static IP on the Pi in the subnet of the Mapper). Set `MAPPER_HOST=<mapper ip>` in the environment of the `drivers` service (compose default 192.168.11.1). Do not put it in `.env`, because it is not a secret.
