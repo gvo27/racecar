@@ -246,10 +246,10 @@ CAD_VIEWS = uv run --no-project python scripts/cad_views.py
 
 views: mech-views pcb-views  ## write the CAD views (mechanical/views, pcb/views) and their input stamps; run before each push of a CAD change
 
-mech-views:      ## build each model of VIEW_MODELS, copy <model>.step and <model>_iso.png (and the dimensioned <model>_<view>_iso.png) to mechanical/views/
+mech-views:      ## build each model of VIEW_MODELS, copy <model>.step (assembly), <model>_<part>.step (each printed part), <model>_iso.png and the dimensioned <model>_<view>_iso.png to mechanical/views/
 	@mkdir -p mechanical/views
 	@for m in $(VIEW_MODELS); do $(MAKE) --no-print-directory mech-build MODEL=$$m >/dev/null || exit 1; \
-	  cp $(MECH_OUT)/$$m/$$m.step $(MECH_OUT)/$$m/$$m*_iso.png mechanical/views/ && echo "mech-views: $$m"; done
+	  cp $(MECH_OUT)/$$m/$$m.step $(MECH_OUT)/$$m/$$m\_*.step $(MECH_OUT)/$$m/$$m*_iso.png mechanical/views/ && echo "mech-views: $$m"; done
 	$(CAD_VIEWS) stamp mechanical/views $(MECH_VIEW_INPUTS)
 
 pcb-views: _kicad-cfg  ## render an iso PNG of each board of VIEW_BOARDS to pcb/views/<board>_iso.png (kicad-cli pcb render); skipped when the folder is current (the render is not byte-stable)

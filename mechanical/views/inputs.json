@@ -24,7 +24,7 @@
   "mechanical/src/rccar_mech/cli.py": "1ee0ef0cc664d48144dd5347cb6758e3289d1e27f19ec617642d4c5ac8878d84",
   "mechanical/src/rccar_mech/components.py": "ab3eabe7b7dbb1f0e80d6180ae2192b303f529467ec6034323f6c0d5f382404a",
   "mechanical/src/rccar_mech/diff.py": "af912972d49f302267e17775879b53f2ae2d553127a97b2b186bc549395b6f74",
-  "mechanical/src/rccar_mech/export.py": "6f7a8ef437dafb321ab8b72cd3657052b181334e6bee413b4c89997e0fe6d9b3",
+  "mechanical/src/rccar_mech/export.py": "b42aecf3354c81d485c2b79ecc83ab2f26b3891a64849638b6dd87822cf340ec",
   "mechanical/src/rccar_mech/frame_gates.py": "5d06fe0a6d230c7edf974352011641a9489af102e52b76fc29cb68933943c263",
   "mechanical/src/rccar_mech/gates.py": "972bf52bc3f0b6bc42069091963562e925ba9df43d191f5e5b546fcaea7a2963",
   "mechanical/src/rccar_mech/kicad.py": "0343d7ca0b18c20446edfbf5f09792f637228116001da544b5c490ded9181874",
@@ -47,12 +47,19 @@
   "pcb/src/rc_power_board.kicad_pcb": "ae9bd8559a7767a4595a142b460f5b62dd956a8b337225d75c234ae93ee8bc3b"
  },
  "views": {
-  "mechanical/views/frame_rev3.step": "0072a0bce27246f2d61709b035d89aa9c904470389e195f7c3c2c2430c45cf03",
+  "mechanical/views/frame_rev3.step": "e1723f59de3010da1877a27dbaf4386c778aed718bb0f8c61bbdcfd64ac9861b",
+  "mechanical/views/frame_rev3_anchor_front.step": "67741e33a40331cf60543d28cb69406525ed8f212dcc624b3d2825ed9b7aca15",
+  "mechanical/views/frame_rev3_anchor_rear.step": "e7bae601ac82b4affd41fa2f3f04c9e7f191c34ca5c51cc3f845973f431b5399",
   "mechanical/views/frame_rev3_anchor_washer_iso.png": "08f5c2aca47d1923aa76e6b759326c04ad0db15ee159803bc8fed716b21321c8",
+  "mechanical/views/frame_rev3_deck.step": "a17fc24eaecd67b47b54fc8bf8aecc8b96356fb14f7f7930e00808d1a8005d2c",
   "mechanical/views/frame_rev3_iso.png": "a34133b30021fb5c935d991c934925412ddef81e5e5a03ed03d546aac80ffd8b",
-  "mechanical/views/lock_coupon.step": "d2add245e62277d32a7c3d28dea351bce25a719a522edf173f54f732d5edf3f2",
+  "mechanical/views/lock_coupon.step": "1a009be2ee4285b816fb0d7eca91ccb81ba96af5a4696af73d5df60620d79a48",
+  "mechanical/views/lock_coupon_anchor_front.step": "be6a75d6edcc0aec2e2495fd56a89d22ed351d0ae7f8d6d201a0f7c68ba16d3e",
+  "mechanical/views/lock_coupon_deck.step": "ea842786ea782b87b53582860de8ba6adaf05bfbc5a2d581dc4c113e162c6ba3",
   "mechanical/views/lock_coupon_iso.png": "3f261c98e44b290225ac039e2dbbad35d93137c0610410f8529be0808e8d5e8d",
-  "mechanical/views/lock_joint.step": "148f2a64f76fec88d3054e6ceb585a30173097f661877d91f9ebbd18eb8b5008",
+  "mechanical/views/lock_joint.step": "467f92d749a8277054a58fa5a554c9a1980cbd48b58b4e2730be8451fa1ce512",
+  "mechanical/views/lock_joint_anchor_front.step": "be6a75d6edcc0aec2e2495fd56a89d22ed351d0ae7f8d6d201a0f7c68ba16d3e",
+  "mechanical/views/lock_joint_deck.step": "95cc94d32124fc7ec457985f56405878a5683f1ea417b0aa5f336589a2eaca44",
   "mechanical/views/lock_joint_iso.png": "e89fd6f89b023a50c4a88391f81af7b240f894525393049a7dc44aaeb1e3bdc8"
  }
 }

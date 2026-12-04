@@ -66,8 +66,8 @@ jobs:
             cmp -s "$f" "$built" || { echo "::error file=$f::not the image of this build: run make views and commit mechanical/views"; rc=1; }
           done
           for f in mechanical/views/*.step; do
-            n=$(basename "$f"); m=${n%.step}
-            make mech-diff A="$f" B="build/mech/$m/$n" || { echo "::error file=$f::not the geometry of this build: run make views and commit mechanical/views"; rc=1; }
+            n=$(basename "$f"); built=$(ls build/mech/*/"$n" 2>/dev/null | head -1)
+            make mech-diff A="$f" B="$built" || { echo "::error file=$f::not the geometry of this build: run make views and commit mechanical/views"; rc=1; }
           done
           exit $rc
 

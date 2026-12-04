@@ -41,6 +41,21 @@ def test_export_writes_every_file(tmp_path, bracket):
         assert out[key].exists() and out[key].stat().st_size > 0, key
 
 
+def test_export_writes_one_step_per_printed_part(tmp_path):
+    """Owner 2026-12-03: one STEP for each printed part (to print it alone) and one STEP of the whole assembly."""
+    from build123d import Box, Compound, Pos, import_step
+
+    a, b = Box(10, 10, 4), Pos(30, 0, 0) * Box(5, 5, 5)
+    a.label, b.label = "deck", "anchor_front"
+    asm = Compound(children=[a, b], label="toy")
+    out = export.write_all(asm, tmp_path, "toy", stl_tolerance=0.05, stl_parts=[a, b])
+    assert out["step"].name == "toy.step"
+    assert [p.name for p in out["step_parts"]] == ["toy_deck.step", "toy_anchor_front.step"]
+    for path, part in zip(out["step_parts"], (a, b), strict=True):
+        got = import_step(path)
+        assert len(got.solids()) == 1 and got.volume == pytest.approx(part.volume, rel=1e-6)
+
+
 def test_cli_build_and_check(tmp_path):
     assert cli.main(["build", "test_bracket", "--out", str(tmp_path)]) == 0
     assert cli.main(["check", "test_bracket", "--out", str(tmp_path)]) == 0
