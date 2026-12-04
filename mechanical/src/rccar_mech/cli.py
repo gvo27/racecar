@@ -130,6 +130,12 @@ def cmd_diff(a) -> int:
     return 0 if d["same"] else 1
 
 
+def cmd_imgdiff(a) -> int:
+    d = diff.image_diff(Path(a.a), Path(a.b))
+    print(json.dumps(d))
+    return 0 if d["same"] else 1
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="rccar_mech")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -147,6 +153,10 @@ def main(argv=None) -> int:
     p.add_argument("a")
     p.add_argument("b")
     p.set_defaults(fn=cmd_diff)
+    p = sub.add_parser("imgdiff", help="compare two PNG views with a pixel tolerance (exit 1 = different)")
+    p.add_argument("a")
+    p.add_argument("b")
+    p.set_defaults(fn=cmd_imgdiff)
     a = ap.parse_args(argv)
     try:
         return a.fn(a)

@@ -65,7 +65,7 @@ COMPOSE  := docker compose -f deploy/car/compose.yaml --env-file deploy/car/.env
 .PHONY: help open close context checks smoke msgs-sync config-check check-host setup clean build pcb-rules pcb-sch pcb-all flash monitor fw-image config models compiledb unit check-dev dev-setup \
         ros-image ros-test ros-test-image ros-test-run ros-shell car-up car-down car-ps car-logs car-pull \
         car-shutdown install-host teleop calibrate tune test rangefinder viz lidar-imu lidar-snapshot lidar-record mcu unit-run \
-        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-release views mech-views pcb-views views-check pr-status erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom \
+        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-imgdiff mech-release views mech-views pcb-views views-check pr-status erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom \
         _kicad-cfg _clean-build _pcb-view _need-config _need-stack _need-stack-down _need-drivers-down
 
 help:            ## list targets (grouped in README.md)
@@ -229,6 +229,10 @@ mech-check: mech-build  ## build MODEL, then check it (geometry, holes, walls, i
 mech-diff:       ## compare two STEP files: make mech-diff A=<old.step> B=<new.step> (bbox, volume, parts, holes); exit 1 = different
 	@test -n "$(A)" -a -n "$(B)" || { echo "mech-diff: set A=<old.step> B=<new.step>"; exit 2; }
 	$(MECH_RUN) python -m rccar_mech diff "$(abspath $(A))" "$(abspath $(B))"
+
+mech-imgdiff:    ## compare two PNG views with a pixel tolerance: make mech-imgdiff A=<a.png> B=<b.png>; exit 1 = different
+	@test -n "$(A)" -a -n "$(B)" || { echo "mech-imgdiff: set A=<a.png> B=<b.png>"; exit 2; }
+	$(MECH_RUN) python -m rccar_mech imgdiff "$(abspath $(A))" "$(abspath $(B))"
 
 mech-release: mech-build  ## copy the checked outputs of MODEL to docs/mechanical/releases/$(REV)/ (REV=rev1; refuses to overwrite or a not_checked gate)
 	@test -n "$(REV)" || { echo "mech-release: set REV=<rev>"; exit 2; }

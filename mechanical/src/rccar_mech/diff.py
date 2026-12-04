@@ -62,3 +62,23 @@ def diff(a_path: Path, b_path: Path) -> dict:
         and not (out["parts_removed"] or out["parts_added"] or out["holes_removed"] or out["holes_added"])
     )
     return out
+
+
+PIXEL_TOL = (
+    16  # levels of 255: the render of the same model on another machine differs by 1 to 2 levels (anti-aliasing)
+)
+
+
+def image_diff(a: Path, b: Path) -> dict:
+    """Compare two PNG views pixel by pixel. Same: equal size and no pixel differs by more than PIXEL_TOL in a channel.
+    A changed label digit changes many pixels by far more than the tolerance."""
+    import numpy as np
+    from PIL import Image
+
+    x = np.asarray(Image.open(a).convert("RGB"), dtype=int)
+    y = np.asarray(Image.open(b).convert("RGB"), dtype=int)
+    if x.shape != y.shape:
+        return {"same": False, "size": [list(x.shape), list(y.shape)]}
+    d = np.abs(x - y).max(axis=2)
+    over = int((d > PIXEL_TOL).sum())
+    return {"same": over == 0, "pixels_over_tol": over, "pixels_changed": int((d > 0).sum()), "max_level": int(d.max())}

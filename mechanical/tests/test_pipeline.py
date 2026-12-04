@@ -112,3 +112,23 @@ def test_check_prints_cog_and_top_height(tmp_path, capsys):
     rep = json.loads((tmp_path / "report.json").read_text())
     assert rep["top_z_printed"] == pytest.approx(2.5)
     assert "cog z 0.0 mm" in out and "top z 2.5 mm" in out and "with refs 2.5 mm" in out
+
+
+def test_imgdiff_ignores_render_noise_and_finds_a_change(tmp_path):
+    """The same view on another machine differs by 1 level in a few pixels (CI, 2026-12-03). A changed label does not."""
+    import numpy as np
+    from PIL import Image
+
+    base = np.full((60, 80, 3), 255, dtype=np.uint8)
+    base[20:40, 10:30] = (40, 90, 200)
+    noisy, changed = base.copy(), base.copy()
+    noisy[21, 11] += 1
+    noisy[5, 5] -= 2
+    changed[45:50, 50:60] = 0  # a new mark, like another digit
+    paths = {}
+    for name, img in (("a", base), ("b", noisy), ("c", changed)):
+        paths[name] = tmp_path / f"{name}.png"
+        Image.fromarray(img).save(paths[name])
+    assert cli.main(["imgdiff", str(paths["a"]), str(paths["b"])]) == 0
+    assert cli.main(["imgdiff", str(paths["a"]), str(paths["c"])]) == 1
+    assert cli.main(["imgdiff", str(paths["a"]), str(paths["a"])]) == 0
