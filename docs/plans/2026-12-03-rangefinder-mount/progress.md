@@ -2,11 +2,19 @@
 
 ## Current state
 - Verified now: `rf-facts` facts and components (tests/test_rangefinder_facts.py, 6 passed). Base: `mech-frame-rev3-build` at 63ba13f (washer DIN 433, views with part STEP files).
-- Active feature: `front-shelf`. `rf-facts` is `passing` (evaluator Accept).
+- Active feature: `front-shelf` and `rf-seat` (one commit, under evaluation). `rf-facts` is `passing`.
 - Blocker: none
-- Next step: finish `front-shelf` (shelf extension, MECH-ANCHOR seat band, AnchorExtensionSuite).
+- Next step: feature-evaluator for `front-shelf` and `rf-seat`, then `rf-latch`.
 
 ## Session log
+
+### 2026-12-03 (front-shelf, rf-seat)
+- Goal: features `front-shelf` and `rf-seat`.
+- Done: seat layout (x_back 132.23 from the wing-nut finger room, extension 21.73 mm), shelf extension, tab, stop, lip, `ref_rangefinder`, MECH-SEAT, MECH-BEAM, MECH-ANCHOR seat handling, range cases, suites. Fix of `checks._cyl` (convex fillet taken for a hole).
+- Verification run: `build/verify-f09adc5.log`: mech-test 236 passed, mech-check of 3 models exit 0, make checks 325 passed.
+- Commits: f09adc5 (both features: they share files).
+- Risk: an earlier mech-test run of front-shelf alone ran while files changed; its result is not used.
+- Next step: feature-evaluator for both features.
 
 ### 2026-12-03 (rf-facts)
 - Goal: feature `rf-facts`.
