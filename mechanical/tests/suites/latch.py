@@ -113,3 +113,18 @@ class LatchSuite:
     def test_deck_lifts_off_past_the_latch(self, latch_subject):
         asm, _, cfg, g = latch_subject
         assert g.removal_path(asm, cfg) == []
+
+    def test_latch_over_the_deck_fails_the_removal_path(self, latch_subject):
+        """A latch part that reaches back over the deck blocks the deck lift: MECH-PATH must see the latch."""
+        asm, comp, cfg, g = latch_subject
+        m = g.latch_measures(asm, comp, cfg)
+        deck = next(p for p in asm.children if p.label == "deck").bounding_box()
+        b = m["latch_box"]
+        arm = Pos((deck.max.X - 10 + b.min.X) / 2, 0, b.max.Z - 1) * Box(b.min.X - deck.max.X + 10 + 1, 10, 2)
+        assert g.removal_path(self.changed(latch_subject, lambda p: p + arm), cfg) != []
+
+    def test_bolt_near_the_shelf_edge_fails_the_nut_margin(self, latch_subject):
+        """Thick latch walls push the bolts out to the shelf edge: the nut has no full margin under the shelf."""
+        _, comp, cfg, g = latch_subject
+        c = {**cfg, "latch_wall": 8.0}
+        assert any("nut" in f.message for f in g.latch_findings(g.rebuild(c), comp, c))

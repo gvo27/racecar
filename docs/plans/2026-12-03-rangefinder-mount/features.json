@@ -75,7 +75,11 @@
         "tests/test_rangefinder_latch.py binds LatchSuite: latch passes; header gap 3.0 in [2, 4], 1.5 and 4.5 fail; legs 0.3 from the body, a pad on the leg fails; ceiling on the body, raised latch fails; preload gap 0.3, 0.0 and 0.8 fail; top tab in the top canal, off-center fails; 2 bolt axes in line, store bolt length; flange edge 2.5 fails the head margin; latch inside the shelf outline; deck removal path free",
         "build/verify-rf-latch-final.log: mech-check frame_rev3 23 gates pass (incl. MECH-LATCH, MECH-RANGE with header_x1), lock_coupon and lock_joint exit 0; make checks 325 passed; make mech-test 255 passed",
         "Found and fixed on the way: top canal cutter extruded to -X (MECH-INTERFERE: latch tab in the body), test_both_canals_are_open_along_the_canal_length; MECH-RANGE header_x1 8.1: head margin, flanges now go to the shelf front; MECH-ANCHOR hole count with the latch holes",
-        "Check change: deploy/tests/test_claude_agents.py reads the make targets from the Makefile instead of a copied list (the list lacked mech-imgdiff)"
+        "Check change: deploy/tests/test_claude_agents.py reads the make targets from the Makefile instead of a copied list (the list lacked mech-imgdiff)",
+        "Evaluator Revise 1 (2026-12-03): MECH-PATH did not know the latch, ref_latch_bolt_* and ref_rangefinder as fixed parts, so the removal-path test could not fail. Fixed: frame_gates.FIXED; new bad case test_latch_over_the_deck_fails_the_removal_path (red before the fix: build/latch-red-2.log)",
+        "Nut margin bad case: test_bolt_near_the_shelf_edge_fails_the_nut_margin (latch_wall 8 pushes the bolt to the shelf edge)",
+        "Wrench room for the nut under the shelf: no check; owner statement 2026-12-03 in the planning answers: \"there is plenty of space for a simple washer and nut under the shelf to secure the latch\" (also in check-matrix.md, MECH-LATCH 'not checked')",
+        "build/verify-rf-latch-2.log after the fix: mech-check frame_rev3 23 gates pass, lock_coupon and lock_joint exit 0, make checks 325 passed, make mech-test 257 passed"
       ],
       "notes": ""
     },

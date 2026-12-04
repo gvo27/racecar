@@ -543,7 +543,14 @@ def _cont(ctx):
 
 # ---- MECH-PATH ----------------------------------------------------------------------------------------------------
 
-FIXED = ("anchor_", "ref_stud_", "ref_chassis_")  # parts that stay on the car when the deck comes off
+FIXED = (
+    "anchor_",
+    "ref_stud_",
+    "ref_chassis_",
+    "latch",
+    "ref_latch_bolt_",
+    "ref_rangefinder",
+)  # stay on the car when the deck comes off
 
 
 def removal_path(asm, cfg, dx_rear: float = 0.0) -> list[checks.Finding]:
