@@ -2,9 +2,9 @@
 
 ## Current state
 - Verified now: `rf-facts`, `front-shelf`, `rf-seat` passing (evaluator Accept). `rf-latch`: 23 gates of frame_rev3 pass, mech-test passes (build/verify-rf-latch-2.log after the MECH-PATH fix).
-- Active feature: `rf-latch` (under evaluation). `rf-facts`, `front-shelf`, `rf-seat` are `passing`.
+- Active feature: `rf-integration`. `rf-facts`, `front-shelf`, `rf-seat`, `rf-latch` are `passing`.
 - Blocker: none
-- Next step: feature-evaluator for `rf-latch`, then `rf-integration` (labeled view with the extension 21.73 mm and its cause, reviews, PR status).
+- Next step: `rf-integration` (labeled view with the extension 21.73 mm and its cause, reviews, PR status).
 
 ## Session log
 

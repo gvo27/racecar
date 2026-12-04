@@ -69,7 +69,7 @@
         "make mech-test: LatchSuite: span clearance, header clearance in [2, 4] (1.5 and 4.5 fail), top tab in the canal, preload gap, store bolt length, nut and head with the 2 mm margin and wrench room, latch inside the shelf outline",
         "make mech-check MODEL=frame_rev3: MECH-LATCH and MECH-PATH pass (the deck lifts past the rangefinder and the latch)"
       ],
-      "status": "in_progress",
+      "status": "passing",
       "evidence": [
         "Tests first: commit 5c08755 (LatchSuite and binding, red: build/latch-red.log), code in 843d1a8",
         "tests/test_rangefinder_latch.py binds LatchSuite: latch passes; header gap 3.0 in [2, 4], 1.5 and 4.5 fail; legs 0.3 from the body, a pad on the leg fails; ceiling on the body, raised latch fails; preload gap 0.3, 0.0 and 0.8 fail; top tab in the top canal, off-center fails; 2 bolt axes in line, store bolt length; flange edge 2.5 fails the head margin; latch inside the shelf outline; deck removal path free",
@@ -79,7 +79,8 @@
         "Evaluator Revise 1 (2026-12-03): MECH-PATH did not know the latch, ref_latch_bolt_* and ref_rangefinder as fixed parts, so the removal-path test could not fail. Fixed: frame_gates.FIXED; new bad case test_latch_over_the_deck_fails_the_removal_path (red before the fix: build/latch-red-2.log)",
         "Nut margin bad case: test_bolt_near_the_shelf_edge_fails_the_nut_margin (latch_wall 8 pushes the bolt to the shelf edge)",
         "Wrench room for the nut under the shelf: no check; owner statement 2026-12-03 in the planning answers: \"there is plenty of space for a simple washer and nut under the shelf to secure the latch\" (also in check-matrix.md, MECH-LATCH 'not checked')",
-        "build/verify-rf-latch-2.log after the fix: mech-check frame_rev3 23 gates pass, lock_coupon and lock_joint exit 0, make checks 325 passed, make mech-test 257 passed"
+        "build/verify-rf-latch-2.log after the fix: mech-check frame_rev3 23 gates pass, lock_coupon and lock_joint exit 0, make checks 325 passed, make mech-test 257 passed",
+        "feature-evaluator 2026-12-03: Accept at 2e06e3c (after 1 Revise; own runs: mech-test 257 passed, mech-check frame_rev3 rc 0, smoke 325; path probe now finds a latch arm over the deck)"
       ],
       "notes": ""
     },
@@ -92,7 +93,7 @@
         "make views, make checks, CI pass; skill simplify, code-review, mech-reviewer findings fixed or answered",
         "make pr-status with the changed view images"
       ],
-      "status": "not_started",
+      "status": "in_progress",
       "evidence": [],
       "notes": ""
     }
