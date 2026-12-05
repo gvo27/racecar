@@ -37,6 +37,47 @@ chassis_zone_depth = 30.0
 # below the head for the wrench jaw
 wrench_head_gap = 1.0
 
+# rangefinder seat on the front anchor (issue #35, owner 2026-12-03). rf_end: the anchor with the seat. The shelf of that
+# anchor goes on along +X. rf_deck_gap: gap from the deck end to the rear stop. rf_fit: gap around the rangefinder.
+# Rear stop: thickness along X, height, width along Y. Front lip below the lenses: thickness, height.
+# rf_header_side: side of the header tab (+1 = left)
+rf_end = "front"
+rf_deck_gap = 2.0
+rf_fit = 0.3
+rf_stop_t = 3.0
+rf_stop_h = 5.0
+rf_stop_w = 20.0
+rf_lip_t = 2.0
+rf_lip_h = 2.0
+rf_header_side = 1
+# canal tab (owner 2026-12-03: 7.45 x 3.15 x 1.5, fillet along X): length, width, height, fillet radius. end_gap: from the
+# canal end to the tab (the forward play); side_gap and top_gap: to the canal walls and bottom
+rf_tab_l = 7.45
+rf_tab_w = 3.15
+rf_tab_h = 1.5
+rf_tab_fillet = 0.6
+rf_tab_end_gap = 0.2
+rf_tab_side_gap = 0.2
+rf_tab_top_gap = 0.2
+# front lip: top at least this far below the lens bottom. Beam check length in front of the lens face
+rf_lip_margin = 0.5
+rf_beam_check = 300.0
+# latch (feature rf-latch): in front of the header tab by latch_header_gap (owner 2026-12-03: 2 to 4 mm). Wall of
+# the legs, top plate and flange thickness, flange edge past the bolt axis. latch_head_margin: free flange around the
+# bolt head (across corners) and the shelf underside around the nut.
+# latch_preload: gap under the flanges when the ceiling rests on the body (the bolts close it), up to latch_preload_max.
+# 0.1 mm keeps the flange root strain within snap_strain_max of print.toml (0.3 mm gave 5 %, mech-reviewer 2026-12-03)
+latch_header_gap = 3.0
+latch_header_gap_min = 2.0
+latch_header_gap_max = 4.0
+latch_wall = 3.0
+latch_top_t = 2.5
+latch_flange_t = 3.0
+latch_flange_edge = 5.2
+latch_head_margin = 2.0
+latch_preload = 0.1
+latch_preload_max = 0.5
+
 # payload (car frame). Boards: center, turn about Z (0 = the board file frame), standoff height and diameter.
 # rev3 board: 66 x 140 mm, across the car behind the lidar. Pi 5: beside the lidar, its ports to the rear (turn 90).
 # The gap between the board and the Pi and lidar is for the cable holes
@@ -97,6 +138,12 @@ labels = [
 
 # assumed values that change the fit, and the gates that run again at both ends of their ranges (MECH-RANGE)
 range_checks = [
+    { file = "hardware.toml", table = "rangefinder_fit", key = "header_x0", gates = ["MECH-LOCK", "MECH-SEAT", "MECH-LATCH"] },
+    { file = "hardware.toml", table = "rangefinder_fit", key = "header_t", gates = ["MECH-LATCH"] },
+    { file = "hardware.toml", table = "rangefinder_fit", key = "canal_len", gates = ["MECH-SEAT", "MECH-BEAM", "MECH-LATCH"] },
+    { file = "hardware.toml", table = "rangefinder_fit", key = "canal_d", gates = ["MECH-SEAT", "MECH-LATCH"] },
+    { file = "hardware.toml", table = "rangefinder_fit", key = "canal_w_top", gates = ["MECH-SEAT", "MECH-LATCH"] },
+    { file = "hardware.toml", table = "rangefinder_fit", key = "canal_w_bottom", gates = ["MECH-SEAT", "MECH-LATCH"] },
     { file = "hardware.toml", table = "pcb_rev3_heights", key = "top", gates = ["MECH-FOV", "MECH-INTERFERE"] },
     { file = "hardware.toml", table = "pcb_rev3_heights", key = "bottom", gates = ["MECH-INTERFERE"] },
     { file = "hardware.toml", table = "pi5_heights", key = "top", gates = ["MECH-FOV", "MECH-INTERFERE"] },
@@ -139,6 +186,9 @@ gates = [
     "MECH-TEXT",
     "MECH-FOOT",
     "MECH-RANGE",
+    "MECH-SEAT",
+    "MECH-BEAM",
+    "MECH-LATCH",
 ]
 
 [profile.components]
@@ -150,3 +200,5 @@ gates = [
 "board.compute" = "pi5"
 "connector.cable" = "jst_xh"
 "connector.usb_eth" = "usb_a_rj45"
+"rangefinder" = "rangefinder"
+"bolt.latch" = "m3_through"

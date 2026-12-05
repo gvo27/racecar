@@ -60,10 +60,13 @@ def stud_cutters(a, pts, d: float) -> list[Shape]:
     return [Pos(x, y, -a.shelf_t / 2) * Cylinder(d / 2, a.shelf_t) for x, y in pts]
 
 
-def anchor(chassis, cfg: dict, hole_d: float, end: int) -> Shape:
-    """One anchor in the car frame with its two stud holes (diameter hole_d)."""
+def anchor(chassis, cfg: dict, hole_d: float, end: int, extension: Shape | None = None) -> Shape:
+    """One anchor in the car frame with its two stud holes (diameter hole_d). extension: a shelf extension in the STL
+    frame (past the chassis face), or None."""
     a = chassis.anchor
     part = base(a)
+    if extension is not None:
+        part += extension
     for c in stud_cutters(a, studs_stl(cfg, chassis, end), hole_d):
         part -= c
     return pose(chassis, end) * part

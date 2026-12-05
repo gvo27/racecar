@@ -1,10 +1,11 @@
 """Components of the rev3 frame. Each one reads its facts (hardware.toml, print.toml, the board file, bd_warehouse)
 and meets the contract of its kind (gates.Components). A profile selects them by role. Units mm.
 
-Kinds: lock (a deck stud lock), screw (a sensor screw), sensor, chassis, board, connector.
+Kinds: lock (a deck stud lock), screw (a sensor screw), sensor, chassis, board, connector, rangefinder, bolt.
 """
 
 import dataclasses
+import math
 from dataclasses import dataclass
 
 from bd_warehouse.fastener import CounterSunkScrew, HexHeadScrew, HexNut, PlainWasher
@@ -58,6 +59,16 @@ def _thread_d(thread: str) -> float:
     return float(thread[1:].split("-")[0])
 
 
+def _store_length(lengths, need: float) -> float | None:
+    """The shortest store length that is at least need, or None."""
+    return next((x for x in sorted(lengths) if x >= need - 1e-9), None)
+
+
+def hex_corner_r(s: float) -> float:
+    """Half the across-corners size of a hex with s across the flats."""
+    return s / math.cos(math.pi / 6) / 2
+
+
 def _washer(size: str, kind: str, table: dict, prefix: str) -> dict:
     """Washer sizes: an ISO type from bd_warehouse, or a DIN 433 small washer from the facts (<prefix>_d1, _d2, _h)."""
     if kind == "din433":
@@ -100,8 +111,7 @@ class StudLock:
 
     def length(self, grip: float) -> float | None:
         """The shortest store length for the grip, or None when no store length is long enough."""
-        need = self.min_length(grip)
-        return next((x for x in sorted(self.lengths) if x >= need - 1e-9), None)
+        return _store_length(self.lengths, self.min_length(grip))
 
 
 def stud_lock(facts: dict, table: str = "deck_lock") -> StudLock:
@@ -338,3 +348,104 @@ COMPONENTS.add("board", "pcb_rev3", pcb_rev3)
 COMPONENTS.add("board", "pi5", pi5)
 COMPONENTS.add("connector", "jst_xh", jst_xh)
 COMPONENTS.add("connector", "usb_a_rj45", usb_a_and_rj45)
+
+
+@dataclass(frozen=True)
+class Rangefinder:
+    """The rangefinder lying with its lens face forward (+X): body_y along Y without the header tab, height_z, depth_x
+    along the beam. Header tab and canal positions from the back face (x = 0 at the back face)."""
+
+    name: str
+    overall_y: float
+    body_y: float
+    header_h: float
+    height_z: float
+    lens_d: float
+    lens_pitch: float
+    depth_x: float
+    aperture_d: float
+    divergence_deg: float
+    mass_g: float
+    header_x0: float
+    header_t: float
+    canal_len: float
+    canal_d: float
+    canal_w_top: float
+    canal_w_bottom: float
+
+    @property
+    def header_out(self) -> float:
+        return self.overall_y - self.body_y
+
+    @property
+    def header_x1(self) -> float:
+        """Front face of the header tab from the back face."""
+        return self.header_x0 + self.header_t
+
+    def canal_width_at(self, depth: float) -> float:
+        """Width of the V canal at a depth below the face (linear from the top width to the bottom width)."""
+        return self.canal_w_top - (self.canal_w_top - self.canal_w_bottom) * depth / self.canal_d
+
+
+def rangefinder(facts: dict) -> Rangefinder:
+    hw = _hw(facts)
+    body = {k: v for k, v in hw["rangefinder_body"].items() if k not in ("status", "source")}
+    fit = {k: v for k, v in hw["rangefinder_fit"].items() if k not in ("status", "source") and not k.endswith("_range")}
+    return Rangefinder("rangefinder", **body, **fit)
+
+
+@dataclass(frozen=True)
+class ThroughBolt:
+    """An ISO 4017 hex bolt down through a printed part and a shelf, held by an ISO 4032 hex nut below (bd_warehouse)."""
+
+    name: str
+    thread_d: float
+    pitch: float
+    clear_d: float
+    head_s: float
+    head_k: float
+    nut_m: float
+    nut_s: float
+    lengths: tuple[float, ...]
+
+    def min_length(self, grip: float) -> float:
+        """Shortest bolt for a grip: the full nut thread + 2 pitches."""
+        return grip + self.nut_m + 2 * self.pitch
+
+    @property
+    def head_r(self) -> float:
+        return hex_corner_r(self.head_s)
+
+    @property
+    def nut_r(self) -> float:
+        return hex_corner_r(self.nut_s)
+
+    def length(self, grip: float) -> float | None:
+        return _store_length(self.lengths, self.min_length(grip))
+
+
+def m3_through(facts: dict) -> ThroughBolt:
+    lb = _hw(facts)["latch_bolt"]
+    t = lb["thread"]
+    screw = HexHeadScrew(t, 10, "iso4017", simple=True).screw_data
+    nut = HexNut(t, "iso4032", simple=True).nut_data
+    return ThroughBolt(
+        "m3_through",
+        _thread_d(t),
+        _pitch(t),
+        lb["clear_d"],
+        screw["s"],
+        screw["k"],
+        nut["m"],
+        nut["s"],
+        tuple(lb["lengths"]),
+    )
+
+
+COMPONENTS.contract(
+    "rangefinder",
+    ("body_y", "height_z", "depth_x", "aperture_d", "divergence_deg", "header_x0", "header_t", "canal_len", "canal_d"),
+)
+COMPONENTS.contract("bolt", ("thread_d", "pitch", "clear_d", "head_s", "head_k", "nut_m", "nut_s", "lengths"))
+COMPONENTS.add("rangefinder", "rangefinder", rangefinder)
+COMPONENTS.add("bolt", "m3_through", m3_through)

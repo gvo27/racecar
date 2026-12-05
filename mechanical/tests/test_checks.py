@@ -159,3 +159,19 @@ def test_one_stl_per_printed_part_of_touching_parts(tmp_path):
     out = export.write_all(Compound(children=[a, b], label="t"), tmp_path, "t", 0.01, stl_parts=[a, b])
     assert [p.name for p in out["stl"]] == ["t_a.stl", "t_b.stl"]
     assert all(checks.mesh(p) == [] for p in out["stl"])
+
+
+def test_convex_fillet_is_not_an_inner_cylinder():
+    """A fillet on the top edges of a tab is convex: not a hole for MECH-WALL (found 2026-12-03 on the rangefinder
+    tab, a 0.6 mm fillet reported as a 1.2 mm hole with a 0.9 mm wall)."""
+    from build123d import Axis, Box, Cylinder, Pos, fillet
+
+    tab = Pos(0, 0, 0.75) * Box(7.45, 3.15, 1.5)
+    tab = fillet(tab.edges().filter_by(Axis.X).sort_by(Axis.Z)[-2:], 0.6)
+    shelf = Pos(0, 0, -2) * Box(20, 20, 4)
+    part = shelf + tab
+    cyls = [c for c in (checks._cyl(f) for f in part.faces()) if c is not None]
+    assert cyls and not any(c.inner for c in cyls)
+    assert checks.walls(part, {"limits": {"min_wall": 1.6}}) == []
+    drilled = shelf - Pos(5, 5, -2) * Cylinder(1.5, 4)
+    assert [c.inner for c in (checks._cyl(f) for f in drilled.faces()) if c is not None] == [True]

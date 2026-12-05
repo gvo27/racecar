@@ -2,22 +2,26 @@
 config/frame_rev3.toml. Plan: docs/plans/2026-11-30-mechanical-frame-rev3/README.md"""
 
 import copy
+from dataclasses import dataclass
 
 from build123d import Box, Color, Compound, Cylinder, Pos, Rot, Shape
 
-from rccar_mech import checks, components, params, render
+from rccar_mech import checks, components, export, params, render
 from rccar_mech.frame_gates import as_shape, by_label
 from rccar_mech.gates import GateError
 from rccar_mech.parts import anchor as anchor_part
 from rccar_mech.parts import cable, payload, place
 from rccar_mech.parts import deck as deck_part
 from rccar_mech.parts import label as label_part
+from rccar_mech.parts import rangefinder as rf_part
 
 STL_TOLERANCE = 0.01
 ANCHOR_COLOR = Color(0.2, 0.45, 0.85)
 DECK_COLOR = Color(0.95, 0.55, 0.1)
 CHASSIS_COLOR = Color(0.35, 0.35, 0.35, 0.5)
 STEEL = Color(0.6, 0.6, 0.62)
+RANGEFINDER_COLOR = Color(0.15, 0.15, 0.15, 0.6)
+LATCH_COLOR = Color(0.3, 0.7, 0.35)
 
 
 def _named(shape: Shape, label: str, color: Color) -> Shape:
@@ -94,9 +98,11 @@ def assemble(
     replace: dict | None = None,
     extra: dict | None = None,
     load: tuple[dict, dict] | None = None,
+    seat: "Seat | None" = None,
 ) -> Compound:
     """The assembly. replace: label -> a replacement part, or None to remove it. extra: label -> an added part.
-    Both are for the tests of the gates. load: (components, hardware facts) of the payload, or None (no payload)."""
+    Both are for the tests of the gates. load: (components, hardware facts) of the payload, or None (no payload).
+    seat: the rangefinder seat (the anchor cfg["rf_end"] gets the shelf extension and the seat parts), or None."""
     replace = replace or {}
     d = stud_hole_d(lock, print_cfg)
     out = []
@@ -107,7 +113,12 @@ def assemble(
             out.append(_named(copy.copy(part), label, color))
 
     for name, end in anchor_part.ends(cfg).items():
-        add(f"anchor_{name}", lambda end=end: anchor_part.anchor(chassis, cfg, d, end), ANCHOR_COLOR)
+        has_seat = seat is not None and name == cfg.get("rf_end")
+        add(
+            f"anchor_{name}",
+            lambda end=end, s=has_seat: seat_anchor(chassis, cfg, d, end, seat if s else None),
+            ANCHOR_COLOR,
+        )
         add(f"ref_chassis_zone_{name}", lambda end=end: chassis_zone(chassis, cfg, end), CHASSIS_COLOR)
     top = chassis.shelf_top_z + cfg["deck_t"]
     adds, cuts, refs = payload_parts(load[0], cfg, load[1], top) if load else ([], [], {})
@@ -125,6 +136,18 @@ def assemble(
         return d
 
     add("deck", make_deck, DECK_COLOR)
+    if seat is not None:
+        add("ref_rangefinder", lambda: rf_part.body(chassis, seat.rf, cfg, seat.layout), RANGEFINDER_COLOR)
+        if seat.latch is not None:
+            lay, b = seat.latch, seat.bolt
+            add("latch", lambda: rf_part.latch(chassis, seat.rf, b, cfg, lay, seat.hole_d), LATCH_COLOR)
+            length = b.length(rf_part.latch_grip(chassis, cfg)) or max(b.lengths)
+            for s, c in ((1, "l"), (-1, "r")):
+                add(
+                    f"ref_latch_bolt_{c}",
+                    lambda s=s: rf_part.latch_bolt(chassis, b, cfg, lay, s * lay.bolt_y, length),
+                    STEEL,
+                )
     for label, (shape, color) in refs.items():
         add(label, lambda shape=shape: shape, color)
     for x, y in anchor_part.studs_car(cfg):
@@ -136,10 +159,55 @@ def assemble(
     return Compound(children=out, label=cfg.get("name", "frame_rev3"))
 
 
+def seat_layout(comp: dict, cfg: dict) -> rf_part.SeatLayout | None:
+    """The rangefinder seat layout, or None when the profile has no rangefinder role."""
+    if "rangefinder" not in comp:
+        return None
+    return rf_part.layout(comp["chassis"], comp["lock.deck"], comp["rangefinder"], cfg)
+
+
+@dataclass(frozen=True)
+class Seat:
+    """The rangefinder seat of the assembly: the rangefinder and the latch bolt components, the seat and latch layouts
+    and the latch bolt hole diameter."""
+
+    rf: object
+    layout: rf_part.SeatLayout
+    bolt: object = None
+    latch: rf_part.LatchLayout | None = None
+    hole_d: float = 0.0
+
+
+def seat_of(comp: dict, cfg: dict, print_cfg: dict) -> Seat | None:
+    lay = seat_layout(comp, cfg)
+    if lay is None:
+        return None
+    bolt = comp.get("bolt.latch")
+    if bolt is None:
+        return Seat(comp["rangefinder"], lay)
+    latch = rf_part.latch_layout(comp["chassis"], comp["rangefinder"], bolt, cfg, lay)
+    hole_d = bolt.clear_d + print_cfg["limits"]["hole_comp"]
+    return Seat(comp["rangefinder"], lay, bolt, latch, hole_d)
+
+
+def seat_anchor(chassis, cfg: dict, hole_d: float, end: int, seat: Seat | None) -> Shape:
+    """One anchor; with a seat: the shelf extension and the seat parts on its shelf top."""
+    if seat is None:
+        return anchor_part.anchor(chassis, cfg, hole_d, end)
+    part = anchor_part.anchor(chassis, cfg, hole_d, end, rf_part.shelf_extension(chassis, seat.layout))
+    for s in rf_part.seat_solids(chassis, seat.rf, cfg, seat.layout):
+        part += s
+    if seat.latch is not None:
+        for h in rf_part.latch_holes(chassis, seat.latch, seat.hole_d):
+            part -= h
+    return part
+
+
 def assemble_all(comp: dict, cfg: dict, facts: dict, replace: dict | None = None, extra: dict | None = None):
-    """The assembly with the payload."""
+    """The assembly with the payload (and the rangefinder seat, if the profile has the role)."""
     load = (comp, facts["hardware.toml"])
-    return assemble(comp["chassis"], comp["lock.deck"], cfg, facts["print.toml"], replace, extra, load)
+    seat = seat_of(comp, cfg, facts["print.toml"])
+    return assemble(comp["chassis"], comp["lock.deck"], cfg, facts["print.toml"], replace, extra, load, seat)
 
 
 def build_from(cfg: dict, facts: dict, comp: dict) -> Compound:
@@ -263,5 +331,69 @@ def washer_view(asm: Compound, cfg: dict) -> render.DimView:
     return render.DimView("anchor_washer", shape, dims, WASHER_EYE, title)
 
 
+RANGEFINDER_EYE = (1.0, 0.9, 0.7)  # from the front left, above: the header tab side, the latch and the lip
+
+
+def rangefinder_view(asm: Compound, cfg: dict) -> render.DimView | None:
+    """The front anchor with the rangefinder seat and the latch, and the values of the seat layout."""
+    facts, comp = resolve(cfg)
+    seat = seat_of(comp, cfg, facts["print.toml"])
+    if seat is None or seat.latch is None:
+        return None
+    ch, rf, lay, lt = comp["chassis"], seat.rf, seat.layout, seat.latch
+    top = ch.shelf_top_z
+    keep = ("anchor_front", "latch", "ref_rangefinder", "ref_latch_bolt_l", "ref_latch_bolt_r")
+    parts = [export.copy_part(p) for p in asm.children if p.label in keep]
+    why = "finger room of the wing nuts" if lay.by_hand >= lay.by_deck else "deck gap"
+    side = cfg["rf_header_side"]
+    y_h = side * (rf.body_y / 2 + rf.header_out)
+    x_h = lay.x_back + rf.header_x1
+    lens_bottom = (rf.height_z - rf.lens_d) / 2
+    half = ch.anchor.shelf_x / 2
+    dims = [
+        render.Dim(
+            (lay.face, -half, top),
+            (lay.shelf_front, -half, top),
+            f"extension {lay.extension:.1f} (shortest: {why})",
+            (0, -10, 0),
+        ),
+        render.Dim(
+            (lay.deck_end, 0, top),
+            (lay.stop_x0, 0, top),
+            f"deck end to rear stop {lay.stop_x0 - lay.deck_end:.1f} (min {cfg['rf_deck_gap']:.1f})",
+            (0, 0, 32),
+        ),
+        render.Dim(
+            (x_h, y_h, lt.z_top),
+            (lt.x0, y_h, lt.z_top),
+            f"header gap {lt.x0 - x_h:.1f} ({cfg['latch_header_gap_min']:.0f} to {cfg['latch_header_gap_max']:.0f})",
+            (0, 0, 8),
+        ),
+        render.Dim(
+            (lay.lip_x1, -10, top),
+            (lay.lip_x1, -10, top + cfg["rf_lip_h"]),
+            f"lip {cfg['rf_lip_h']:.1f} (lens bottom {lens_bottom:.1f})",
+            (8, 0, 0),
+            (6, 0, 0),
+        ),
+        render.Dim(
+            (lt.flange_x1, -lt.flange_y, top),
+            (lt.flange_x1, -lt.flange_y, lt.z_flange),
+            f"preload {lt.z_flange - top:.1f}",
+            (6, -4, 0),
+            (4, -4, -3),
+        ),
+        render.Dim(
+            (lay.x_front - rf.canal_len + cfg["rf_tab_end_gap"], 0, top),
+            (lay.x_front - rf.canal_len + cfg["rf_tab_end_gap"] + cfg["rf_tab_l"], 0, top),
+            f"tab {cfg['rf_tab_l']:.2f} x {cfg['rf_tab_w']:.2f} x {cfg['rf_tab_h']:.1f} (top and bottom canal)",
+            (0, 0, -14),
+        ),
+    ]
+    title = "front anchor: rangefinder seat and latch (proposal)"
+    return render.DimView("rangefinder", Compound(children=parts, label="rangefinder"), dims, RANGEFINDER_EYE, title)
+
+
 def dimension_views(asm: Compound, cfg: dict) -> list[render.DimView]:
-    return [washer_view(asm, cfg)]
+    views = [washer_view(asm, cfg), rangefinder_view(asm, cfg)]
+    return [v for v in views if v is not None]

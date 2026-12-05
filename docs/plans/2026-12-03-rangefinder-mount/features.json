@@ -1,0 +1,110 @@
+{
+  "plan": "rangefinder-mount",
+  "features": [
+    {
+      "id": "rf-facts",
+      "title": "Rangefinder and latch bolt facts and components",
+      "behavior": "Kind `rangefinder` (component `rangefinder`) and kind `bolt` (component `m3_through`) read their facts. Datasheet values are confirmed; the values scaled from the figure are assumed with a range.",
+      "verification": [
+        "make mech-test: exit 0. A test compares the body facts with the datasheet page 1 (52.17, 44.98, 24.03, 21.2, 10.6, 14.9, 18, 4.77 deg)",
+        "The bolt and nut sizes come from bd_warehouse (ISO 4017, ISO 4032 M3). The bolt length is a store length",
+        "The name rule: no model name in code or facts (`.claude/rules/rangefinder.md`)"
+      ],
+      "status": "passing",
+      "evidence": [
+        "tests/test_rangefinder_facts.py: 6 passed (docker pytest); tests/test_components.py and tests/test_hardware.py still pass",
+        "test_body_facts_equal_the_datasheet: 52.17, 44.98, 10.6, 24.03, 18, 21.35, 21.2, 14.9, 4.77, 14.6 typed from page 1",
+        "test_figure_values_are_assumed_with_ranges, test_canal_width_at_a_depth: [rangefinder_fit] assumed, each value inside its range, header tab 1.6 mm",
+        "test_latch_bolt_from_bd_warehouse, test_latch_bolt_length_is_a_store_length: ISO 4017 / ISO 4032 M3 from bd_warehouse 0.4.0, store length",
+        "test_no_model_name_in_code_or_facts: no model name in mechanical/src or mechanical/config except datasheet paths",
+        "Evaluator Revise 1: the latch bolt was ISO 4762 against the approved plan (ISO 4017). Fixed: HexHeadScrew iso4017, field head_s",
+        "make views (inputs changed: hardware.toml, components.py); make checks: 325 passed",
+        "make mech-test: 215 passed (ruff and format clean), 2026-12-03 after the bolt fix",
+        "feature-evaluator 2026-12-03: Accept at 5478d3e (after 2 Revise rounds); the evaluator ran the mech-test steps on git archive 5478d3e: 215 passed, rc 0"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "front-shelf",
+      "title": "Front anchor shelf extension (minimum, +X only)",
+      "behavior": "The front anchor shelf extends along +X by the minimum for the rangefinder, its stops and the deck gap. Y and Z of the anchor do not change. The rear anchor is the owner anchor plus the washer raise only.",
+      "verification": [
+        "make mech-test: AnchorExtensionSuite bound to frame_rev3: Y and Z box unchanged, extension only +X, length = computed minimum (1 mm shorter fails), rear anchor unchanged, deck end gap >= 2.0",
+        "make mech-check MODEL=frame_rev3: MECH-ANCHOR passes (the extension band is checked)"
+      ],
+      "status": "passing",
+      "evidence": [
+        "commit f09adc5 (front-shelf and rf-seat share parts/rangefinder.py and models/frame_rev3.py, so one commit); log build/verify-f09adc5.log",
+        "make mech-test: 236 passed; make mech-check frame_rev3 (22 gates incl. MECH-SEAT, MECH-BEAM, MECH-RANGE), lock_coupon, lock_joint: exit 0; make checks: 325 passed",
+        "tests/test_rangefinder_shelf.py binds AnchorExtensionSuite (front extended, rear untouched): footprint Y and min Z unchanged, extension only +X (nothing below the shelf past the face), shortest (x_back = max(by_deck 129.30, by_hand 132.23); body 1 mm back enters the wing-nut hand zone), deck gap, rear anchor = plain anchor (xor volume 0), extension shape length",
+        "MECH-ANCHOR: remove_seat cuts the extension and the seat parts; a rib under the extension fails ('below the shelf'), a block on the rear anchor shelf fails ('above the shelf top'); the span comes from the legs",
+        "layout: extension 21.726 mm, shelf front x 155.726",
+        "feature-evaluator 2026-12-03: Accept at 2bd4214 (own runs: mech-test 236 passed, mech-check frame_rev3 22 gates pass, make smoke 325 passed)"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "rf-seat",
+      "title": "Rangefinder seat: canal tab, rear stop, front lip, beam",
+      "behavior": "The front anchor carries a 7.45 x 3.15 x 1.5 tab with a fillet along X in the bottom canal, a rear stop and a front lip below the apertures. The beam cone hits no part.",
+      "verification": [
+        "make mech-test: SensorSeatSuite and BeamSuite: tab fits the canal, stop and lip touch nothing, lip below the aperture, a tall lip fails, an off-center tab fails, a part in the beam fails",
+        "make mech-check MODEL=frame_rev3: MECH-SEAT and MECH-BEAM pass"
+      ],
+      "status": "passing",
+      "evidence": [
+        "commit f09adc5 (front-shelf and rf-seat share parts/rangefinder.py and models/frame_rev3.py, so one commit); log build/verify-f09adc5.log",
+        "make mech-test: 236 passed; make mech-check frame_rev3 (22 gates incl. MECH-SEAT, MECH-BEAM, MECH-RANGE), lock_coupon, lock_joint: exit 0; make checks: 325 passed",
+        "tests/test_rangefinder_seat.py binds SensorSeatSuite and BeamSuite: seat passes, parts measured (tab, stop, lip), tab rear face 0.2 ahead of the canal end, width fit at the tab height, wide tab fails ('canal'), tab 2 mm off-center fails, lip up to the lens fails, stop into the body fails, stop 1 mm too near the deck fails; beams free, a block in the beam fails",
+        "Fix found by MECH-WALL: checks._cyl took the convex 0.6 mm tab fillet for a hole (orientation flag); test_convex_fillet_is_not_an_inner_cylinder",
+        "feature-evaluator 2026-12-03: Accept at 2bd4214 (own runs: mech-test 236 passed, mech-check frame_rev3 22 gates pass, make smoke 325 passed)"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "rf-latch",
+      "title": "Rangefinder latch",
+      "behavior": "A bridge latch over the body in front of the header (2 to 4 mm), with a top-canal tab, a preload gap under each flange and an M3 through-bolt with a nut under the shelf (no washers).",
+      "verification": [
+        "make mech-test: LatchSuite: span clearance, header clearance in [2, 4] (1.5 and 4.5 fail), top tab in the canal, preload gap, store bolt length, nut and head with the 2 mm margin and wrench room, latch inside the shelf outline",
+        "make mech-check MODEL=frame_rev3: MECH-LATCH and MECH-PATH pass (the deck lifts past the rangefinder and the latch)"
+      ],
+      "status": "passing",
+      "evidence": [
+        "Tests first: commit 5c08755 (LatchSuite and binding, red: build/latch-red.log), code in 843d1a8",
+        "tests/test_rangefinder_latch.py binds LatchSuite: latch passes; header gap 3.0 in [2, 4], 1.5 and 4.5 fail; legs 0.3 from the body, a pad on the leg fails; ceiling on the body, raised latch fails; preload gap 0.3, 0.0 and 0.8 fail; top tab in the top canal, off-center fails; 2 bolt axes in line, store bolt length; flange edge 2.5 fails the head margin; latch inside the shelf outline; deck removal path free",
+        "build/verify-rf-latch-final.log: mech-check frame_rev3 23 gates pass (incl. MECH-LATCH, MECH-RANGE with header_x1), lock_coupon and lock_joint exit 0; make checks 325 passed; make mech-test 255 passed",
+        "Found and fixed on the way: top canal cutter extruded to -X (MECH-INTERFERE: latch tab in the body), test_both_canals_are_open_along_the_canal_length; MECH-RANGE header_x1 8.1: head margin, flanges now go to the shelf front; MECH-ANCHOR hole count with the latch holes",
+        "Check change: deploy/tests/test_claude_agents.py reads the make targets from the Makefile instead of a copied list (the list lacked mech-imgdiff)",
+        "Evaluator Revise 1 (2026-12-03): MECH-PATH did not know the latch, ref_latch_bolt_* and ref_rangefinder as fixed parts, so the removal-path test could not fail. Fixed: frame_gates.FIXED; new bad case test_latch_over_the_deck_fails_the_removal_path (red before the fix: build/latch-red-2.log)",
+        "Nut margin bad case: test_bolt_near_the_shelf_edge_fails_the_nut_margin (latch_wall 8 pushes the bolt to the shelf edge)",
+        "Wrench room for the nut under the shelf: no check; owner statement 2026-12-03 in the planning answers: \"there is plenty of space for a simple washer and nut under the shelf to secure the latch\" (also in check-matrix.md, MECH-LATCH 'not checked')",
+        "build/verify-rf-latch-2.log after the fix: mech-check frame_rev3 23 gates pass, lock_coupon and lock_joint exit 0, make checks 325 passed, make mech-test 257 passed",
+        "feature-evaluator 2026-12-03: Accept at 2e06e3c (after 1 Revise; own runs: mech-test 257 passed, mech-check frame_rev3 rc 0, smoke 325; path probe now finds a latch arm over the deck)"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "rf-integration",
+      "title": "Labeled view, views, reviews",
+      "behavior": "frame_rev3 writes a labeled iso view of the shelf, the seat and the latch. The views are current. The reviews ran.",
+      "verification": [
+        "make mech-build MODEL=frame_rev3 writes frame_rev3_rangefinder_iso.png with the extension length, deck gap, tab, stop, lip and header clearance",
+        "make views, make checks, CI pass; skill simplify, code-review, mech-reviewer findings fixed or answered",
+        "make pr-status with the changed view images"
+      ],
+      "status": "passing",
+      "evidence": [
+        "Labeled view: tests/test_rangefinder_view.py first (red: build/view-red.log), then models/frame_rev3.rangefinder_view (ac57938): extension 21.7 (finger room), deck end to rear stop 4.9, header gap 3.0 (2 to 4), lip 2.0 (lens bottom 3.0), preload 0.1; mechanical/views/frame_rev3_rangefinder_iso.png, linked in mechanical/README.md",
+        "build/verify-rf-integration.log at 5799b4f: mech-check frame_rev3 23 gates, lock_coupon, lock_joint 0 errors; make views; make checks 325 passed; make mech-test 269 passed",
+        "Review records with each finding and its result: docs/plans/2026-12-03-rangefinder-mount/reviews.md (simplify, code-review, mech-reviewer, evaluator round 1)",
+        "CI on PR #39 at 42774d5: build-test, deploy-tests, interfaces-sync, models, ros2-static pass",
+        "Evaluator round 1 (Revise): tab label added (tab 7.45 x 3.15 x 1.5, test assertion), reviews.md, progress next step; make views, make checks 325 passed",
+        "CI on PR #39 at d059d08: all 5 checks pass",
+        "feature-evaluator 2026-12-03: Accept at d059d08 (after 1 Revise)",
+        "make pr-status PR=39: https://github.com/gvo27/racecar/pull/39#issuecomment-7405038949"
+      ],
+      "notes": ""
+    }
+  ]
+}

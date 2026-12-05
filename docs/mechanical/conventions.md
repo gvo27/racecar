@@ -54,6 +54,9 @@
 | MECH-TEXT | Each hole group has an engraved label with the thread, the kind (CLR, INS, PIL) and the size measured in the model; the label is on the deck, away from holes, not under a part, with a mean stroke of at least `min_text_stroke` (frame rev3) |
 | MECH-FOOT | In the top view, the printed and carried parts are inside the vehicle footprint, clear of the tyre envelopes, and no wider than the shelf above the anchors (frame rev3) |
 | MECH-RANGE | The fit gates pass again at both ends of the range (`<key>_range` in the fact file) of each assumed value of `range_checks`. An assumed value without a range gives `not_checked` (frame rev3) |
+| MECH-SEAT | The rangefinder seat on the front anchor: the canal tab, the rear stop and the front lip fit the body, the deck and the lenses, measured on the model (rangefinder seat) |
+| MECH-BEAM | No part is in the beam cone of each rangefinder lens (rangefinder seat) |
+| MECH-LATCH | The rangefinder latch: 2 to 4 mm in front of the header tab, legs clear of the body, ceiling on the body, a preload gap under the flanges, the top tab in the canal, bolts and nuts with their margins (rangefinder seat) |
 
 ## Gates and profiles
 - `make mech-check` runs gates (`mechanical/src/rccar_mech/gates.py`). A gate is one registered check with an id, the roles that it needs and a function that returns findings.

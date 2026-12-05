@@ -18,6 +18,7 @@ The car values in the models are `assumed` until the owner measures them. Give e
 - `[fasteners]`: the heat-set insert (make and length) and the screw types.
 - `[mapper_ears]`, `[mapper_mass]`: the lidar ear plate (thickness, width, reach), the port side, and the weight. The shape of the lidar base (fins under it).
 - `[jst_xh_count]`, `[plug_usb_a]`, `[plug_rj45]`: the JST series and pin count of the cables through the deck, and the largest USB-A and RJ45 plugs.
+- `[rangefinder_fit]`: the header tab position from the back face of the rangefinder (5.51 and 7.11 mm, scaled), and the cable-tie canal: length from the lens face, width at the face and at the bottom, depth. `[latch_bolt]`: the M3 bolt type and the store lengths.
 - `[pcb_rev3_heights]`, `[pi5_heights]`: the tallest part above each board and the solder side below it.
 - The filament of the workshop printer (`[material]` in `print.toml`), and the usable bed area in the slicer.
 

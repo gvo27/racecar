@@ -305,3 +305,50 @@ m3_nut_w = 5.5
 m3_nut_h = 2.4
 status = "assumed"
 source = "generic start values (ISO 7380 button head, ISO 4032 nut, common M3 insert hole); owner to choose the insert and confirm the hole with a test print"
+
+# ---- rangefinder seat (issue #35) ------------------------------------------------------------------------------------
+[rangefinder_body]
+# rangefinder lying with the lens face forward (car frame): overall_y with the header tab, body_y without it, height_z,
+# depth_x along the beam. header_h: height of the header tab. lens_d, lens_pitch: the two lenses. aperture_d: optical
+# aperture. divergence_deg: full beam divergence
+overall_y = 52.17
+body_y = 44.98
+header_h = 10.6
+height_z = 24.03
+lens_d = 18.0
+lens_pitch = 21.35
+depth_x = 21.2
+aperture_d = 14.9
+divergence_deg = 4.77
+mass_g = 14.6
+status = "confirmed"
+source = "docs/datasheets/LIDAR-Lite LED v4 Instructions_EN-US.pdf page 1 (table and dimensions 1 to 8)"
+
+[rangefinder_fit]
+# values scaled from the page 1 figure (vector lines: 3.092 pt/mm side view, 2.4906 pt/mm lens-face view).
+# header_x0: rear face of the header tab, measured from the back face along X; header_t: its thickness (one position
+# and one thickness, so that MECH-RANGE moves the tab and does not change its thickness). The tab is centered in Z. canal: the cable-tie canal on the top and the bottom face, centered in Y, open at the lens face, canal_len long,
+# a V section canal_w_top wide at the face, canal_w_bottom at the full depth canal_d
+header_x0 = 5.51
+header_x0_range = [4.5, 6.5]
+header_t = 1.6
+header_t_range = [1.4, 1.8]
+canal_len = 11.45
+canal_len_range = [10.5, 12.5]
+canal_d = 3.7
+canal_d_range = [2.5, 4.5]
+canal_w_top = 6.7
+canal_w_top_range = [5.5, 7.5]
+canal_w_bottom = 2.44
+canal_w_bottom_range = [2.0, 3.6]
+status = "assumed"
+source = "scaled from the datasheet page 1 figure 2026-12-03 (no dimension on the drawing); owner to measure the header position and the canal"
+
+[latch_bolt]
+# the rangefinder latch: ISO 4017 hex bolts down through the latch flange and the shelf, an ISO 4032 nut under
+# the shelf, no washers (owner 2026-12-03). clear_d: ISO 273 medium. lengths: store lengths
+thread = "M3-0.5"
+clear_d = 3.4
+lengths = [8.0, 10.0, 12.0, 16.0, 20.0]
+status = "assumed"
+source = "owner 2026-12-03: simple nut under the shelf, no washer, room below the shelf; bolt type and store lengths to confirm"

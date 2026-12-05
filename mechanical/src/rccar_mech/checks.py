@@ -13,7 +13,6 @@ from build123d import Compound, Face, Shape, import_step
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepTools import BRepTools
 from OCP.GeomAbs import GeomAbs_Cylinder
-from OCP.TopAbs import TopAbs_REVERSED
 
 VOL_TOL = 1e-3  # mm3: overlap below this is contact (STEP and boolean noise), not interference
 REL_TOL = 1e-4  # STEP round trip: relative volume tolerance
@@ -95,16 +94,16 @@ def _cyl(face: Face) -> _Cyl | None:
     ax = c.Axis()
     loc, d = ax.Location(), ax.Direction()
     u0, u1, v0, v1 = BRepTools.UVBounds_s(face.wrapped)
-    return _Cyl(
-        face,
-        c.Radius(),
-        (loc.X(), loc.Y(), loc.Z()),
-        (d.X(), d.Y(), d.Z()),
-        u1 - u0,
-        v0,
-        v1,
-        face.wrapped.Orientation() == TopAbs_REVERSED,
-    )
+    # inner (a hole wall): the outward normal of the face points toward the axis. The orientation flag alone is not
+    # enough: a convex fillet face can also be REVERSED (found 2026-12-03)
+    p = face.position_at(0.5, 0.5)
+    n = face.normal_at(p)
+    o, a = (loc.X(), loc.Y(), loc.Z()), (d.X(), d.Y(), d.Z())
+    w = [p.X - o[0], p.Y - o[1], p.Z - o[2]]
+    t = sum(w[i] * a[i] for i in range(3))
+    radial = [w[i] - t * a[i] for i in range(3)]
+    inner = radial[0] * n.X + radial[1] * n.Y + radial[2] * n.Z < 0
+    return _Cyl(face, c.Radius(), o, a, u1 - u0, v0, v1, inner)
 
 
 def _line_key(c: _Cyl):

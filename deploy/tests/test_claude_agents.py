@@ -18,8 +18,13 @@ PATH_RE = re.compile(r'`((?:\.claude|docs|docker|deploy|ros2_ws|firmware|pcb|mod
 GENERATED = ('models/cache', 'deploy/car/.env.generated', 'firmware/esp32/.pio',
              '.claude/settings.local.json')  # gitignored, made at run time
 VERSION_RE = re.compile(r'\b\d+\.\d+\.\d+\b')  # same as the project-context check script
-MAKE_TARGETS = {'pcb-build', 'pcb-route', 'pcb-check', 'pcb-mill-check', 'pcb-review', 'pcb-fab', 'pcb-test', 'pcb-gate', 'pcb-all', 'pcb-sch', 'pcb-rules',
-                'cad-image', 'mech-test', 'mech-build', 'mech-check', 'mech-diff', 'mech-release'}
+# the documented make targets (a line `name: ... ## help` in the Makefile), read from the file, not copied
+MAKE_TARGETS = {
+    name
+    for names in re.findall(r'^([a-z][a-z0-9_ -]*):[^\n=]*## ', (ROOT / 'Makefile').read_text(), re.MULTILINE)
+    for name in names.split()
+}
+assert MAKE_TARGETS, 'no documented make targets found in the Makefile'
 
 
 def frontmatter(path) -> dict[str, str]:
