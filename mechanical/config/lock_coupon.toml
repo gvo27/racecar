@@ -1,0 +1,29 @@
+# Design parameters of the lock coupon (mm): one owner anchor, the deck end over it, two studs with wing nuts.
+# It starts from frame_rev3.toml (base) and changes only these keys, so it stays the frame joint.
+base = "frame_rev3"
+name = "lock_coupon"
+ends = ["front"]
+# coupon: the deck from this x to its front end
+coupon_x0 = 98.0
+
+[profile]
+gates = [
+    "MECH-LABEL",
+    "MECH-VALID",
+    "MECH-WALL",
+    "MECH-BED",
+    "MECH-INTERFERE",
+    "MECH-ACCEPT",
+    "MECH-EXPORT",
+    "MECH-STEP",
+    "MECH-MESH",
+    "MECH-ANCHOR",
+    "MECH-LOCK",
+    "MECH-MATE",
+    "MECH-CONT",
+    "MECH-PATH",
+]
+
+[profile.components]
+"lock.deck" = "m4_stud_wing"
+"chassis" = "tt02_extended_anchors"

@@ -41,6 +41,21 @@ def test_export_writes_every_file(tmp_path, bracket):
         assert out[key].exists() and out[key].stat().st_size > 0, key
 
 
+def test_export_writes_one_step_per_printed_part(tmp_path):
+    """Owner 2026-12-03: one STEP for each printed part (to print it alone) and one STEP of the whole assembly."""
+    from build123d import Box, Compound, Pos, import_step
+
+    a, b = Box(10, 10, 4), Pos(30, 0, 0) * Box(5, 5, 5)
+    a.label, b.label = "deck", "anchor_front"
+    asm = Compound(children=[a, b], label="toy")
+    out = export.write_all(asm, tmp_path, "toy", stl_tolerance=0.05, stl_parts=[a, b])
+    assert out["step"].name == "toy.step"
+    assert [p.name for p in out["step_parts"]] == ["toy_deck.step", "toy_anchor_front.step"]
+    for path, part in zip(out["step_parts"], (a, b), strict=True):
+        got = import_step(path)
+        assert len(got.solids()) == 1 and got.volume == pytest.approx(part.volume, rel=1e-6)
+
+
 def test_cli_build_and_check(tmp_path):
     assert cli.main(["build", "test_bracket", "--out", str(tmp_path)]) == 0
     assert cli.main(["check", "test_bracket", "--out", str(tmp_path)]) == 0
@@ -97,3 +112,41 @@ def test_check_prints_cog_and_top_height(tmp_path, capsys):
     rep = json.loads((tmp_path / "report.json").read_text())
     assert rep["top_z_printed"] == pytest.approx(2.5)
     assert "cog z 0.0 mm" in out and "top z 2.5 mm" in out and "with refs 2.5 mm" in out
+
+
+def test_imgdiff_ignores_render_noise_and_finds_a_change(tmp_path):
+    """The same view on another machine differs by 1 level in a few pixels (CI, 2026-12-03). A changed label does not."""
+    import numpy as np
+    from PIL import Image
+
+    base = np.full((60, 80, 3), 255, dtype=np.uint8)
+    base[20:40, 10:30] = (40, 90, 200)
+    noisy, changed = base.copy(), base.copy()
+    noisy[21, 11] += 1
+    noisy[5, 5] -= 2
+    changed[45:50, 50:60] = 0  # a new mark, like another digit
+    paths = {}
+    for name, img in (("a", base), ("b", noisy), ("c", changed)):
+        paths[name] = tmp_path / f"{name}.png"
+        Image.fromarray(img).save(paths[name])
+    assert cli.main(["imgdiff", str(paths["a"]), str(paths["b"])]) == 0
+    assert cli.main(["imgdiff", str(paths["a"]), str(paths["c"])]) == 1
+    assert cli.main(["imgdiff", str(paths["a"]), str(paths["a"])]) == 0
+
+
+def test_diff_finds_a_moved_pocket_with_the_same_volume(tmp_path):
+    """A label pocket moved on a part: same volume, same box, same holes. The shape compare must still see it."""
+    from build123d import Box, Compound, Pos
+
+    def plate(x):
+        p = Box(40, 20, 4) - Pos(x, 0, 1.5) * Box(6, 4, 1)
+        p.label = "deck"
+        return Compound(children=[p])
+
+    export.write_step(plate(-8), tmp_path / "a.step")
+    export.write_step(plate(8), tmp_path / "b.step")
+    export.write_step(plate(-8), tmp_path / "c.step")
+    d = diff.diff(tmp_path / "a.step", tmp_path / "b.step")
+    assert d["volume_delta"] == pytest.approx(0.0, abs=1e-6) and not d["same"]
+    assert d["parts_changed"] == ["deck"]
+    assert diff.diff(tmp_path / "a.step", tmp_path / "c.step")["same"]

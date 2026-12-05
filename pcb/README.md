@@ -4,6 +4,10 @@ KiCad 10 projects of the power distribution board: one battery feeds the compute
 
 ![Power architecture: one battery feeds four rails](../docs/pcb/power_architecture.png)
 
+![Active board pcb/src, iso view (KiCad 3D render, no part models)](views/src_iso.png)
+
+The board file is the view for human viewing: open `src/rc_power_board.kicad_pcb` in KiCad. `make views` writes the iso image, `make checks` fails when it is stale.
+
 | Path | Content |
 | --- | --- |
 | `releases/rev1/` | The rev1 board, the base board: KiCad project (`rc_power_board.kicad_sch`, `.kicad_pcb`, `.kicad_pro`, `.kicad_dru`), lib tables, `bom.csv` (from `make bom`), schematic plot, `placement.py`, `design_rules.toml` |
@@ -11,6 +15,7 @@ KiCad 10 projects of the power distribution board: one battery feeds the compute
 | `src/` | The mill prototype (now with temporary wire solder pads for the first print round, `[parts.wire]` of the mill tuning file): the rev1 circuit without the LEDs and their resistors, with through-hole capacitors for C2 to C8, and with wider tracks and gaps for the lab mill. Made by `make pcb-all BOARD=src` from `src/placement.py` and the mill tuning file (`design_rules.toml` in the lab directory). Its next release is `releases/rev3/` |
 | `lib/` | Symbol and footprint libraries, shared by all boards (`rc_power.kicad_sym`, `rc_power.pretty/`) |
 | `libraries/` | Board tools, their Python libraries and tests. They run in the KiCad image through `make`. `paths.py` holds this layout |
+| `views/` | Iso image of each active board (`make views`, stamp `inputs.json`) |
 | `COLCON_IGNORE` | Keeps this directory out of the ROS 2 build |
 
 - The only deliverable of each board is its `.kicad_pcb` file (scope: `docs/pcb/conventions.md`). Fab outputs are optional and not committed. `make pcb-fab` writes them to `build/fab/<BOARD>/`.

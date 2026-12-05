@@ -11,8 +11,15 @@
         "The existing checks run as gates. make mech-check MODEL=test_bracket: exit 0, with the same findings as before the change",
         "A test changes the fastener, the sensor and the chassis one at a time, only in the profile and the component. The gate code does not change, and a wrong component fails its gate"
       ],
-      "status": "not_started",
-      "evidence": [],
+      "status": "passing",
+      "evidence": [
+        "make mech-test: 69 passed (ruff check and format clean). tests/test_gates.py: unknown gate, missing role, duplicate id, duplicate gate in a profile, empty selection, unknown role kind, unknown component and a broken contract each give an error",
+        "test_release_refuses_not_checked: a gate with a value that is not measured gives not_checked; mech-check exits 0, mech-check --release exits 1. make mech-release runs check --release",
+        "make mech-check MODEL=test_bracket: exit 0, 9 base gates pass. report.json findings, errors, warnings, holes, mass and file hashes are equal to the run before the change",
+        "test_swap_one_component_in_the_profile: the fastener (m3, m4_wrong), the sensor (tall) and the chassis (tt02) change one at a time, only in the profile; the gate code does not change; only the gate of the changed role changes state, and each wrong component fails its gate",
+        "make checks: 312 passed. make context: no findings",
+        "feature-evaluator 2026-12-01: Revise (progress.md handoff), fixed in 67785b8, then Accept (all rubric categories 2). make mech-release not run end to end: it writes the tracked release folder"
+      ],
       "notes": ""
     },
     {
@@ -26,23 +33,43 @@
         "The bolt length is calculated from the stud stack and the wing nut, and it is a store length. A stack that needs a length that is not stocked fails",
         "An STL export test at the pinned build123d shows that a smaller tolerance reduces the deviation of a curved part"
       ],
-      "status": "not_started",
-      "evidence": [],
+      "status": "passing",
+      "evidence": [
+        "make mech-test: 82 passed (ruff clean). tests/test_components.py: all 8 rev3 components (lock.deck m4_stud_wing, screw.lidar m3_csk_insert, sensor.lidar slamtec_mapper, chassis tt02_owner_anchors, board.power pcb_rev3, board.compute pi5, connector.cable jst_xh, connector.usb_eth usb_a_rj45) resolve and meet their contracts",
+        "test_lidar_facts_equal_the_datasheet: 56.99, 74.90, 43.40, 74.90, 3.20, 6.7, 67.11 typed from DS-15871 rev 1.1 page 13. test_lidar_mount_is_the_ears_not_the_bottom_holes: the 24 mm bottom M3 pair is kept as bottom_m3_spacing and is not the mount; [mapper_ears] (scaled from the drawing) is assumed",
+        "test_m4_lock_comes_from_bd_warehouse: head k/s, nut m/s, washer d1/d2/h equal bd_warehouse ISO 4017, ISO 4032, ISO 7089. test_wing_nut_is_an_assumed_envelope: [deck_lock] is assumed. test_bolt_length_is_a_store_length: grip 11.4 mm needs 17.4 mm, gives 20 mm; a grip longer than the longest store length gives None",
+        "test_smaller_stl_tolerance_reduces_the_deviation: found that build123d export_stl uses a relative tolerance (isRelative=True), so 0.1 and 0.01 gave the same mesh. export.write_stl now meshes with an absolute tolerance. With r = 60 mm, 0.01 gives a smaller deviation than 0.1 and at most 0.01 mm. Lesson 10 added",
+        "New facts in hardware.toml, each with status and source: [mapper] (datasheet), [mapper_ears], [mapper_mass], [anchor_owner] (owner STL), [anchor_span] (owner), [anchor_height] (assumed), [jst_xh] (JST catalog page 96), [jst_xh_count], [plug_usb_a], [plug_rj45], [deck_lock] (assumed)",
+        "make mech-check MODEL=test_bracket: exit 0. make checks: 312 passed. make context: no findings",
+        "Evaluator Revise 1: the M3 lidar screw thread and store lengths moved to hardware.toml [lidar_screw] (assumed, with a source); thread_d from the thread string; test_lidar_screw_from_facts_and_bd_warehouse. JST XH values recorded in docs/datasheets/connector_jst_xh.md with the catalog page",
+        "feature-evaluator 2026-12-01: Revise (M3 screw facts in code), fixed in 685d093, then Accept (all rubric categories 2)"
+      ],
       "notes": ""
     },
     {
       "id": "anchor-pair",
       "title": "Owner anchor pair",
-      "behavior": "Two copies of the owner anchor face each other, 268 mm end to end, centered on the car. The only change is the stud holes, in the free zone below the shelf, with room for a wrench on each bolt head at the stud installation.",
+      "behavior": "Two copies of the owner anchor face each other, 268 mm end to end, centered on the car. The changes are the stud holes, in the free zone below the shelf with room for a wrench on each bolt head, and (owner 2026-12-02) a shelf raised by the minimum that gives the chassis bolt washers a 2 mm margin. The unmodified anchor stays selectable.",
       "verification": [
         "make mech-test: exit 0. MECH-ANCHOR compares the base anchor with mechanical/reference/tt02_anchor_owner.stl: bounding box, volume, and surface distance in both directions, each in a tolerance set from the STL mesh",
-        "The holes found in the model are 5.0 mm, 66.0 mm apart and 9.0 mm below the shelf top",
+        "The chassis holes found in the model are 5.0 mm, 66.0 mm apart, and at the owner height (owner shelf top - 9.0 mm); the extended shelf is the computed minimum above them",
         "Bad cases fail: 267 mm span, an anchor that is not turned, a moved chassis hole, a wider shelf",
         "Bad cases fail: a lock hole 10 mm or less from the outer shelf edge, and a head without wrench room",
         "MECH-INTERFERE passes between the lock heads and the chassis bolts and nuts"
       ],
-      "status": "not_started",
-      "evidence": [],
+      "status": "passing",
+      "evidence": [
+        "make mech-test: 96 passed (ruff clean). tests/test_frame_rev3.py: test_anchor_pair_passes runs MECH-ANCHOR on the model: each anchor moved back to the STL frame, with the approved stud holes filled, equals mechanical/reference/tt02_anchor_owner.stl in box, volume (tolerance 0.09 mm3) and surface distance both ways (tolerance 0.003 mm), both tolerances calculated from the STL hole facets (frame_gates.stl_tolerance)",
+        "test_chassis_holes_of_the_model: 2 holes of 5.0 mm in each anchor, 66.0 mm apart, 9.0 mm below the shelf top. test_anchor_pair_is_268_end_to_end_and_centered: 268.0 mm, center 0, width 80.0 mm",
+        "Bad cases fail: test_267_mm_span_fails (box and surface distance 0.5 mm), test_anchor_that_is_not_turned_fails, test_moved_chassis_hole_fails (holes 68 mm apart, distance 1.0 mm), test_wider_shelf_fails (box, volume, distance), test_extra_hole_in_the_shelf_fails. Bad lock cases (MECH-LOCK below the shelf): test_stud_10_mm_from_the_edge_fails (head 5.96 mm from the chassis face), test_head_without_wrench_room_fails (stud_x 118: wrench zone in the chassis zone)",
+        "test_studs_do_not_touch_the_chassis_zone: MECH-INTERFERE gives no overlap between the 4 stud envelopes (head, shank, washer, nut) and the chassis zones that hold the chassis bolts and nuts below each shelf",
+        "make mech-check MODEL=frame_rev3: exit 0, 11 gates pass (9 base + MECH-ANCHOR + MECH-LOCK), 0 errors, 0 warnings, printed mass 27.0 g. Iso picture build/mech/frame_rev3/frame_rev3_iso.png looked at: shelves point to the center, legs at the outer ends",
+        "test_point_to_mesh_distance_on_a_known_box: the numpy point-to-triangle distance (meshdist.py) gives the hand values. make checks: 312 passed. make context: no findings",
+        "Evaluator Revise 1: progress.md Verified now updated; the MECH-ANCHOR bad-case tests now assert the reason (surface distance, box, 68 mm hole distance, volume); test_pair_check_finds_a_wrong_span tests the span, center and width check on its own",
+        "feature-evaluator 2026-12-01: Revise (progress.md state, test reasons), fixed in b4480aa, then Accept (all rubric categories 2)",
+        "Owner decision 2026-12-02 (washers, extended anchor), fixed after the evaluator Block: component tt02_extended_anchors raises the shelf 1.5 mm (washer 4.5 + margin 2.0 - 5.0 to the shelf underside; legs +0). MECH-ANCHOR cuts out the band, checks it equals the two leg boxes, and flags material below the extended legs; then it compares with the owner STL. Tests: test_extension_is_the_minimum_for_the_washer_margin, test_owner_anchor_has_no_room_for_the_chassis_washer (the unmodified anchor still equals the STL), test_material_in_the_extension_band_fails, test_band_of_the_wrong_shape_fails, test_foot_under_a_leg_of_the_extended_anchor_fails, test_head_washer_over_the_shelf_edge_fails, test_reference_step_is_the_checked_owner_anchor. The chassis holes stay at the owner shelf top - 9.0. make mech-test: 191 passed; make mech-check frame_rev3, lock_coupon, lock_joint, test_bracket: exit 0 (frame_rev3 top 142.9 mm with the lidar, shelf top 61.5)",
+        "feature-evaluator 2026-12-02 re-grade of the washer change: Block/Revise at 8deceab, fixed in 6a9f2da, then Accept (all rubric categories 2; its runs: make mech-test 191 passed, mech-check frame_rev3 exit 0, run one after the other)"
+      ],
       "notes": ""
     },
     {
@@ -57,9 +84,39 @@
         "MECH-BED passes with the 250 x 250 mm bed (the part can turn about Z). The half width of the deck is 40 mm or less above the anchors, and the length is 268 mm or less",
         "The same gates pass on a small test joint with another fastener size. Only its profile and components change"
       ],
-      "status": "not_started",
-      "evidence": [],
+      "status": "passing",
+      "evidence": [
+        "make mech-test: 123 passed (ruff clean). tests/test_frame_rev3_deck.py: MECH-MATE, MECH-LOCK (below the shelf and on the deck), MECH-CONT and MECH-PATH each pass on the model (test_good_deck_passes) and fail on bad cases",
+        "Bad cases fail and each test asserts the reason: hole moved 1 mm ('no deck hole'), threaded deck hole ('no deck hole' at the front, 'slot narrower' at the rear), short bolt ('no store length', 'below the full wing nut'), pocket that touches the stud nut ('deck to stud gap'), thin wall in the design ('wall above the pocket') and a deeper pocket in the geometry only ('wall above the pocket', measured on the deck), washer ring over a wider rear slot ('washer ring'), blocked wrench ('wrench'), blocked finger room ('finger room'), washer over an edge ('over an edge'), deck in two solids ('2 solids'), deck that misses the rear shelf ('does not touch anchor_rear' in MECH-CONT and MECH-MATE), deck 0.5 mm above the shelves ('does not touch anchor_front', 'bottom z'), round rear holes with a 1 mm span error ('hits ref_stud_r'), a fixed part 3 mm over the deck ('ref_chassis_bar')",
+        "During the work the rear-slot test found a gap in MECH-MATE: a slot of thread width passed, because the probe had the shank diameter. The gate now probes with the clearance diameter",
+        "make mech-check: frame_rev3 exit 0 (14 gates, printed mass 282.3 g, top z 66.5 mm, refs 77.9 mm), lock_coupon exit 0, lock_joint exit 0. Iso picture looked at: narrow deck ends on the shelves, wide middle, four stud and wing envelopes",
+        "test_deck_fits_the_bed_and_the_width_limits: MECH-BED passes on the 250 x 250 bed (deck 248 x 144 mm), length 268 mm or less, and the width over the whole zone of each anchor (from the shelf inner edge outward) is 80 mm or less",
+        "tests/test_lock_coupon.py: the 8 gates pass on the M4 lock coupon (the print coupon, 6.5 mm deck). Model lock_joint (8 mm deck) passes all 8 gates with m4_stud_wing and with m5_stud_wing: only [profile.components] changes (test_lock_joint_passes_with_m4_and_m5). The M5 lock in the 6.5 mm coupon fails MECH-LOCK ('wall above the pocket'). [deck_lock_m5] is assumed (DIN 315 M5 from fasten.it)",
+        "make checks: 312 passed. make context: no findings",
+        "Evaluator Revise 1: lock_joint for the swap step; reasons asserted; one-shelf case; wall and washer ring measured on the geometry; width over the whole anchor zone",
+        "feature-evaluator 2026-12-01: Revise 1 and 2, fixed in c2317d2, 6d054ec, 92e0f46, then Accept (all rubric categories 2)",
+        "Owner decision 2026-12-02 (washers), fixed after the evaluator Revise: head washer ISO 7089 below the shelf, top washer ISO 7093 M5 (OD 15, 0.65 mm play on the M4 bolt), stud washer DIN 433 M4 (OD 8). MECH-LOCK checks the top washer edge margin and its bearing ring on solid deck through the full thickness at the worst play, and the head washer on the shelf underside. Tests: test_small_top_washer_over_the_pocket_fails (OD 12), test_top_washer_with_more_play_fails (6.4 mm hole). The M5 swap joint uses the M5 fender washer on M5 (the M6 one overhung the deck end at worst play). make mech-test: 191 passed; make mech-check of the 4 models: exit 0",
+        "feature-evaluator 2026-12-02 re-grade of the washer change: Block/Revise at 8deceab, fixed in 6a9f2da, then Accept (all rubric categories 2; its runs: make mech-test 191 passed, mech-check frame_rev3 exit 0, run one after the other)"
+      ],
       "notes": ""
+    },
+    {
+      "id": "anchor-washer-din433",
+      "title": "Small DIN 433 washer on each anchor-to-chassis bolt, front and rear",
+      "behavior": "Each anchor-to-chassis bolt has a DIN 433 M4 washer (8 mm) on the inner face of its leg, on the front and the rear anchor. The shelf rises by the minimum for the 2 mm margin (1.0 mm). The legs do not grow in -Z (chassis conflict). Owner 2026-12-03.",
+      "verification": [
+        "make mech-test: exit 0. The reusable suite tests/suites/washer_clearance.py is bound to the front and the rear anchor (tests/test_frame_rev3_washer.py): washer on the leg face with the margin, raise = the minimum formula = 1.0, leg bottom equal to the owner leg bottom, a 0.4 mm larger washer fails, the unraised anchor fails",
+        "make mech-check MODEL=frame_rev3, lock_coupon, lock_joint: exit 0",
+        "make mech-build MODEL=frame_rev3 writes frame_rev3_anchor_washer_iso.png with the labeled values (washer OD, edge, margin, hole to shelf underside, hole to leg bottom) for the owner check; make views copies it to mechanical/views/"
+      ],
+      "status": "passing",
+      "evidence": [
+        "make mech-test: 206 passed (ruff clean). tests/test_frame_rev3_washer.py binds WasherClearanceSuite to the front and the rear anchor: 5 cases each + test_chassis_washer_is_din433 (8.0, 0.5)",
+        "test_frame_rev3.py: test_extension_is_the_minimum_for_the_washer_margin now expects 1.0 (spec change, owner 2026-12-03); the band tests use the raise as the band height",
+        "make mech-check: frame_rev3 0 errors (top z 75.5 mm, was 76.0), lock_coupon 0 errors, lock_joint 0 errors",
+        "build/mech/frame_rev3/frame_rev3_anchor_washer_iso.png: washer OD 8.0, edge 3.0 (min 2.0), margin 2.0 (min 2.0), hole to shelf underside 6.0 = owner 5.0 + raise 1.0, hole to leg bottom 7.0 (owner 7.0); copied to mechanical/views/ by make views; make checks 324 passed",
+        "feature-evaluator 2026-12-03: Accept (after Revise: approval record committed as docs/plans/2026-12-03-washer-rangefinder.md, scope note in progress.md)"
+      ]
     },
     {
       "id": "payload-lidar",
@@ -73,9 +130,20 @@
         "MECH-CONT finds a path from each payload to the chassis. MECH-INTERFERE passes with the lidar screws and nuts",
         "The owner looks at the model in SolidWorks. Record the result"
       ],
-      "status": "not_started",
-      "evidence": [],
-      "notes": ""
+      "status": "blocked",
+      "evidence": [
+        "make mech-test: 136 passed (ruff clean). tests/test_frame_rev3_payload.py: test_payload_passes (MECH-MOUNT, MECH-FOV, MECH-CONT and MECH-INTERFERE pass with the boards, the lidar and its screws). test_board_holes_come_from_the_kicad_file: the board mount points equal the holes that kicad.read_board finds, moved to the placement. test_lidar_ear_holes_are_67_11_apart",
+        "make mech-check MODEL=frame_rev3: exit 0, 16 gates pass, printed mass 337.5 g, printed top z 74.5 mm, top with refs 141.4 mm (the lidar). MECH-FOV checks every part except the lidar and its screws against the band from window_z0 (43.40 mm) above the seat",
+        "Bad cases fail with the named reason: a part 1 mm into the band ('optical band'), a part higher than the lidar ('not below the lidar top'), a lidar seat 5 mm up ('seat z', and MECH-CONT finds no path for ref_lidar), a deck made with 66 mm lidar holes ('no deck hole' at slamtec_mapper), a Pi moved 1 mm ('pi5' hole), a lidar screw that reaches the deck bottom ('store length')",
+        "MECH-CONT: the boards touch their standoffs and the lidar touches the deck, and each has a path to the chassis zones. MECH-INTERFERE: the lidar screws (in the ear countersinks and the insert holes) and the boards overlap nothing",
+        "Step 4: the port side is a fact ([mapper_ears] ports_side = -1, assumed, owner to confirm). The yaw is a design choice in frame_rev3.toml (lidar_yaw = -90: the ears along X, the ports to the rear, toward the car center, as the owner asked). The laser-frame yaw of -90 degrees is recorded in frame_rev3.toml and README; this feature changes no URDF (interface change, outside the plan). MECH-FOV now checks that the port direction (yaw and ports_side) points to the car center; test_lidar_ports_away_from_the_center_fail (yaw +90)",
+        "test_pi_holes_match_the_pi_facts: the 4 Pi pilot holes, found in the deck geometry, are 58 x 49 mm apart and 10 mm from the Pi center away from the port end ([pi5] facts, not the layout code)",
+        "During the work, the full-model check found that MECH-LOCK took a standoff top as the deck top. The gate now uses the largest upward face. test_lock_and_path_pass_with_the_payload covers it",
+        "Iso picture looked at: power board across the rear, Pi 5 front left with its ports to the rear, lidar front center with the ears along X, open center gap between the board and the Pi and lidar",
+        "Owner SolidWorks look: not done yet (owner step; tracked in the notes of this feature). make checks: 312 passed. make context: no findings",
+        "feature-evaluator 2026-12-01: Block (step 6 is an owner step). Agent findings fixed: port direction check, step 4 evidence, Pi facts test"
+      ],
+      "notes": "All agent steps are done. Waits for the owner to look at frame_rev3.step in SolidWorks (verification step 6). The next features continue meanwhile."
     },
     {
       "id": "cable-holes",
@@ -87,8 +155,17 @@
         "Bad cases fail: a hole for the wire only, a hole that is too small after hole_comp, a blind hole, a blocked hole, a hole nearer to an edge than the edge limit, a hole that touches another hole or slot, a blocked lidar plug. A plug with no size gives not_checked",
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. MECH-WALL and MECH-CONT also pass for the deck with slots and cutouts. The gates cover slots, which MECH-HOLE cannot find"
       ],
-      "status": "not_started",
-      "evidence": [],
+      "status": "passing",
+      "evidence": [
+        "Step 1: the plug sizes are facts with status and source: [jst_xh] (confirmed, JST catalog page 96, docs/datasheets/connector_jst_xh.md), [jst_xh_count] 4 pins (assumed, owner to confirm), [plug_usb_a] and [plug_rj45] (assumed, owner to measure the cables). The owner gave the cable use on 2026-12-01 (servo, motor, future encoder; one USB-A and Ethernet hole); the exact plug sizes are not confirmed",
+        "make mech-test: 151 passed (ruff clean). tests/test_frame_rev3_cable.py: test_cable_holes_pass (MECH-CABLE on the model), 3 JST holes on the center line and 1 USB-A/RJ45 hole (owner: 2 or 3, and one), deck still one solid",
+        "Bad cases fail with the named reason: hole for the wire only ('meets the deck'), slot without hole_comp ('meets the deck'), blind hole ('meets the deck' at jst_rear), part over a hole ('blocked by ref_block'), hole near the deck edge ('from the deck edge'), two holes too close ('web' between the center holes), hole too close to a lidar insert hole ('web'), part in the lidar plug zone ('lidar ports'), plug with no size (NotChecked, so the gate state is not_checked)",
+        "During the work the good case found that a rectangular plug does not fit a round-ended slot of the same length. The straight part of each slot now has the plug width. The edge and web checks measure the hole voids of the deck (not the plug rectangle), against every other hole, slot and pocket",
+        "make mech-check MODEL=frame_rev3: exit 0, 17 gates pass (with MECH-CABLE, MECH-WALL and MECH-CONT on the deck with slots), printed mass 332.4 g. Iso picture looked at: two JST slots on the center line between the board and the lidar, the USB-A/RJ45 slot beside them toward the Pi, one JST slot behind the board",
+        "make checks: 312 passed. make context: no findings",
+        "Evaluator Revise 1 fixed: progress.md state; MECH-FOV doc rows recorded; the plug column check now includes the wing nuts (test_hole_under_a_wing_nut_fails: 'blocked by ref_wing_rl')",
+        "feature-evaluator 2026-12-01: Revise (progress state, doc attribution), fixed in 4ddd888, then Accept (all rubric categories 2)"
+      ],
       "notes": ""
     },
     {
@@ -101,8 +178,17 @@
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. The text uses a font file with a fixed version, so each build gives the same shape",
         "The top view picture shows readable text. The owner confirms it on a coupon (recorded in owner-fit)"
       ],
-      "status": "not_started",
-      "evidence": [],
+      "status": "passing",
+      "evidence": [
+        "make mech-test: 166 passed (ruff clean). tests/test_frame_rev3_labels.py: MECH-TEXT passes on the model; each group (stud, pcb, pi, lidar) has a label, and the kinds CLR, INS and PIL are all used. MECH-TEXT reads each value from the deck holes (minus hole_comp for a clearance hole) and compares it with the label and with the fact size",
+        "Bad cases fail with the named reason: wrong size ('the holes are ...'), missing label ('no label'), label on the wrong group ('the holes are M3 INS Ø4.0'), text off the deck ('off the deck'), text over a hole ('over a hole'), text 1 mm from a slot ('from a hole or pocket'), text under the board ('hidden under ref_pcb_rev3'), 4 mm text ('mean stroke'), no engraving ('not engraved'); label next to the wrong group ('nearer to the pcb holes'), label far from its group ('limit'), 0.1 mm engraving ('mm deep <')",
+        "The font is DejaVuSansMono-Bold.ttf of the pinned matplotlib (test_font_comes_from_the_pinned_matplotlib), so each build gives the same glyphs. min_text_stroke 0.8 mm is a new assumed print limit (two lines of a 0.4 mm nozzle). The labels are 7 mm high (mean stroke 0.84 to 0.86 mm); at 6 mm the stroke was 0.72 mm, so the size went up, not the limit down",
+        "During the work: a label cut through a hole hid the overlap (the voids merged); MECH-TEXT now flags an engraving void that reaches below the label depth. The Pi label came within 2.3 mm of the USB slot (MECH-CABLE found it) and moved 1.5 mm. MECH-TEXT went from 35 s to 5 s per run with local crops and the glyph bounding box",
+        "make mech-check: frame_rev3 exit 0 (18 gates, printed mass 332.1 g), lock_coupon and lock_joint exit 0. New picture build/mech/frame_rev3/frame_rev3_top.png (near top view of the printed parts) looked at: the four labels are readable",
+        "Owner check of the text on a coupon: not done (owner-fit). make checks: 312 passed. make context: no findings",
+        "Evaluator Revise 1 fixed: MECH-TEXT checks that each label is within label_reach of its group and nearer to it than to any other group, and that the engraving is at least min_text_depth deep (0.4 mm, new assumed print limit). The labels moved: the stud label to the rear end (all four studs are one group; MECH-MATE checks that the rear slots have the front hole width), the Pi label into the strip between the lidar and the Pi (the lidar moved 5 mm to the right, lidar_y -5, for it). make mech-check of the 3 models: exit 0. The top picture shows each label next to its holes",
+        "feature-evaluator 2026-12-01: Revise 1, fixed in d2e9d42, then Accept (all rubric categories 2). The owner coupon check of the text stays open in owner-fit and is not claimed here"
+      ],
       "notes": ""
     },
     {
@@ -115,8 +201,18 @@
         "Bad cases fail: a part in the lift path of the deck, a deck or payload part outside the footprint, wider than 80 mm above an anchor or over a tyre envelope in the top view, a value that fits at nominal but not at one end of its range",
         "make mech-check MODEL=frame_rev3: exit 0, and report.json gives the state of each gate. No gate that the release needs is not_checked"
       ],
-      "status": "not_started",
-      "evidence": [],
+      "status": "passing",
+      "evidence": [
+        "Step 1: the owner facts are in hardware.toml with the date and source: [anchor_owner] and [anchor_span] (2026-12-01: 268 mm, free zone below the shelf, wrench room), and a comment in [anchor_span] with the two fit statements of 2026-12-01 (deck inside the footprint in the top view; tyres, suspension and steering do not touch a deck on the shelves). Battery out of scope (owner 2026-12-01, README Scope). Body posts: not in the rev3 model; the chassis zones below the shelves stand for the chassis near the anchors. Not measured by the owner and still assumed: axle positions, track, tyres, plugs, wing nut, wrench, finger room, board heights, lidar ears, each with a <key>_range. The shelf height ([anchor_height]) has no range: it moves every part with the anchors, so it changes no top-view or relative fit, only the reported heights above the ground",
+        "make mech-test: 178 passed (ruff clean). tests/test_frame_rev3_fit.py: MECH-FOOT passes; the deck lifts off with the payload (MECH-PATH at nominal and at +-span_tol); each assumed fit value has a range",
+        "Bad cases fail with the named reason: part outside the footprint, part over a front tyre envelope ('tyre_fl envelope'), deck 84 mm wide above an anchor ('wide above the'), narrower car (track 150: 'outside the footprint'), fixed part in the lift path ('ref_chassis_bar'), a value that fits at nominal but not at one end (board top 36 mm: 'MECH-FOV fail ... optical band'), a range that does not contain its value (error), a missing range (not_checked list)",
+        "MECH-RANGE found 5 worst-case conflicts in the first layout: deck middle over the steered tyre at steer_margin 12; lidar in a front finger room at ear reach 39.9, wing span 22 and finger room 12; board in a rear finger room at finger room 12. Fixed in the layout, not in the ranges: deck middle to x 82, Pi -2 mm, lidar to x 57, board +2 mm, two center slots moved, one turned across. The ranges are estimates (hardware.toml comment), not measurements",
+        "Also found: two cable holes that run into each other formed one void and passed; MECH-CABLE now flags 'the hole runs into'",
+        "make mech-check MODEL=frame_rev3: exit 0, 20 gates pass. rccar_mech check frame_rev3 --release (the mech-release check): exit 0, not_checked = [] (34 range cases, about 5 min). lock_coupon and lock_joint: exit 0. make checks: 312 passed. make context: no findings",
+        "Evaluator Revise 1 fixed: [wheels] axle_offset_x (assumed 0, range -4 to 4 mm: covers the 251 mm short wheelbase setting and 1 mm placement) in range_checks for MECH-FOOT; steer_margin range widened to 8-14 mm with its basis (about 13 mm sweep at 25 degrees, estimate); the deck middle shrank to x -91..79 and the Pi moved back 4 mm (pi_x 34: the first move to 36 put a Pi pilot hole 1.03 mm from the deck corner, found by MECH-WALL), so all 36 range cases pass. The owner fit statements are recorded in hardware.toml",
+        "After the fix (2026-12-02): make mech-test 178 passed; make mech-check MODEL=frame_rev3 exit 0, 20 gates pass; lock_coupon and lock_joint exit 0; make checks 312 passed; make context no findings",
+        "feature-evaluator 2026-12-02: Revise 1 (axle position range, steer basis, step 1 evidence), fixed in 2406a4d and 982a368, then Accept (all rubric categories 2; its release-mode run at 982a368: exit 0, not_checked empty). Risk for the owner: two tyre values at their range ends together (steer 14 with axle offset -4, tyre 68 with offset +4) fail MECH-FOOT; measure the axles and the steer sweep before the full print"
+      ],
       "notes": ""
     },
     {

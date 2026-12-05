@@ -19,5 +19,6 @@ workflow:  # always-on owner; extra items: .claude/rules/claude-tooling.md
   - bug or flaky test => root cause before a fix: reproduce, read the full error, one hypothesis and one change at a time; no rerun until green; 3 failed fixes => stop and ask
   - tests: no system python (host dev tools via uv only); .claude/, docs/, deploy/, scripts/ => make checks (fast, no docker), make unit (ROS image); hardware checks are user-run (never claim without output)
   - every PR body = .github/pull_request_template.md with user-run bench checklist (deploy + deps + feature checks)
+  - significant push to a PR => status comment (done, checks, open items) with the changed CAD view images: make pr-status PR=<n> BODY=<file.md>. Significant includes a save push before a usage limit, a session restart or make close: give the work in progress and the next step, also with failing checks
   - all project text (docs, .claude/*, PR/commit/review text, user-facing strings) => asd-ste100 STE: strict for .claude/**, procedures and error strings; ste-flavored for prose; keep facts+hedges; .claude/rules/writing.md
   - after code edits => check lsp diagnostics (pyright, clangd; make compiledb for firmware)

@@ -1,0 +1,152 @@
+# Design parameters of the frame rev3 (mm). Facts come from hardware.toml and print.toml.
+# Car frame: X forward, Y left, Z up, origin = body-post center at ground level (docs/mechanical/conventions.md).
+# rev3: a one-piece deck on two owner anchors (mechanical/reference/tt02_anchor_owner.stl), four M4 studs with
+# wing nuts. Plan: docs/plans/2026-11-30-mechanical-frame-rev3/README.md
+
+# anchors of the model
+ends = ["front", "rear"]
+# studs: |x| and |y| of the four stud axes in the car frame
+stud_x = 113.0
+stud_y = 28.0
+# deck: rests on the shelves. Narrow ends (over the anchors and the tyres), a wide middle between the wheels.
+# mid_x_front and mid_x_rear stay inside the tyre envelopes in the top view (front tyres with the steer margin)
+deck_t = 6.5
+deck_length = 248.0
+end_half_width = 40.0
+mid_half_width = 90.0
+mid_x_front = 79.0
+mid_x_rear = -91.0
+corner_r = 6.0
+# stud holes: round at the front anchor, slots along X at the rear anchor (+-span_tol of the 268 mm span).
+# pocket under each hole for the stud washer and nut: radial gap, gap above the nut
+span_tol = 1.0
+pocket_gap = 0.5
+pocket_gap_z = 0.4
+# smallest gap between the deck and a stud (shank in its hole, nut in its pocket)
+lock_min_gap = 0.2
+# smallest ring of the wing washer that bears on the deck around the hole or the slot
+washer_bearing_min = 1.0
+# lift of the deck in the removal path check (above the stud tops), and the step of the check
+path_lift = 5.0
+path_step = 1.0
+
+# display envelope below each shelf for the chassis and its 4 mm bolts and nuts: from the chassis face to
+# free_from_edge ([anchor_span]), this deep below the shelf bottom (the owner gave no depth)
+chassis_zone_depth = 30.0
+# wrench room: the open-end wrench reaches the head from the outside of the car (along y). head_gap: room above and
+# below the head for the wrench jaw
+wrench_head_gap = 1.0
+
+# payload (car frame). Boards: center, turn about Z (0 = the board file frame), standoff height and diameter.
+# rev3 board: 66 x 140 mm, across the car behind the lidar. Pi 5: beside the lidar, its ports to the rear (turn 90).
+# The gap between the board and the Pi and lidar is for the cable holes
+# the rev3 board underside is bare copper with VBAT_RAW: pcb_standoff_h >= [pcb_rev3_heights] standoff_min
+# (MECH-MOUNT), and an insulating sheet under the board (docs/mechanical/handoff.md, owner steps)
+pcb_x = -57.0
+pcb_y = 0.0
+pcb_rot = 0.0
+pcb_standoff_h = 8.0
+pcb_standoff_od = 8.0
+pi_x = 34.0
+pi_y = 59.0
+pi_rot = 90.0
+pi_standoff_h = 6.0
+pi_standoff_od = 6.0
+# lidar: center on the deck top, arrow direction (degrees from +X). -90: the arrow to the right, so the ears lie along
+# X and the ports (right of the arrow) face the rear (owner: cables to the center of the car). The laser frame then
+# has a -90 degree yaw (interface change, outside this plan). The front body edge stays out of the finger room.
+# lidar_y -5: the strip between the lidar and the Pi takes the Pi label. lidar_x 57 and mid_x_front 79: clear of
+# the front finger rooms and the steered tyres at the ends of the assumed ranges (MECH-RANGE)
+lidar_x = 57.0
+lidar_y = -5.0
+lidar_yaw = -90.0
+# smallest thread length of a lidar screw in its insert
+screw_engage = 4.0
+
+# cable holes (owner): 2 or 3 holes for a JST header on the center line, away from the edges, and one hole for a
+# USB-A or an Ethernet plug near the Pi and the power board. Each slot takes the whole plug of its connector
+# component, cable_clearance on each side and hole_comp. along: the long axis of the slot. cable_plug_len: the plug
+# length that must pass (free column above and below the hole, and the plug zone at the lidar ports).
+# cable_edge_min: smallest distance from a hole to the deck edge. cable_web_min: smallest web between two holes
+cable_clearance = 0.5
+cable_plug_len = 25.0
+cable_edge_min = 15.0
+cable_web_min = 3.0
+cable_holes = [
+    { name = "jst_rear", connector = "connector.cable", x = -98.0, y = 0.0, along = "y" },
+    { name = "jst_center_rear", connector = "connector.cable", x = -12.0, y = 0.0, along = "x" },
+    { name = "jst_center_front", connector = "connector.cable", x = 10.0, y = 0.0, along = "y" },
+    { name = "usb_eth", connector = "connector.usb_eth", x = -11.0, y = 24.0, along = "x" },
+]
+
+# hole labels (owner): engraved text next to each hole group with the exact size. Format "<thread> <kind> Ø<d>":
+# a label can have two lines (\n). CLR = clearance hole (nominal, the print adds hole_comp), INS = heat-set insert hole, PIL = pilot hole for a
+# thread-forming screw. The font is a file of the pinned matplotlib package. label_view_h: free height above a label
+label_font = "DejaVuSansMono-Bold.ttf"
+label_size = 7.0
+label_depth = 0.6
+label_view_h = 30.0
+# a label is at most label_reach (top view) from a hole of its group, and nearer to it than to any other group
+label_reach = 35.0
+labels = [
+    { group = "stud", text = "M4 CLR\nØ4.5", x = -114.5, y = 0.0, rot = 90.0 },
+    { group = "pcb", text = "M3 INS Ø4.0", x = -20.0, y = -50.0, rot = 90.0 },
+    { group = "pi", text = "M2.5 PIL Ø2.2", x = 58.0, y = 27.25, rot = 0.0 },
+    { group = "lidar", text = "M3 INS Ø4.0", x = 55.0, y = -37.0, rot = 0.0 },
+]
+
+# assumed values that change the fit, and the gates that run again at both ends of their ranges (MECH-RANGE)
+range_checks = [
+    { file = "hardware.toml", table = "pcb_rev3_heights", key = "top", gates = ["MECH-FOV", "MECH-INTERFERE"] },
+    { file = "hardware.toml", table = "pcb_rev3_heights", key = "bottom", gates = ["MECH-INTERFERE"] },
+    { file = "hardware.toml", table = "pi5_heights", key = "top", gates = ["MECH-FOV", "MECH-INTERFERE"] },
+    { file = "hardware.toml", table = "wheels", key = "track", gates = ["MECH-FOOT"] },
+    { file = "hardware.toml", table = "wheels", key = "tyre_d", gates = ["MECH-FOOT"] },
+    { file = "hardware.toml", table = "wheels", key = "steer_margin", gates = ["MECH-FOOT"] },
+    { file = "hardware.toml", table = "wheels", key = "axle_offset_x", gates = ["MECH-FOOT"] },
+    { file = "hardware.toml", table = "mapper_ears", key = "thickness", gates = ["MECH-MOUNT", "MECH-INTERFERE"] },
+    { file = "hardware.toml", table = "mapper_ears", key = "width", gates = ["MECH-INTERFERE", "MECH-CABLE"] },
+    { file = "hardware.toml", table = "mapper_ears", key = "reach", gates = ["MECH-INTERFERE", "MECH-LOCK"] },
+    { file = "hardware.toml", table = "plug_usb_a", key = "width", gates = ["MECH-CABLE"] },
+    { file = "hardware.toml", table = "plug_usb_a", key = "thickness", gates = ["MECH-CABLE"] },
+    { file = "hardware.toml", table = "plug_rj45", key = "thickness", gates = ["MECH-CABLE"] },
+    { file = "hardware.toml", table = "jst_xh_count", key = "pins", gates = ["MECH-CABLE"] },
+    { file = "hardware.toml", table = "deck_lock", key = "wing_span", gates = ["MECH-LOCK"] },
+    { file = "hardware.toml", table = "deck_lock", key = "wing_h", gates = ["MECH-LOCK", "MECH-FOV"] },
+    { file = "hardware.toml", table = "deck_lock", key = "finger_room", gates = ["MECH-LOCK"] },
+    { file = "hardware.toml", table = "deck_lock", key = "wrench_w", gates = ["MECH-LOCK"] },
+]
+
+[profile]
+gates = [
+    "MECH-LABEL",
+    "MECH-VALID",
+    "MECH-WALL",
+    "MECH-BED",
+    "MECH-INTERFERE",
+    "MECH-ACCEPT",
+    "MECH-EXPORT",
+    "MECH-STEP",
+    "MECH-MESH",
+    "MECH-ANCHOR",
+    "MECH-LOCK",
+    "MECH-MATE",
+    "MECH-CONT",
+    "MECH-PATH",
+    "MECH-MOUNT",
+    "MECH-FOV",
+    "MECH-CABLE",
+    "MECH-TEXT",
+    "MECH-FOOT",
+    "MECH-RANGE",
+]
+
+[profile.components]
+"lock.deck" = "m4_stud_wing"
+"chassis" = "tt02_extended_anchors"
+"screw.lidar" = "m3_csk_insert"
+"sensor.lidar" = "slamtec_mapper"
+"board.power" = "pcb_rev3"
+"board.compute" = "pi5"
+"connector.cable" = "jst_xh"
+"connector.usb_eth" = "usb_a_rj45"

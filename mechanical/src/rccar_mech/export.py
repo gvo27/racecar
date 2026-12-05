@@ -3,9 +3,13 @@
 STEP is the file for SolidWorks. STL is for the slicer only. Units mm, frame: docs/mechanical/conventions.md
 """
 
+import copy
 from pathlib import Path
 
-from build123d import Compound, ExportSVG, LineType, Unit, export_step, export_stl
+from build123d import Compound, ExportSVG, LineType, Unit, export_step
+from OCP.BRepMesh import BRepMesh_IncrementalMesh
+from OCP.BRepTools import BRepTools
+from OCP.StlAPI import StlAPI_Writer
 
 # viewport origins (look at the model center): X forward, Y left, Z up
 VIEWS = {
@@ -24,7 +28,16 @@ def write_step(shape: Compound, path: Path) -> Path:
 
 
 def write_stl(shape: Compound, path: Path, tolerance: float) -> Path:
-    export_stl(shape, path, tolerance=tolerance, angular_tolerance=STL_ANGULAR, ascii_format=False)
+    """Binary STL with an absolute chord tolerance in mm. The pinned build123d export_stl meshes with a relative
+    tolerance (isRelative=True), so its value is not in mm (lesson 10)."""
+    if not Path(path).parent.is_dir():
+        raise FileNotFoundError(Path(path).parent)
+    BRepTools.Clean_s(shape.wrapped)  # drop an older, coarser mesh
+    BRepMesh_IncrementalMesh(shape.wrapped, tolerance, False, STL_ANGULAR, True).Perform()
+    writer = StlAPI_Writer()
+    writer.ASCIIMode = False
+    if not writer.Write(shape.wrapped, str(path)):
+        raise OSError(f"STL write failed: {path}")
     return path
 
 
@@ -42,11 +55,27 @@ def write_svg(shape: Compound, path: Path, view: str) -> Path:
     return path
 
 
+def copy_part(part):
+    """A copy with label and color (a part put into a new Compound leaves its old parent: lesson 1)."""
+    c = copy.copy(part)
+    c.label, c.color = part.label, part.color
+    return c
+
+
+def _solid(part):
+    """A part as a labeled Solid (or a Compound of its solids): the STEP writer refuses a childless Part compound."""
+    solids = part.solids()
+    s = copy.copy(solids[0]) if len(solids) == 1 else Compound(children=[copy.copy(x) for x in solids])
+    s.label, s.color = part.label, part.color
+    return s
+
+
 def write_all(
     shape: Compound, out_dir, name: str, stl_tolerance: float, previews: bool = False, stl_parts: list | None = None
 ) -> dict:
-    """STEP of the whole assembly (with the ref_ envelopes). One STL per part of stl_parts (`<name>_<label>.stl`:
-    each part prints alone, and touching parts in one mesh are not watertight). Without stl_parts: `<name>.stl`."""
+    """STEP of the whole assembly (with the ref_ envelopes), for viewing. One STL and one STEP per part of stl_parts
+    (`<name>_<label>.stl`, `<name>_<label>.step`): each part prints alone, and touching parts in one mesh are not
+    watertight. Without stl_parts: `<name>.stl`."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     if stl_parts is None:
@@ -54,10 +83,16 @@ def write_all(
     else:
         stls = [write_stl(p, out_dir / f"{name}_{p.label}.stl", stl_tolerance) for p in stl_parts]
     out = {"step": write_step(shape, out_dir / f"{name}.step"), "stl": stls}
+    out["step_parts"] = [write_step(_solid(p), out_dir / f"{name}_{p.label}.step") for p in stl_parts or []]
     if previews:
         from rccar_mech import render
 
         for view in VIEWS:
             out[f"svg_{view}"] = write_svg(shape, out_dir / f"{name}_{view}.svg", view)
         out["png_iso"] = render.iso_png(shape, out_dir / f"{name}_iso.png", title=name)
+        printed = [p for p in shape.children if not (p.label or "").startswith("ref_")] if shape.children else [shape]
+        top = Compound(children=[copy_part(p) for p in printed], label=f"{name}_top")
+        out["png_top"] = render.iso_png(
+            top, out_dir / f"{name}_top.png", title=f"{name} top", tolerance=0.05, dpi=220, eye=render.TOP_EYE
+        )
     return out

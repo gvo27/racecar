@@ -1,0 +1,29 @@
+# Design parameters of the lock joint (mm): the lock coupon with an 8 mm deck, for the M4 and the M5 lock (swap test).
+# It starts from frame_rev3.toml (base) and changes only these keys.
+base = "frame_rev3"
+name = "lock_joint"
+ends = ["front"]
+coupon_x0 = 98.0
+deck_t = 8.0
+
+[profile]
+gates = [
+    "MECH-LABEL",
+    "MECH-VALID",
+    "MECH-WALL",
+    "MECH-BED",
+    "MECH-INTERFERE",
+    "MECH-ACCEPT",
+    "MECH-EXPORT",
+    "MECH-STEP",
+    "MECH-MESH",
+    "MECH-ANCHOR",
+    "MECH-LOCK",
+    "MECH-MATE",
+    "MECH-CONT",
+    "MECH-PATH",
+]
+
+[profile.components]
+"lock.deck" = "m4_stud_wing"
+"chassis" = "tt02_extended_anchors"

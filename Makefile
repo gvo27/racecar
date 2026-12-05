@@ -65,8 +65,8 @@ COMPOSE  := docker compose -f deploy/car/compose.yaml --env-file deploy/car/.env
 .PHONY: help open close context checks smoke msgs-sync config-check check-host setup clean build pcb-rules pcb-sch pcb-all flash monitor fw-image config models compiledb unit check-dev dev-setup \
         ros-image ros-test ros-test-image ros-test-run ros-shell car-up car-down car-ps car-logs car-pull \
         car-shutdown install-host teleop calibrate tune test rangefinder viz lidar-imu lidar-snapshot lidar-record mcu unit-run \
-        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-release erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom \
-        _kicad-cfg _clean-build _need-config _need-stack _need-stack-down _need-drivers-down
+        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-imgdiff mech-release views mech-views pcb-views views-check pr-status erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom \
+        _kicad-cfg _clean-build _pcb-view _need-config _need-stack _need-stack-down _need-drivers-down
 
 help:            ## list targets (grouped in README.md)
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-21s %s\n", $$1, $$2}'
@@ -230,11 +230,52 @@ mech-diff:       ## compare two STEP files: make mech-diff A=<old.step> B=<new.s
 	@test -n "$(A)" -a -n "$(B)" || { echo "mech-diff: set A=<old.step> B=<new.step>"; exit 2; }
 	$(MECH_RUN) python -m rccar_mech diff "$(abspath $(A))" "$(abspath $(B))"
 
-mech-release: mech-check  ## copy the checked outputs of MODEL to docs/mechanical/releases/$(REV)/ (REV=rev1; refuses to overwrite)
+mech-imgdiff:    ## compare two PNG views with a pixel tolerance: make mech-imgdiff A=<a.png> B=<b.png>; exit 1 = different
+	@test -n "$(A)" -a -n "$(B)" || { echo "mech-imgdiff: set A=<a.png> B=<b.png>"; exit 2; }
+	$(MECH_RUN) python -m rccar_mech imgdiff "$(abspath $(A))" "$(abspath $(B))"
+
+mech-release: mech-build  ## copy the checked outputs of MODEL to docs/mechanical/releases/$(REV)/ (REV=rev1; refuses to overwrite or a not_checked gate)
 	@test -n "$(REV)" || { echo "mech-release: set REV=<rev>"; exit 2; }
+	$(MECH_RUN) python -m rccar_mech check $(MODEL) --release --out $(MECH_OUT)/$(MODEL)
 	@d=docs/mechanical/releases/$(REV); test ! -e $$d/$(MODEL).step || { echo "mech-release: $$d/$(MODEL).step exists. A release is frozen"; exit 1; }; \
 	  mkdir -p $$d && cp $(MECH_OUT)/$(MODEL)/$(MODEL).step $(MECH_OUT)/$(MODEL)/$(MODEL)_*.stl $(MECH_OUT)/$(MODEL)/*.svg \
-	  $(MECH_OUT)/$(MODEL)/$(MODEL)_iso.png $(MECH_OUT)/$(MODEL)/report.json $$d/ && echo "mech-release: $$d"
+	  $(MECH_OUT)/$(MODEL)/$(MODEL)_iso.png $(MECH_OUT)/$(MODEL)/$(MODEL)_top.png $(MECH_OUT)/$(MODEL)/report.json $$d/ && echo "mech-release: $$d"
+
+# ---- CAD views in git for human viewing: STEP + iso PNG per model, iso PNG per board (scripts/cad_views.py) ----
+VIEW_MODELS := frame_rev3 lock_coupon lock_joint
+VIEW_BOARDS := src
+MECH_VIEW_INPUTS := "mechanical/src/*" "mechanical/config/*" "mechanical/reference/*" mechanical/uv.lock docker/cad.Dockerfile pcb/src/rc_power_board.kicad_pcb
+PCB_VIEW_INPUTS  := $(foreach b,$(VIEW_BOARDS),pcb/$(b)/rc_power_board.kicad_pcb) docker/kicad.Dockerfile
+CAD_VIEWS = uv run --no-project python scripts/cad_views.py
+
+views: mech-views pcb-views  ## write the CAD views (mechanical/views, pcb/views) and their input stamps; run before each push of a CAD change
+
+mech-views:      ## build each model of VIEW_MODELS, copy <model>.step (assembly), <model>_<part>.step (each printed part), <model>_iso.png and the dimensioned <model>_<view>_iso.png to mechanical/views/; a file with the same geometry (STEP) or the same pixels (PNG) stays, so git does not get new bytes for no change
+	@mkdir -p mechanical/views
+	@for m in $(VIEW_MODELS); do $(MAKE) --no-print-directory mech-build MODEL=$$m >/dev/null || exit 1; \
+	  for f in $(MECH_OUT)/$$m/$$m.step $(MECH_OUT)/$$m/$$m\_*.step $(MECH_OUT)/$$m/$$m*_iso.png; do \
+	    t=mechanical/views/$$(basename $$f); case $$f in *.png) c=imgdiff;; *) c=diff;; esac; \
+	    if [ -f $$t ] && $(MECH_RUN) python -m rccar_mech $$c "$$f" "$(CURDIR)/$$t" >/dev/null 2>&1; then :; else cp $$f $$t; echo "mech-views: $$t"; fi; \
+	  done; done
+	$(CAD_VIEWS) stamp mechanical/views $(MECH_VIEW_INPUTS)
+
+pcb-views: _kicad-cfg  ## render an iso PNG of each board of VIEW_BOARDS to pcb/views/<board>_iso.png (kicad-cli pcb render); skipped when the folder is current (the render is not byte-stable)
+	@mkdir -p pcb/views
+	@if $(CAD_VIEWS) check pcb/views >/dev/null 2>&1; then echo "pcb-views: current"; else \
+	  for b in $(VIEW_BOARDS); do $(MAKE) --no-print-directory _pcb-view BOARD=$$b || exit 1; done; \
+	  $(CAD_VIEWS) stamp pcb/views $(PCB_VIEW_INPUTS); fi
+
+_pcb-view:
+	$(KICAD_RUN) kicad-cli pcb render --rotate '-45,0,45' --width 1200 --height 800 --background opaque \
+	  -o $(CURDIR)/pcb/views/$(subst /,_,$(BOARD))_iso.png $(CURDIR)/$(BOARD_DIR)/rc_power_board.kicad_pcb >/dev/null
+	@echo "pcb-views: $(BOARD)"
+
+views-check:     ## exit 1 if a CAD view folder is stale (no docker; also in make checks)
+	$(CAD_VIEWS) check mechanical/views pcb/views
+
+pr-status:       ## post a status comment on PR (PR=<n> BODY=<file.md>) with the iso image of each view that the PR changes; DRY=1 prints it
+	@test -n "$(PR)" -a -n "$(BODY)" || { echo "pr-status: set PR=<n> BODY=<file.md>"; exit 2; }
+	uv run --no-project python scripts/pr_status.py $(PR) "$(BODY)" $(if $(DRY),--dry-run)
 
 # ---- power board (KiCad 10 in docker, pcb/<BOARD>, default releases/rev1; no hardware) ------------------------
 kicad-image:     ## build the KiCad 10 image (docker/kicad.Dockerfile -> rccar-kicad:local)

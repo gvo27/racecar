@@ -14,7 +14,7 @@ Workflow: skill `mech-design` (`mechanical/.claude/skills/mech-design/SKILL.md`)
 - Put each fact in a fact file (`print.toml`, `hardware.toml`) with `status` and `source`. Put each design choice in `mechanical/config/<model>.toml`. Never write a number of a part, a board or the chassis as a constant in code.
 - Read the rev3 board geometry from `pcb/src/rc_power_board.kicad_pcb`. Never copy its hole positions.
 - Never invent a dimension. An unknown value is `assumed`, with a source that says who must measure it.
-- Do not commit generated files (`build/mech/`). Only `make mech-release` writes the files of an approved release.
+- Do not commit generated files (`build/mech/`). Exceptions: `make mech-release` writes the files of an approved release, and `make views` writes the views for human viewing (`docs/mechanical/handoff.md`).
 - Never change a released file (folder `releases/` of `docs/mechanical/`). A change makes a new revision.
 
 ## Checks

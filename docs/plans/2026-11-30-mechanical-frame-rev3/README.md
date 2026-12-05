@@ -51,7 +51,7 @@ Lidar (datasheet pages 8, 9 and 13). The owner chose the official values over th
 | Removal | Remove the four wing nuts and washers, then lift the deck. The studs stay in the anchors. The cables have connectors above or below the deck | Maintenance, changes and new sensors |
 | Lock | **4 x M4** (owner approved), two on each anchor. Each is a fixed stud with a wing nut and a washer, as on a wheel. Wing nut: a store part. The design envelope is DIN 315 M4 maximum (20 mm over the wings, 10.5 mm high, `assumed`) plus 10 mm finger room (`assumed`) | See the next two sections. The owner measures the bought nut before the coupons |
 | Lidar | Directly on the deck top, no riser, two M3 screws. Start position: in front of the power board. Ears along X, ports to the center | This is the lowest seat without a cutout in the deck. All other parts, with cables, stay below 43.40 mm above the seat |
-| Boards | rev2 mounts. The positions move to make room for the lidar | Estimated tops above the deck: power board 35.6 mm, Pi 26.6 mm (`assumed` part heights) |
+| Boards | Power board across the car behind the lidar (8 mm standoffs, M3 inserts). Pi 5 beside the lidar on the left, ports to the rear (6 mm standoffs, M2.5 pilots). Deck middle half width 90 mm | In line (lidar, board, Pi) the parts leave about 8 mm in total between them, so no cable hole fits on the center line. Beside the lidar, the Pi leaves a gap on the center line for the cable holes. The deck middle is then close to the `assumed` footprint (half width 93 mm) |
 
 ### Two or four fasteners
 Use four. With one bolt on each anchor, only clamp friction stops the deck from rocking about the line between the two bolts. If one nut comes loose, that end is free. Two bolts on each anchor, far apart in Y, hold yaw and roll with the joint geometry, and one loose nut does not free an end. This is an engineering judgment. No load or vibration test supports it.
@@ -60,7 +60,7 @@ Four bolts do not prevent loosening. A plain wing nut has no locking feature, an
 
 ### Lug nut method
 A wheel has fixed studs. The wheel goes onto all the studs at the same time, then the lug nuts go on. Rev3 does the same with store parts:
-1. Stud: an M4 hex bolt goes up through the shelf. A flat washer and an M4 hex nut on the shelf top hold it. Tighten this nut one time with a wrench on the head below the shelf. The bolt then cannot fall out or turn. A nylon-insert nut is the option if a stud nut moves.
+1. Stud: an M4 hex bolt goes up through the shelf. A flat washer and an M4 hex nut on the shelf top hold it. Tighten this nut one time with a wrench on the head below the shelf. The bolt then cannot fall out or turn. A nylon-insert nut (about 5 mm high) does not fit the 4.5 mm pocket of the 6.5 mm deck: it needs a deeper pocket and a thicker deck first.
 2. Deck holes: clearance holes, never threads. A round pocket under each hole clears the stud nut and its washer, and it also locates the deck on the studs. Round holes at the front anchor, and slots along X at the rear anchor. The slots absorb the tolerance of the 268 mm anchor span.
 3. Fit: put the deck down onto the four studs at the same time. Install a washer and a wing nut on each stud. Turn them all by hand until they touch, then tighten them in a cross pattern. No stud must be fastened while it hangs upside down, and the deck does not bend to reach a hole.
 4. Removal: remove the wing nuts and washers, then lift the deck. The studs stay.
@@ -88,7 +88,7 @@ Upstream review (2026-12-01, primary repos):
 | [parametric-enclosure](https://github.com/vamsigudipati/parametric-enclosure) | MIT | One author, no release | Idea only: test against a separate calculation. It reports an STL tolerance problem in build123d. Test that at our pin |
 
 Structure (extends the current `checks.py`, no new dependency):
-- A **gate** is one registered check with an id, the roles that it needs (for example `fastener.deck_lock`, `sensor.lidar`, `chassis`), and a function that returns `Finding` objects.
+- A **gate** is one registered check with an id, the roles that it needs (for example `lock.deck`, `sensor.lidar`, `chassis`), and a function that returns `Finding` objects.
 - A **component** is a set of facts and a function that makes its `ref_` solids. Each role has one contract.
 - A **profile** (TOML) selects the component of each role and the gates. A change from M4 to another size, to another sensor or to another chassis changes the profile and the component, not the gate code.
 - Each gate reports `pass`, `fail`, `error`, `not_applicable` or `not_checked`. An unknown gate, a missing role or an empty selection is an error. A missing measurement gives `not_checked`, never `pass`. The report lists these gates, and `make mech-release` refuses a model that has one.
@@ -105,7 +105,7 @@ Structure (extends the current `checks.py`, no new dependency):
 | `MECH-TEXT` | Each group of holes has a label. Its value comes from the real hole, and the text solid is readable (stroke width, depth) and on the part |
 | `MECH-PATH` | Swept volume: the deck goes straight down onto the four studs and lifts off, with no part in the path. The slots take the full span tolerance |
 | `MECH-FOOT` | In the top view, the deck and each payload part are inside the vehicle footprint, 80 mm wide or less above the anchors, and clear of the tyre envelopes (front tyres with the steer margin) |
-| `MECH-RANGE` | The fit gates pass at both ends of each `assumed` range (worst case) |
+| `MECH-RANGE` | The fit gates pass at both ends of each `assumed` range, one value at a time (not two values at their ends together) |
 
 The existing gates stay: solid, wall, interference, bed, mesh and STEP. The checks work on nominal geometry. They do not prove strength, vibration life or a fit on the car.
 
@@ -117,6 +117,15 @@ Still open. None of them blocks `gate-framework` or `components`. A missing valu
 2. The JST series and pin count of the cable holes. The plan starts with JST XH 4-pin (`assumed`), the largest common header of the servo, motor and encoder wires. Does the battery lead to the power board go through the deck?
 3. The bought wing nut: size over the wings and height. The width of the wrench head for the M4 bolt head (7 mm). The stud nut and the bolt lengths in the store.
 4. The lidar weight, and the port side (confirm at the fit).
+
+## Open after review (2026-12-02, mech-reviewer)
+The gates pass, but these physical points need an owner decision before a print:
+1. Done (owner 2026-12-02: add washers, check their radial clearance). The wing-nut washer is an M5 fender washer (ISO 7093 M5, OD 15, 0.65 mm play on the M4 bolt): an M4 fender washer (OD 12) still lay over the pocket. The stud washer is a small DIN 433 M4 washer (OD 8), so that the nut sets the pocket size. MECH-LOCK checks the bearing ring on solid deck through the full thickness and the edge margin, both at the worst washer play.
+2. Done (owner 2026-12-02). A washer under each bolt head (ISO 7089) and a washer on each anchor-to-chassis bolt. Tighten the stud nut snug only. MECH-LOCK checks that each washer lies on its face with a 2 mm margin. The chassis bolt washers need the shelf higher by the minimum for the 2 mm margin: profile chassis `tt02_extended_anchors`. Owner 2026-12-03: a small DIN 433 M4 washer (8 mm) on the front and the rear anchor, so the raise is 1.0 mm, with no -Z growth (feature `anchor-washer-din433`, labeled image `mechanical/views/frame_rev3_anchor_washer_iso.png`). The unmodified anchor stays available (`tt02_owner_anchors`, and `mechanical/reference/tt02_anchor_owner.step`).
+3. The rear holes have play along X only. An anchor can sit about 0.5 mm off in Y or turn on its 5 mm chassis holes. Options: oval rear holes, or the ISO 273 coarse clearance (4.8 mm). Then add a Y and a yaw case to MECH-PATH.
+4. Print: the pocket ceilings are bridges with a hole (rear about 12 x 10 mm). The deck is 248 mm on a 250 mm bed (no brim). Confirm the usable bed area, or print on the diagonal.
+5. The lidar base may have fins underneath (datasheet page 13): a flat seat can close them.
+6. The anchor legs carry the deck load in bending at the shelf corner, across the print layers. Make a drop test with the coupon.
 
 ## Steps
 1. Modular gates and profiles. Feature `gate-framework`.

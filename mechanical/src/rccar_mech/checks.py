@@ -227,6 +227,13 @@ def _volume(shapes) -> float:
     return sum(s.volume for s in shapes)
 
 
+def overlap(a: Shape, b: Shape) -> float:
+    """The volume that a and b share (0 when their bounding boxes do not touch: no boolean)."""
+    if _bbox_gap(a.bounding_box(), b.bounding_box()) > 0:
+        return 0.0
+    return _volume(a.intersect(b))
+
+
 def interference(items: list[Shape]) -> list[Finding]:
     out = []
     for a, b in combinations(items, 2):

@@ -1,4 +1,5 @@
-# Hardware facts for the mounts (mm). Every table has status and source. Frame: docs/mechanical/conventions.md
+# Hardware facts for the mounts (mm). Every table has status and source. <key>_range = [low, high]: the
+# uncertainty of an assumed value (estimate); MECH-RANGE runs the fit gates at both ends. Frame: docs/mechanical/conventions.md
 # (X forward, Y left, Z up, origin = center of the four body posts at ground level).
 # Measure list for the owner: docs/mechanical/handoff.md. An assumed value stays assumed until a measurement confirms it.
 
@@ -13,7 +14,9 @@ source = "board file (Edge.Cuts outline and MountingHole footprints, read at run
 [pcb_rev3_heights]
 # top: tallest part above the board top (Pololu modules on headers, 10 mm radial C1). bottom: solder joints and wires
 top = 22.0
+top_range = [16.0, 30.0]
 bottom = 3.0
+bottom_range = [2.0, 5.0]
 # standoff: B.Cu is bare copper with VBAT_RAW, it faces the chassis (proposal in docs/pcb/fab_handoff.md, not approved)
 standoff_min = 5.0
 status = "assumed"
@@ -34,6 +37,7 @@ source = "docs/datasheets/compute_raspberry_pi5.md (product brief p.3; the drawi
 [pi5_heights]
 thickness = 1.6
 top = 17.0
+top_range = [15.0, 20.0]
 bottom = 3.0
 status = "assumed"
 source = "estimate: USB/Ethernet stack about 17 mm, parts under the board about 3 mm; read the official STEP model or measure"
@@ -100,26 +104,198 @@ source = "owner 2026-11-28: the barrel top rises about 20 mm above the mount poi
 
 # ---- sensors -------------------------------------------------------------------------------------------------------
 [mapper]
-body = 57.0
-height = 74.9
-base_hole_spacing = 24.0
+# Slamtec Mapper (lidar). window_z0/z1: the optical band above the seat (base bottom). The 2 x M3 bottom holes
+# (bottom_m3_spacing) are not the rev3 mount: rev3 uses the two side ears
+body = 56.99
+height = 74.90
+window_z0 = 43.40
+window_z1 = 74.90
+ear_spacing = 67.11
+ear_hole = 3.20
+ear_csk_d = 6.7
+bottom_m3_spacing = 24.0
 status = "confirmed"
-source = "docs/datasheets/slamtec_mapper_M2M1_datasheet.md (body about 57 x 57 mm, 74.9 mm tall, 2 x M3 under, 24 mm apart)"
+source = "docs/datasheets/DS-15871-Slamtec_Mapper_Pro.pdf rev 1.1 page 13 (figure 5-1); owner chose these values over the 4 mm hole measurement on 2026-12-01"
+
+[mapper_ears]
+# ear plate at the base: thickness, width across the ear, reach from the lidar center to the ear tip. ports_side: the
+# side of the Ethernet and 5V DC ports, as seen with the arrow forward (+1 = left of the arrow, -1 = right)
+thickness = 2.7
+thickness_range = [2.2, 3.2]
+width = 10.5
+width_range = [9.5, 11.5]
+reach = 38.9
+reach_range = [37.9, 39.9]
+ports_side = -1
+status = "assumed"
+source = "scaled from datasheet page 13 (no dimension on the drawing); ports_side from figure 2-5 and the owner picture (inference); owner to confirm at the fit"
+
+[mapper_mass]
+# no mass in the datasheet. 500 g: a retailer value, not verified
+mass_g = 500.0
+status = "assumed"
+source = "retailer value (docs/datasheets/slamtec_mapper_M2M1_datasheet.md, [RET]); owner to weigh"
 
 [wheels]
-# hub centers on the wheelbase ([tt02]), centered between the body posts. steer_margin: room for the front wheel sweep
+# hub centers on the wheelbase ([tt02]), centered between the body posts. steer_margin: room for the front wheel sweep.
+# axle_offset_x: shift of both axles along X from the anchor pair center. Its range covers the 251 mm short wheelbase
+# setting (each axle about 3 mm in) and 1 mm placement. steer_margin range: about 13 mm inward sweep of a 66 mm tyre at
+# 25 degrees of steer (estimate), so up to 14 mm
 track = 160.0
+track_range = [156.0, 164.0]
 tyre_d = 66.0
+tyre_d_range = [64.0, 68.0]
 tyre_w = 26.0
 steer_margin = 10.0
+steer_margin_range = [8.0, 14.0]
+axle_offset_x = 0.0
+axle_offset_x_range = [-4.0, 4.0]
 status = "assumed"
 source = "tyre 26/66 mm (Tamiya kit page 58716); track at the hub centers estimated from the 182-187 mm width over the tyres; axle positions assume the posts are centered on the wheelbase; owner to measure"
 
+# ---- owner anchor (rev3) ------------------------------------------------------------------------------------------
+[anchor_owner]
+# STL frame: shelf top at z = 0, the chassis face of the legs at y = 0, the shelf to -y. Legs from |x| leg_x0 to
+# leg_x1, leg_t thick (y), down to -depth. Chassis holes along y through the legs at x = +-hole_x, z = hole_z
+stl = "mechanical/reference/tt02_anchor_owner.stl"
+shelf_x = 80.0
+shelf_y = 30.0
+shelf_t = 4.0
+leg_x0 = 26.0
+leg_x1 = 40.0
+leg_t = 4.0
+depth = 16.0
+hole_d = 5.0
+hole_x = 33.0
+hole_z = -9.0
+status = "confirmed"
+source = "owner STL (printed and fitted with 4 mm bolts and nuts, owner 2026-12-01); mesh measurement 2026-12-01: watertight, 10787 mm3, circle fit residual 0.0 mm"
+
+[anchor_span]
+# outer end to outer end of the pair (chassis faces), centered on the car, along X.
+# Owner statements 2026-12-01 for the fit: the deck stays inside the vehicle footprint in the top view (MECH-FOOT), and
+# the tyres, the suspension and the steering do not touch a deck that rests on the shelves
+span = 268.0
+free_from_edge = 10.0
+status = "confirmed"
+source = "owner 2026-12-01: 268 mm end to end, centered, longitudinal; space below each shelf is free at more than 10 mm from the (outer) edge, with room for a wrench"
+
+[anchor_bolts]
+# the owner's 4 mm bolts and nuts from the anchor legs to the chassis, with a washer on the inner face of each leg
+# (a small DIN 433 M4 washer: d1 bore, d2 outside, h thick). margin: free edge around each washer on the face that it bears on
+thread = "M4-0.7"
+washer = "din433"
+washer_d1 = 4.3
+washer_d2 = 8.0
+washer_h = 0.5
+margin = 2.0
+status = "confirmed"
+source = "owner 2026-12-01 (4 mm bolts and nuts); owner 2026-12-02: add washers, check their radial clearance, extend the anchor by the minimum with a 2 mm margin, keep the unmodified anchor available; owner 2026-12-03: small DIN 433 washer on the front and the rear anchor, no -Z extension"
+
+[anchor_height]
+# shelf top above the ground and the X center of the pair in the car frame
+shelf_top_z = 60.0
+center_x = 0.0
+status = "assumed"
+source = "estimate 2026-12-01 (not measured); center_x: owner said centered, taken as the body-post center; owner to measure the shelf top above the ground"
+
+# ---- cable plugs -----------------------------------------------------------------------------------------------------
+[jst_xh]
+# housing XHP-n: A = pitch * (n - 1), C (outside width with the ribs) = A + 4.8, depth 5.7, height 7.75
+pitch = 2.5
+c_extra = 4.8
+depth = 5.7
+height = 7.75
+status = "confirmed"
+source = "docs/datasheets/connector_jst_xh.md (JST XH catalog page 96)"
+
+[jst_xh_count]
+# largest common header of the servo, motor and encoder wires (plan choice, owner to confirm)
+pins = 4
+pins_range = [2, 4]
+status = "assumed"
+source = "plan 2026-12-01: XH 4-pin covers 2, 3 and 4 wires; owner to confirm the series and the pin count"
+
+[plug_usb_a]
+# largest cross-section of the plug with its overmold
+width = 16.0
+width_range = [14.0, 18.0]
+thickness = 8.0
+thickness_range = [7.0, 9.0]
+status = "assumed"
+source = "lead: TE 114-40059 drawing gives an 8 x 16 mm overmold maximum (search excerpt, drawing not read); owner to measure the cable"
+
+[plug_rj45]
+# largest cross-section with the latch (no boot)
+width = 11.7
+thickness = 8.0
+thickness_range = [7.0, 9.0]
+status = "assumed"
+source = "leads: IEC 60603-7 plug width 11.68 mm (rj45-modularjack.com guide); 8.0 mm height with the latch (UNITEK Cat5e plug page); owner to measure the cable"
+
+# ---- deck lock (store parts) ---------------------------------------------------------------------------------------
+[deck_lock]
+# M4 stud: ISO 4017 hex bolt, ISO 4032 nut, ISO 7089 washers (sizes from bd_warehouse). clear_d: ISO 273 medium.
+# Wing nut: DIN 315 M4 maximum envelope (span, height, boss height m). finger_room: free ring around the wing sweep.
+# wrench_w: head width of the open-end wrench for the 7 mm bolt head. lengths: bolt lengths in a store
+thread = "M4-0.7"
+clear_d = 4.5
+# washers: stud = under the stud nut on the shelf, head = under the bolt head below the shelf, top = under the wing nut.
+# The top washer is an M5 fender washer (ISO 7093 M5, 15 mm, sits on the M4 bolt with 0.65 mm play): its ring must
+# bear on solid deck past the stud-nut pocket at the worst play, also over the longer rear pockets (MECH-LOCK). The stud
+# washer is a small DIN 433 M4 washer (8 mm), so that the nut, not the washer, sets the pocket size
+stud_washer = "din433"
+stud_washer_d1 = 4.3
+stud_washer_d2 = 8.0
+stud_washer_h = 0.5
+head_washer = "iso7089"
+top_washer = "iso7093"
+top_washer_size = "M5"
+wing_span = 20.0
+wing_span_range = [18.0, 22.0]
+wing_h = 10.5
+wing_h_range = [9.0, 12.0]
+wing_m = 4.6
+finger_room = 10.0
+finger_room_range = [8.0, 12.0]
+wrench_w = 18.0
+wrench_w_range = [16.0, 20.0]
+lengths = [10.0, 12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0]
+status = "assumed"
+source = "DIN 315 values from https://www.fasten.it/en/norms/norm/din_315 and a JC Fasteners sheet (not the standard); clear_d ISO 273 medium (secondary); finger_room, wrench_w and lengths are estimates; DIN 433 M4 (4.3/8/0.5) from common tables (secondary); owner to measure the bought wing nut, the wrench and the store lengths, and to confirm the store washers (M5 fender washer ISO 7093 on the M4 bolt, DIN 433 M4 small washer)"
+
+[lidar_screw]
+# ISO 10642 countersunk screw (head sizes from bd_warehouse) through a lidar ear into an M3 heat-set insert
+# ([fasteners] m3_insert_hole, m3_insert_depth). lengths: screw lengths in a store
+thread = "M3-0.5"
+lengths = [6.0, 8.0, 10.0, 12.0, 16.0, 20.0]
+status = "assumed"
+source = "store lengths are an estimate; owner to confirm the screws that the store sells"
+
+[deck_lock_m5]
+# the same lock with M5 parts: only for the swap test of the gates (lock coupon), not for the car
+thread = "M5-0.8"
+clear_d = 5.5
+stud_washer = "iso7089"
+head_washer = "iso7089"
+top_washer = "iso7093"
+top_washer_size = "M5"
+wing_span = 26.0
+wing_h = 13.0
+wing_m = 6.5
+finger_room = 10.0
+wrench_w = 21.0
+lengths = [10.0, 12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0]
+status = "assumed"
+source = "DIN 315 M5 values from https://www.fasten.it/en/norms/norm/din_315 (not the standard); clear_d ISO 273 medium (secondary); wrench_w and lengths are estimates"
+
 # ---- fasteners -------------------------------------------------------------------------------------------------------
 [fasteners]
-# m3_insert_hole: hole for an M3 heat-set insert. m25_pilot: hole for an M2.5 thread-forming screw into plastic
+# m3_insert_hole: hole for an M3 heat-set insert. m3_insert_len: insert length (common 5.7 mm inserts);
+# m3_insert_depth: blind hole depth = insert length + 1 mm. m25_pilot: hole for an M2.5 thread-forming screw into plastic
 m3_insert_hole = 4.0
-m3_insert_depth = 5.0
+m3_insert_len = 5.7
+m3_insert_depth = 6.7
 m25_pilot = 2.2
 m25_pilot_depth = 5.0
 # splice bolts: M3 button head on the deck top, M3 nut under the splice
