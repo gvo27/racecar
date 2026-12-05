@@ -10,10 +10,6 @@ spec.loader.exec_module(cad_views)
 
 
 
-def _view_dirs():
-    return cad_views.view_dirs(ROOT)
-
-
 def _repo(tmp_path):
     subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
     (tmp_path / 'src').mkdir()
@@ -26,15 +22,15 @@ def _repo(tmp_path):
 
 def test_views_of_the_repo_are_current():
     """Each CAD view folder of the repo has a stamp, and no input or output changed after it (make views)."""
-    assert {'pcb/views', 'mechanical/src/frame_rev3/views'} <= set(_view_dirs())
-    for d in _view_dirs():
+    assert {'pcb/views', 'mechanical/src/frame_rev3/views'} <= set(cad_views.view_dirs(ROOT))
+    for d in cad_views.view_dirs(ROOT):
         assert (ROOT / d / cad_views.STAMP).is_file(), f'{d}/{cad_views.STAMP} missing: run make views'
         assert cad_views.problems(ROOT, d) == [], f'{d} is stale: run make views'
 
 
 def test_readme_shows_each_iso_image():
     """The README of the subproject (the top folder of the view folder) shows each iso image."""
-    for d in _view_dirs():
+    for d in cad_views.view_dirs(ROOT):
         readme = ROOT / d.split('/')[0] / 'README.md'
         for png in (ROOT / d).glob('*_iso.png'):
             assert f'views/{png.name}' in readme.read_text(), f'{readme.relative_to(ROOT)}: no link to {png.name}'

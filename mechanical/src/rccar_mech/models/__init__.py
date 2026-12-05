@@ -19,7 +19,7 @@ from pathlib import Path
 from rccar_mech import params
 
 REF_PREFIX = "ref_"
-SRC = Path(__file__).resolve().parents[2]
+SRC = params.REPO_ROOT / "mechanical" / "src"
 LIBRARY = "rccar_mech"
 
 

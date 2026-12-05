@@ -48,16 +48,21 @@ def _imports(path: pathlib.Path) -> set[str]:
     return out
 
 
-def test_library_imports_no_design():
+@pytest.mark.parametrize("folder", [LIBRARY, ROOT / "tests" / "suites"], ids=["library", "suites"])
+def test_shared_code_imports_no_design(folder):
     designs = set(models.designs())
-    bad = {str(p.relative_to(ROOT)): sorted(_imports(p) & designs) for p in LIBRARY.rglob("*.py")}
+    bad = {str(p.relative_to(ROOT)): sorted(_imports(p) & designs) for p in folder.rglob("*.py")}
     assert {k: v for k, v in bad.items() if v} == {}
 
 
-def test_suites_import_no_design():
-    designs = set(models.designs())
-    bad = {str(p.relative_to(ROOT)): sorted(_imports(p) & designs) for p in (ROOT / "tests" / "suites").glob("*.py")}
-    assert {k: v for k, v in bad.items() if v} == {}
+def test_design_models_are_its_design_files():
+    """make views builds the models of a design from its config/ folder: each model has one design file, and each
+    design file is a model."""
+    import importlib
+
+    for d in models.designs():
+        files = sorted(p.stem for p in (ROOT / "src" / d / "config").glob("*.toml"))
+        assert files == sorted(importlib.import_module(d).MODELS), d
 
 
 def test_shared_config_holds_facts_and_library_designs_only():

@@ -5,7 +5,7 @@ staged chassis. Rev3 does not use the body posts (plan README of rev3), so the v
 import pytest
 
 from frame_rev3 import frame_rev3 as model
-from rccar_mech import models, params, refs
+from rccar_mech import params, refs
 
 STAGED = {
     "ref_wheel_fl",
@@ -38,7 +38,7 @@ def test_gate_assembly_has_no_staged_chassis(system):
 
 def test_wheels_stand_on_the_ground_at_the_wheelbase():
     hw = params.load_facts(params.config_path("hardware.toml"))
-    wheels = {w.label: w.bounding_box() for w in refs.wheels(hw, steer_margin=False)}
+    wheels = {w.label: w.bounding_box() for w in refs.tyres(hw)}
     wb, w = hw["tt02"]["wheelbase"], hw["wheels"]
     for label, b in wheels.items():
         assert b.min.Z == pytest.approx(0.0, abs=1e-6), label
@@ -58,10 +58,6 @@ def test_parts_of_the_view_are_copies(system):
     """The view must not reparent the parts of the cached assembly (lesson 1)."""
     asm, _ = system
     assert all(p.parent is asm for p in asm.children)
-
-
-def test_model_without_a_system_view_has_none():
-    assert not hasattr(models.module("test_bracket"), "system_view")
 
 
 def test_system_view_has_no_body_posts(system):

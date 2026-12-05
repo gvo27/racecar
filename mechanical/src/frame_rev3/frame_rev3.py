@@ -404,8 +404,7 @@ def system_view(asm: Compound, cfg: dict) -> Compound:
     battery and holder, motor barrel). The gates do not see the staged chassis. No body posts: rev3 does not use them,
     and their assumed positions go through the shelves (plan README of rev3)."""
     hw = params.load_facts(params.config_path("hardware.toml"))
-    chassis = [p for p in refs.chassis(hw) if not p.label.startswith("ref_body_post_")]
-    staged = [*refs.wheels(hw, steer_margin=False), *chassis, refs.motor_barrel(hw)]
+    staged = [*refs.tyres(hw), *refs.chassis(hw, posts=False), refs.motor_barrel(hw)]
     return Compound(
         children=[export.copy_part(p) for p in asm.children] + staged, label=f"{cfg.get('name', 'frame_rev3')}_system"
     )
