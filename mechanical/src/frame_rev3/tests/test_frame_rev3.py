@@ -8,8 +8,8 @@ import pytest
 import trimesh
 from build123d import Box, Pos, Rot
 
+from frame_rev3 import frame_rev3 as model
 from rccar_mech import checks, components, frame_gates, meshdist, models, params
-from rccar_mech.models import frame_rev3 as model
 from rccar_mech.parts import anchor as anchor_part
 
 

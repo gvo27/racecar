@@ -6,8 +6,8 @@ import math
 import pytest
 from build123d import Box, Pos
 
+from frame_rev3 import frame_rev3 as model
 from rccar_mech import checks, frame_gates, kicad, params
-from rccar_mech.models import frame_rev3 as model
 from rccar_mech.parts import payload
 
 

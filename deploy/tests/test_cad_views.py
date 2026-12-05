@@ -8,7 +8,6 @@ spec = importlib.util.spec_from_file_location('cad_views', ROOT / 'scripts' / 'c
 cad_views = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cad_views)
 
-VIEW_DIRS = ('mechanical/views', 'pcb/views')
 
 
 def _repo(tmp_path):
@@ -23,14 +22,16 @@ def _repo(tmp_path):
 
 def test_views_of_the_repo_are_current():
     """Each CAD view folder of the repo has a stamp, and no input or output changed after it (make views)."""
-    for d in VIEW_DIRS:
+    assert {'pcb/views', 'mechanical/src/frame_rev3/views'} <= set(cad_views.view_dirs(ROOT))
+    for d in cad_views.view_dirs(ROOT):
         assert (ROOT / d / cad_views.STAMP).is_file(), f'{d}/{cad_views.STAMP} missing: run make views'
         assert cad_views.problems(ROOT, d) == [], f'{d} is stale: run make views'
 
 
 def test_readme_shows_each_iso_image():
-    for d in VIEW_DIRS:
-        readme = (ROOT / d).parent / 'README.md'
+    """The README of the subproject (the top folder of the view folder) shows each iso image."""
+    for d in cad_views.view_dirs(ROOT):
+        readme = ROOT / d.split('/')[0] / 'README.md'
         for png in (ROOT / d).glob('*_iso.png'):
             assert f'views/{png.name}' in readme.read_text(), f'{readme.relative_to(ROOT)}: no link to {png.name}'
 
@@ -76,3 +77,56 @@ def test_check_exit_code(tmp_path):
     assert cad_views.main(['--root', str(repo), 'check', 'views']) == 0
     (repo / 'src' / 'part.py').write_text('a = 3\n')
     assert cad_views.main(['--root', str(repo), 'check', 'views']) == 1
+
+
+def test_view_folder_inside_an_input_glob_is_not_an_input(tmp_path):
+    """A design keeps its views in its own source folder (mechanical/src/<design>/views)."""
+    subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
+    (tmp_path / 'src' / 'views').mkdir(parents=True)
+    (tmp_path / 'src' / 'part.py').write_text('a = 1\n')
+    (tmp_path / 'src' / 'views' / 'part.step').write_text('STEP\n')
+    cad_views.stamp(tmp_path, 'src/views', ['src/*'])
+    assert cad_views.problems(tmp_path, 'src/views') == []
+    data = (tmp_path / 'src' / 'views' / cad_views.STAMP).read_text()
+    assert '"src/views/part.step"' in data.split('"views"')[1] and 'part.step' not in data.split('"views"')[0]
+
+
+def test_excluded_glob_is_not_an_input(tmp_path):
+    repo = _repo(tmp_path)
+    (repo / 'src' / 'tests').mkdir()
+    (repo / 'src' / 'tests' / 'test_part.py').write_text('x = 1\n')
+    cad_views.stamp(repo, 'views', ['src/*', '!src/tests/*'])
+    (repo / 'src' / 'tests' / 'test_part.py').write_text('x = 2\n')
+    assert cad_views.problems(repo, 'views') == []
+    (repo / 'src' / 'part.py').write_text('a = 5\n')
+    assert cad_views.problems(repo, 'views') != []
+
+
+def test_check_without_a_folder_checks_each_view_folder(tmp_path):
+    repo = _repo(tmp_path)
+    (repo / 'sub' / 'views').mkdir(parents=True)
+    (repo / 'sub' / 'views' / 'x.png').write_bytes(b'png')
+    cad_views.stamp(repo, 'sub/views', ['src/*'])
+    assert cad_views.view_dirs(repo) == ['sub/views', 'views']
+    assert cad_views.main(['--root', str(repo), 'check']) == 0
+    (repo / 'sub' / 'views' / 'x.png').write_bytes(b'new')
+    assert cad_views.main(['--root', str(repo), 'check']) == 1
+
+
+def test_views_folder_without_a_stamp_is_stale(tmp_path):
+    """code-review 2026-12-05: a views/ folder with files but no stamp (deleted, or a new design) is found and
+    reported, not skipped."""
+    repo = _repo(tmp_path)
+    (repo / 'new' / 'views').mkdir(parents=True)
+    (repo / 'new' / 'views' / 'x.step').write_text('STEP\n')
+    assert cad_views.view_dirs(repo) == ['new/views', 'views']
+    assert cad_views.main(['--root', str(repo), 'check']) == 1
+
+
+def test_view_folder_spelling_does_not_change_the_stamp(tmp_path):
+    subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
+    (tmp_path / 'src' / 'views').mkdir(parents=True)
+    (tmp_path / 'src' / 'part.py').write_text('a = 1\n')
+    (tmp_path / 'src' / 'views' / 'part.step').write_text('STEP\n')
+    cad_views.stamp(tmp_path, './src/views/', ['src/*'])
+    assert cad_views.problems(tmp_path, 'src/views') == []

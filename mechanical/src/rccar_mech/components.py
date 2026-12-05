@@ -1,4 +1,4 @@
-"""Components of the rev3 frame. Each one reads its facts (hardware.toml, print.toml, the board file, bd_warehouse)
+"""Components of the frame designs. Each one reads its facts (hardware.toml, print.toml, the board file, bd_warehouse)
 and meets the contract of its kind (gates.Components). A profile selects them by role. Units mm.
 
 Kinds: lock (a deck stud lock), screw (a sensor screw), sensor, chassis, board, connector, rangefinder, bolt.

@@ -4,7 +4,7 @@ Parameters: config/lock_coupon.toml (the same keys as frame_rev3.toml, plus coup
 
 from build123d import Box, Compound, Pos
 
-from rccar_mech.models import frame_rev3 as frame
+from frame_rev3 import frame_rev3 as frame
 
 STL_TOLERANCE = frame.STL_TOLERANCE
 

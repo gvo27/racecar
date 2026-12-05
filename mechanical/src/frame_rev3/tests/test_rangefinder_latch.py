@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import pytest
 from suites.latch import LatchSuite
 
+from frame_rev3 import frame_rev3 as model
 from rccar_mech import frame_gates, models, rangefinder_gates
-from rccar_mech.models import frame_rev3 as model
 
 
 @pytest.fixture(scope="module")

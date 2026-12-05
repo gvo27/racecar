@@ -7,7 +7,8 @@
 
 ## Sources of values
 - Facts (`mechanical/config/print.toml`, and later `hardware.toml`): each table has `status` (`confirmed` or `assumed`) and `source`, like the lab file of the mill. The loader rejects a table without them. An `assumed` value stays assumed until a measurement, a datasheet or a dated statement of the owner confirms it.
-- Design parameters (`mechanical/config/<model>.toml`): values that the designer chooses. They have no status.
+- Design parameters (`mechanical/src/<design>/config/<model>.toml`): values that the designer chooses. They have no status.
+- Layout: one folder for each design in `mechanical/src/<design>/` (model modules, `config/`, `tests/`, `views/`). The shared library `mechanical/src/rccar_mech/`, the shared facts `mechanical/config/` and the reusable test suites `mechanical/tests/suites/` know no design. The rules are in `mechanical/src/rccar_mech/models/__init__.py`, and `mechanical/tests/test_layout.py` checks them.
 - The rev3 board geometry comes from `pcb/src/rc_power_board.kicad_pcb` at run time. No copy goes into the CAD code.
 
 ## Assembly, labels and colors

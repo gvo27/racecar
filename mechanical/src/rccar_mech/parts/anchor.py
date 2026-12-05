@@ -1,4 +1,4 @@
-"""The owner anchor of rev3 (mechanical/reference/tt02_anchor_owner.stl) as a parametric solid, its pose on the car
+"""The owner anchor (mechanical/reference/tt02_anchor_owner.stl) as a parametric solid, its pose on the car
 and the stud holes. Values: the chassis component (hardware.toml [anchor_*]) and the design file.
 
 STL frame of one anchor: shelf top at z = 0, chassis face of the legs at y = 0, the shelf to -y.

@@ -6,9 +6,9 @@ import dataclasses
 import pytest
 from build123d import Box, Pos
 
+from frame_rev3 import frame_rev3 as model
 from rccar_mech import checks, frame_gates, gates
 from rccar_mech.components import Plug
-from rccar_mech.models import frame_rev3 as model
 
 
 @pytest.fixture(scope="module")

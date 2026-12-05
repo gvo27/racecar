@@ -1,5 +1,7 @@
 # Plan: anchor-to-chassis washer (DIN 433) + rangefinder shelf and latch on the front anchor
 
+Paths moved on 2026-12-05 (plan `docs/plans/2026-12-05-mech-design-folders.md`): `mechanical/views/` is now `mechanical/src/frame_rev3/views/`, `mechanical/src/rccar_mech/models/{frame_rev3,lock_coupon,lock_joint}.py` and `mechanical/config/{frame_rev3,lock_coupon,lock_joint}.toml` are now in `mechanical/src/frame_rev3/` (`config/` for the design files), and the frame_rev3 tests (`test_frame_rev3_*`, `test_rangefinder_{seat,shelf,latch,view}`, `test_lock_coupon`) are in `mechanical/src/frame_rev3/tests/`. The evidence below keeps the old paths.
+
 Status: active
 
 ## Context

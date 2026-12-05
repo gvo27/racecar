@@ -3,8 +3,8 @@ layout values (extension, deck gap, header gap, lip, preload) of the model, not 
 
 import pytest
 
+from frame_rev3 import frame_rev3 as model
 from rccar_mech import models, render
-from rccar_mech.models import frame_rev3 as model
 
 
 @pytest.fixture(scope="module")

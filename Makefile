@@ -19,7 +19,7 @@ ROS_IMAGE      ?= rccar-ros:local
 ROS_TEST_IMAGE ?= rccar-ros-test:local
 ROS_TEST_OUT   ?= build/ros-test
 ROS_BUILD_ARGS ?=
-# build123d CAD for mechanical/ (docker/cad.Dockerfile). MODEL = a model name of mechanical/src/rccar_mech/models
+# build123d CAD for mechanical/ (docker/cad.Dockerfile). MODEL = a model name (make mech-list): a library model of mechanical/src/rccar_mech/models or a model of a design package mechanical/src/<design>/
 MECH_IMAGE ?= rccar-cad:local
 MODEL      ?= test_bracket
 MECH_OUT   := $(CURDIR)/build/mech
@@ -65,7 +65,7 @@ COMPOSE  := docker compose -f deploy/car/compose.yaml --env-file deploy/car/.env
 .PHONY: help open close context checks smoke msgs-sync config-check check-host setup clean build pcb-rules pcb-sch pcb-all flash monitor fw-image config models compiledb unit check-dev dev-setup \
         ros-image ros-test ros-test-image ros-test-run ros-shell car-up car-down car-ps car-logs car-pull \
         car-shutdown install-host teleop calibrate tune test rangefinder viz lidar-imu lidar-snapshot lidar-record mcu unit-run \
-        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-imgdiff mech-release views mech-views pcb-views views-check pr-status erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom \
+        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-list mech-build mech-check mech-diff mech-imgdiff mech-release views mech-views pcb-views views-check pr-status erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom \
         _kicad-cfg _clean-build _pcb-view _need-config _need-stack _need-stack-down _need-drivers-down
 
 help:            ## list targets (grouped in README.md)
@@ -220,6 +220,9 @@ cad-image:       ## build the CAD image (docker/cad.Dockerfile -> rccar-cad:loca
 mech-test:       ## mechanical/ lint (ruff) + tests (pytest) in the CAD image
 	$(MECH_RUN) sh -c 'ruff check . && ruff format --check . && pytest'
 
+mech-list:       ## list the model names (library and design packages)
+	@$(MECH_RUN) python -m rccar_mech list
+
 mech-build:      ## build MODEL (default test_bracket) -> build/mech/<MODEL>/: STEP, STL, SVG views, iso PNG, report.json
 	$(MECH_RUN) python -m rccar_mech build $(MODEL) --out $(MECH_OUT)/$(MODEL)
 
@@ -242,22 +245,25 @@ mech-release: mech-build  ## copy the checked outputs of MODEL to docs/mechanica
 	  $(MECH_OUT)/$(MODEL)/$(MODEL)_iso.png $(MECH_OUT)/$(MODEL)/$(MODEL)_top.png $(MECH_OUT)/$(MODEL)/report.json $$d/ && echo "mech-release: $$d"
 
 # ---- CAD views in git for human viewing: STEP + iso PNG per model, iso PNG per board (scripts/cad_views.py) ----
-VIEW_MODELS := frame_rev3 lock_coupon lock_joint
+# each design package of mechanical/src (a folder with __init__.py, not the library)
+VIEW_DESIGNS = $(filter-out rccar_mech,$(notdir $(patsubst %/__init__.py,%,$(wildcard mechanical/src/*/__init__.py))))
 VIEW_BOARDS := src
-MECH_VIEW_INPUTS := "mechanical/src/*" "mechanical/config/*" "mechanical/reference/*" mechanical/uv.lock docker/cad.Dockerfile pcb/src/rc_power_board.kicad_pcb
+# inputs of the views of a design: these files, and the design folder without its tests (mech-views adds them)
+MECH_VIEW_INPUTS := "mechanical/src/rccar_mech/*" "mechanical/config/*" "mechanical/reference/*" mechanical/uv.lock docker/cad.Dockerfile pcb/src/rc_power_board.kicad_pcb
 PCB_VIEW_INPUTS  := $(foreach b,$(VIEW_BOARDS),pcb/$(b)/rc_power_board.kicad_pcb) docker/kicad.Dockerfile
 CAD_VIEWS = uv run --no-project python scripts/cad_views.py
 
-views: mech-views pcb-views  ## write the CAD views (mechanical/views, pcb/views) and their input stamps; run before each push of a CAD change
+views: mech-views pcb-views  ## write the CAD views (mechanical/src/<design>/views, pcb/views) and their input stamps; run before each push of a CAD change
 
-mech-views:      ## build each model of VIEW_MODELS, copy <model>.step (assembly), <model>_<part>.step (each printed part), <model>_iso.png and the dimensioned <model>_<view>_iso.png to mechanical/views/; a file with the same geometry (STEP) or the same pixels (PNG) stays, so git does not get new bytes for no change
-	@mkdir -p mechanical/views
-	@for m in $(VIEW_MODELS); do $(MAKE) --no-print-directory mech-build MODEL=$$m >/dev/null || exit 1; \
-	  for f in $(MECH_OUT)/$$m/$$m.step $(MECH_OUT)/$$m/$$m\_*.step $(MECH_OUT)/$$m/$$m*_iso.png; do \
-	    t=mechanical/views/$$(basename $$f); case $$f in *.png) c=imgdiff;; *) c=diff;; esac; \
-	    if [ -f $$t ] && $(MECH_RUN) python -m rccar_mech $$c "$$f" "$(CURDIR)/$$t" >/dev/null 2>&1; then :; else cp $$f $$t; echo "mech-views: $$t"; fi; \
-	  done; done
-	$(CAD_VIEWS) stamp mechanical/views $(MECH_VIEW_INPUTS)
+mech-views:      ## for each design of VIEW_DESIGNS: build each model (one design file in its config/), copy <model>.step (assembly), <model>_<part>.step (each printed part), <model>_system.step (staged chassis), <model>_iso.png and the other <model>_*_iso.png views to mechanical/src/<design>/views/; a file with the same geometry (STEP) or the same pixels (PNG) stays, so git does not get new bytes for no change
+	@for d in $(VIEW_DESIGNS); do v=mechanical/src/$$d/views; mkdir -p $$v; \
+	  for cfg in mechanical/src/$$d/config/*.toml; do [ -f $$cfg ] || { echo "mech-views: $$d has no config/*.toml"; exit 1; }; m=$$(basename $$cfg .toml); \
+	    $(MAKE) --no-print-directory mech-build MODEL=$$m >/dev/null || exit 1; \
+	    for f in $(MECH_OUT)/$$m/$$m.step $(MECH_OUT)/$$m/$$m\_*.step $(MECH_OUT)/$$m/$$m*_iso.png; do \
+	      t=$$v/$$(basename $$f); case $$f in *.png) c=imgdiff;; *) c=diff;; esac; \
+	      if [ -f $$t ] && $(MECH_RUN) python -m rccar_mech $$c "$$f" "$(CURDIR)/$$t" >/dev/null 2>&1; then :; else cp $$f $$t; echo "mech-views: $$t"; fi; \
+	    done; done; \
+	  $(CAD_VIEWS) stamp $$v $(MECH_VIEW_INPUTS) "mechanical/src/$$d/*" "!mechanical/src/$$d/tests/*" || exit 1; done
 
 pcb-views: _kicad-cfg  ## render an iso PNG of each board of VIEW_BOARDS to pcb/views/<board>_iso.png (kicad-cli pcb render); skipped when the folder is current (the render is not byte-stable)
 	@mkdir -p pcb/views
@@ -270,8 +276,8 @@ _pcb-view:
 	  -o $(CURDIR)/pcb/views/$(subst /,_,$(BOARD))_iso.png $(CURDIR)/$(BOARD_DIR)/rc_power_board.kicad_pcb >/dev/null
 	@echo "pcb-views: $(BOARD)"
 
-views-check:     ## exit 1 if a CAD view folder is stale (no docker; also in make checks)
-	$(CAD_VIEWS) check mechanical/views pcb/views
+views-check:     ## exit 1 if a CAD view folder is stale (each views/ folder with a stamp; no docker; also in make checks)
+	$(CAD_VIEWS) check
 
 pr-status:       ## post a status comment on PR (PR=<n> BODY=<file.md>) with the iso image of each view that the PR changes; DRY=1 prints it
 	@test -n "$(PR)" -a -n "$(BODY)" || { echo "pr-status: set PR=<n> BODY=<file.md>"; exit 2; }

@@ -3,8 +3,8 @@
 import pytest
 from suites.washer_clearance import WasherClearanceSuite
 
+from frame_rev3 import frame_rev3 as model
 from rccar_mech import models
-from rccar_mech.models import frame_rev3 as model
 
 
 @pytest.fixture(scope="module")

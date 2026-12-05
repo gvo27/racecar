@@ -1,4 +1,4 @@
-"""The one-piece deck of rev3: plate outline, stud holes (round at the front, slots along X at the rear) and the
+"""The one-piece deck on two anchors: plate outline, stud holes (round at the front, slots along X at the rear) and the
 pockets that clear the stud nuts. Values: the design file and the lock component. Car frame, z0 = deck bottom."""
 
 from build123d import Axis, Box, Cylinder, Pos, Shape, SlotCenterToCenter, extrude, fillet

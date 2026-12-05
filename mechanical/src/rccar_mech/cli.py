@@ -1,4 +1,5 @@
-"""Command line: build, check and diff one model. Make targets: mech-build, mech-check, mech-diff.
+"""Command line: build, check and diff one model, list the models. Make targets: mech-build, mech-check, mech-diff,
+mech-imgdiff, mech-list.
 
 Exit codes: 0 = no errors (diff: same), 1 = check errors (diff: different), 2 = the command could not run.
 """
@@ -36,7 +37,7 @@ def printed(asm: Compound) -> Compound:
 
 def run_checks(name: str, asm: Compound, cfg: dict, out_dir: Path) -> list[gates.GateResult]:
     """Run the gates of the profile of the model (base gates without a profile)."""
-    reg = components.COMPONENTS  # the import registers the rev3 components
+    reg = components.COMPONENTS  # the import registers the components
     prof = gates.load_profile(cfg, reg)
     facts = _facts()
     ctx = gates.Context(name, asm, cfg, facts, reg.resolve(prof.components, facts), out_dir)
@@ -88,10 +89,16 @@ def cmd_build(a) -> int:
     out_dir = Path(a.out)
     parts = checks.parts(printed(asm))
     export.write_all(asm, out_dir, a.model, mod.STL_TOLERANCE, previews=not a.no_previews, stl_parts=parts)
-    if not a.no_previews and hasattr(mod, "dimension_views"):
+    system = mod.system_view(asm, cfg) if hasattr(mod, "system_view") else None
+    if system is not None:
+        export.write_step(system, out_dir / f"{a.model}_system.step")
+    if not a.no_previews:
         from rccar_mech import render
 
-        for v in mod.dimension_views(asm, cfg):
+        if system is not None:
+            title = f"{a.model}: full system (staged chassis)"
+            render.iso_png(system, out_dir / f"{a.model}_system_iso.png", title=title)
+        for v in getattr(mod, "dimension_views", lambda *_: [])(asm, cfg):
             render.iso_png(v.shape, out_dir / f"{a.model}_{v.name}_iso.png", title=v.title, dims=v.dims, eye=v.eye)
     print(f"mech-build: {a.model} -> {out_dir}")
     return 0
@@ -140,6 +147,11 @@ def cmd_imgdiff(a) -> int:
     return 0 if d["same"] else 1
 
 
+def cmd_list(a) -> int:
+    print("\n".join(models.names()))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="rccar_mech")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -161,10 +173,11 @@ def main(argv=None) -> int:
     p.add_argument("a")
     p.add_argument("b")
     p.set_defaults(fn=cmd_imgdiff)
+    sub.add_parser("list", help="print the model names (library and design packages)").set_defaults(fn=cmd_list)
     a = ap.parse_args(argv)
     try:
         return a.fn(a)
-    except (KeyError, params.ParamError, gates.GateError, FileNotFoundError) as e:
+    except (KeyError, params.ParamError, gates.GateError, models.LayoutError, FileNotFoundError) as e:
         print(f"rccar_mech: {e}", file=sys.stderr)
         return 2
     except (ValueError, TypeError, RuntimeError, OSError, AttributeError) as e:  # a crash is not a check result

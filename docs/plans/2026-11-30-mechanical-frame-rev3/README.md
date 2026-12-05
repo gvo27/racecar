@@ -1,5 +1,7 @@
 # Plan: frame rev3 for the TT-02
 
+Paths moved on 2026-12-05 (plan `docs/plans/2026-12-05-mech-design-folders.md`): `mechanical/views/` is now `mechanical/src/frame_rev3/views/`, `mechanical/src/rccar_mech/models/{frame_rev3,lock_coupon,lock_joint}.py` and `mechanical/config/{frame_rev3,lock_coupon,lock_joint}.toml` are now in `mechanical/src/frame_rev3/` (`config/` for the design files), and the frame_rev3 tests (`test_frame_rev3_*`, `test_rangefinder_{seat,shelf,latch,view}`, `test_lock_coupon`) are in `mechanical/src/frame_rev3/tests/`. The evidence below keeps the old paths.
+
 Status: active (2026-12-01). The owner approved the feature list and authorized the implementation on 2026-12-01. The implementation goes on a separate PR into `mech-frame-rev3`.
 
 ## Files
@@ -121,7 +123,7 @@ Still open. None of them blocks `gate-framework` or `components`. A missing valu
 ## Open after review (2026-12-02, mech-reviewer)
 The gates pass, but these physical points need an owner decision before a print:
 1. Done (owner 2026-12-02: add washers, check their radial clearance). The wing-nut washer is an M5 fender washer (ISO 7093 M5, OD 15, 0.65 mm play on the M4 bolt): an M4 fender washer (OD 12) still lay over the pocket. The stud washer is a small DIN 433 M4 washer (OD 8), so that the nut sets the pocket size. MECH-LOCK checks the bearing ring on solid deck through the full thickness and the edge margin, both at the worst washer play.
-2. Done (owner 2026-12-02). A washer under each bolt head (ISO 7089) and a washer on each anchor-to-chassis bolt. Tighten the stud nut snug only. MECH-LOCK checks that each washer lies on its face with a 2 mm margin. The chassis bolt washers need the shelf higher by the minimum for the 2 mm margin: profile chassis `tt02_extended_anchors`. Owner 2026-12-03: a small DIN 433 M4 washer (8 mm) on the front and the rear anchor, so the raise is 1.0 mm, with no -Z growth (feature `anchor-washer-din433`, labeled image `mechanical/views/frame_rev3_anchor_washer_iso.png`). The unmodified anchor stays available (`tt02_owner_anchors`, and `mechanical/reference/tt02_anchor_owner.step`).
+2. Done (owner 2026-12-02). A washer under each bolt head (ISO 7089) and a washer on each anchor-to-chassis bolt. Tighten the stud nut snug only. MECH-LOCK checks that each washer lies on its face with a 2 mm margin. The chassis bolt washers need the shelf higher by the minimum for the 2 mm margin: profile chassis `tt02_extended_anchors`. Owner 2026-12-03: a small DIN 433 M4 washer (8 mm) on the front and the rear anchor, so the raise is 1.0 mm, with no -Z growth (feature `anchor-washer-din433`, labeled image `mechanical/src/frame_rev3/views/frame_rev3_anchor_washer_iso.png`). The unmodified anchor stays available (`tt02_owner_anchors`, and `mechanical/reference/tt02_anchor_owner.step`).
 3. The rear holes have play along X only. An anchor can sit about 0.5 mm off in Y or turn on its 5 mm chassis holes. Options: oval rear holes, or the ISO 273 coarse clearance (4.8 mm). Then add a Y and a yaw case to MECH-PATH.
 4. Print: the pocket ceilings are bridges with a hole (rear about 12 x 10 mm). The deck is 248 mm on a 250 mm bed (no brim). Confirm the usable bed area, or print on the diagonal.
 5. The lidar base may have fins underneath (datasheet page 13): a flat seat can close them.
