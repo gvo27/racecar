@@ -150,3 +150,22 @@ def test_diff_finds_a_moved_pocket_with_the_same_volume(tmp_path):
     assert d["volume_delta"] == pytest.approx(0.0, abs=1e-6) and not d["same"]
     assert d["parts_changed"] == ["deck"]
     assert diff.diff(tmp_path / "a.step", tmp_path / "c.step")["same"]
+
+
+def test_cli_build_writes_the_system_view(tmp_path, monkeypatch):
+    """A model with system_view(asm, cfg) gets <model>_system.step and <model>_system_iso.png (owner 2026-12-05:
+    the full system on a staged chassis, for human viewing)."""
+    from build123d import Box, Compound, Pos, import_step
+
+    mod = models.module("test_bracket")
+
+    def system_view(asm, cfg):
+        wheel = Pos(0, 40, 0) * Box(10, 10, 10)
+        wheel.label = "ref_wheel_fl"
+        return Compound(children=[export.copy_part(p) for p in asm.children or [asm]] + [wheel], label="sys")
+
+    monkeypatch.setattr(mod, "system_view", system_view, raising=False)
+    assert cli.main(["build", "test_bracket", "--out", str(tmp_path)]) == 0
+    step = tmp_path / "test_bracket_system.step"
+    assert step.exists() and (tmp_path / "test_bracket_system_iso.png").stat().st_size > 0
+    assert len(import_step(step).solids()) == 2

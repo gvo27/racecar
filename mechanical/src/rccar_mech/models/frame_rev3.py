@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from build123d import Box, Color, Compound, Cylinder, Pos, Rot, Shape
 
-from rccar_mech import checks, components, export, params, render
+from rccar_mech import checks, components, export, params, refs, render
 from rccar_mech.frame_gates import as_shape, by_label
 from rccar_mech.gates import GateError
 from rccar_mech.parts import anchor as anchor_part
@@ -397,3 +397,15 @@ def rangefinder_view(asm: Compound, cfg: dict) -> render.DimView | None:
 def dimension_views(asm: Compound, cfg: dict) -> list[render.DimView]:
     views = [washer_view(asm, cfg), rangefinder_view(asm, cfg)]
     return [v for v in views if v is not None]
+
+
+def system_view(asm: Compound, cfg: dict) -> Compound:
+    """The full system for human viewing (owner 2026-12-05): the assembly on the staged chassis of refs.py (tyres,
+    battery and holder, motor barrel). The gates do not see the staged chassis. No body posts: rev3 does not use them,
+    and their assumed positions go through the shelves (plan README of rev3)."""
+    hw = params.load_facts(params.config_path("hardware.toml"))
+    chassis = [p for p in refs.chassis(hw) if not p.label.startswith("ref_body_post_")]
+    staged = [*refs.wheels(hw, steer_margin=False), *chassis, refs.motor_barrel(hw)]
+    return Compound(
+        children=[export.copy_part(p) for p in asm.children] + staged, label=f"{cfg.get('name', 'frame_rev3')}_system"
+    )

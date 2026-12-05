@@ -81,12 +81,13 @@ def chassis(hw: dict) -> list[Shape]:
     return out
 
 
-def wheels(hw: dict) -> list[Shape]:
-    """Tyre envelopes in the car frame. The front envelopes add the steer margin (radius and width)."""
+def wheels(hw: dict, steer_margin: bool = True) -> list[Shape]:
+    """Tyre envelopes in the car frame. With steer_margin, the front envelopes add the steer margin (radius and
+    width). Without it: the tyres only (a view of the car)."""
     w, wb = hw["wheels"], hw["tt02"]["wheelbase"]
     out = []
     for name, sx, sy in (("fl", 1, 1), ("fr", 1, -1), ("rl", -1, 1), ("rr", -1, -1)):
-        m = w["steer_margin"] if sx > 0 else 0.0
+        m = w["steer_margin"] if sx > 0 and steer_margin else 0.0
         r, width = w["tyre_d"] / 2 + m, w["tyre_w"] + 2 * m
         tyre = Pos(sx * wb / 2, sy * w["track"] / 2, w["tyre_d"] / 2) * Rot(90, 0, 0) * Cylinder(r, width)
         out.append(_named(tyre, f"ref_wheel_{name}", CHASSIS_COLOR))

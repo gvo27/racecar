@@ -88,10 +88,17 @@ def cmd_build(a) -> int:
     out_dir = Path(a.out)
     parts = checks.parts(printed(asm))
     export.write_all(asm, out_dir, a.model, mod.STL_TOLERANCE, previews=not a.no_previews, stl_parts=parts)
-    if not a.no_previews and hasattr(mod, "dimension_views"):
+    if hasattr(mod, "system_view"):
+        system = mod.system_view(asm, cfg)
+        export.write_step(system, out_dir / f"{a.model}_system.step")
+    if not a.no_previews:
         from rccar_mech import render
 
-        for v in mod.dimension_views(asm, cfg):
+        if hasattr(mod, "system_view"):
+            render.iso_png(
+                system, out_dir / f"{a.model}_system_iso.png", title=f"{a.model}: full system (staged chassis)"
+            )
+        for v in getattr(mod, "dimension_views", lambda *_: [])(asm, cfg):
             render.iso_png(v.shape, out_dir / f"{a.model}_{v.name}_iso.png", title=v.title, dims=v.dims, eye=v.eye)
     print(f"mech-build: {a.model} -> {out_dir}")
     return 0
