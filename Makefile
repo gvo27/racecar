@@ -257,7 +257,7 @@ views: mech-views pcb-views  ## write the CAD views (mechanical/src/<design>/vie
 
 mech-views:      ## for each design of VIEW_DESIGNS: build each model (one design file in its config/), copy <model>.step (assembly), <model>_<part>.step (each printed part), <model>_system.step (staged chassis), <model>_iso.png and the other <model>_*_iso.png views to mechanical/src/<design>/views/; a file with the same geometry (STEP) or the same pixels (PNG) stays, so git does not get new bytes for no change
 	@for d in $(VIEW_DESIGNS); do v=mechanical/src/$$d/views; mkdir -p $$v; \
-	  for c in mechanical/src/$$d/config/*.toml; do m=$$(basename $$c .toml); \
+	  for cfg in mechanical/src/$$d/config/*.toml; do [ -f $$cfg ] || { echo "mech-views: $$d has no config/*.toml"; exit 1; }; m=$$(basename $$cfg .toml); \
 	    $(MAKE) --no-print-directory mech-build MODEL=$$m >/dev/null || exit 1; \
 	    for f in $(MECH_OUT)/$$m/$$m.step $(MECH_OUT)/$$m/$$m\_*.step $(MECH_OUT)/$$m/$$m*_iso.png; do \
 	      t=$$v/$$(basename $$f); case $$f in *.png) c=imgdiff;; *) c=diff;; esac; \

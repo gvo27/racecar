@@ -177,7 +177,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     try:
         return a.fn(a)
-    except (KeyError, params.ParamError, gates.GateError, FileNotFoundError) as e:
+    except (KeyError, params.ParamError, gates.GateError, models.LayoutError, FileNotFoundError) as e:
         print(f"rccar_mech: {e}", file=sys.stderr)
         return 2
     except (ValueError, TypeError, RuntimeError, OSError, AttributeError) as e:  # a crash is not a check result

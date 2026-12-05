@@ -1,6 +1,6 @@
 # Plan: full-system view with the staged chassis + one folder for each design in mechanical/
 
-Status: active
+Status: done (2026-12-05, waiting for the owner review in the PR)
 
 ## Context
 The owner asks for two changes (2026-12-05):

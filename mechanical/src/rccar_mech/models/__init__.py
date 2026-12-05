@@ -40,7 +40,10 @@ def _entries() -> list[tuple[str, str]]:
     """(model name, package) of each model."""
     out = [(n, __name__) for n in library_names()]
     for d in designs():
-        out += [(n, d) for n in importlib.import_module(d).MODELS]
+        try:
+            out += [(n, d) for n in importlib.import_module(d).MODELS]
+        except (ImportError, AttributeError) as e:
+            raise LayoutError(f"design package {d}: {type(e).__name__}: {e} (it needs MODELS)") from e
     return out
 
 

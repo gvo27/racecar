@@ -77,3 +77,18 @@ def test_each_design_has_its_tests_and_views():
         folder = ROOT / "src" / d
         assert list((folder / "tests").glob("test_*.py")), d
         assert (folder / "views" / "inputs.json").is_file(), d
+
+
+@pytest.mark.parametrize("init", ["", "raise ImportError('broken')\n"], ids=["no MODELS", "import error"])
+def test_broken_design_package_is_a_layout_error(tmp_path, monkeypatch, init):
+    """code-review 2026-12-05: a design package without MODELS, or one that fails to import, gives a LayoutError
+    with its name, not a bare AttributeError or ImportError."""
+    import sys
+
+    (tmp_path / "scratch_design").mkdir()
+    (tmp_path / "scratch_design" / "__init__.py").write_text(init)
+    monkeypatch.setattr(models, "SRC", tmp_path)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.delitem(sys.modules, "scratch_design", raising=False)
+    with pytest.raises(models.LayoutError, match="scratch_design"):
+        models.names()

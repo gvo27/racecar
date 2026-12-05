@@ -6,7 +6,7 @@ sha256 of each input file (the CAD sources, git-tracked or not ignored) and of e
   stamp DIR GLOB...   write DIR/inputs.json (make views runs it after it writes the views). A glob that starts
                       with ! excludes the files that it matches. The files of DIR are never inputs.
   check [DIR...]      exit 1 if an input or a view changed, is new or was removed after the stamp. Without DIR:
-                      each view folder of the repo (a views/ folder with inputs.json)
+                      each view folder of the repo (a views/ folder with a file)
 
 Standard library only. Run: uv run --no-project python scripts/cad_views.py ...
 """
@@ -15,6 +15,7 @@ import argparse
 import fnmatch
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -46,10 +47,13 @@ def _files(root: Path, globs: list[str], view_dir: str) -> list[str]:
 
 
 def view_dirs(root: Path) -> list[str]:
-    """Each view folder of the repo: a views/ folder with a stamp."""
-    return sorted(
-        str(Path(f).parent) for f in _tree(root) if Path(f).name == STAMP and Path(f).parent.name == 'views'
-    )
+    """Each view folder of the repo: a views/ folder with a file (a folder without its stamp is stale)."""
+    return sorted({str(Path(f).parent) for f in _tree(root) if Path(f).parent.name == 'views'})
+
+
+def _norm(view_dir: str) -> str:
+    """One spelling of a view folder: relative, without ./ and without a trailing slash."""
+    return os.path.normpath(view_dir)
 
 
 def _views(root: Path, view_dir: str) -> dict[str, str]:
@@ -58,12 +62,14 @@ def _views(root: Path, view_dir: str) -> dict[str, str]:
 
 
 def stamp(root: Path, view_dir: str, globs: list[str]) -> None:
+    view_dir = _norm(view_dir)
     inputs = {f: _sha(root / f) for f in _files(root, globs, view_dir)}
     data = {'globs': globs, 'inputs': inputs, 'views': _views(root, view_dir)}
     (root / view_dir / STAMP).write_text(json.dumps(data, indent=1, sort_keys=True) + '\n')
 
 
 def problems(root: Path, view_dir: str) -> list[str]:
+    view_dir = _norm(view_dir)
     path = root / view_dir / STAMP
     if not path.is_file():
         return [f'{view_dir}/{STAMP}: missing']

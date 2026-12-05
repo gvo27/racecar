@@ -406,5 +406,6 @@ def system_view(asm: Compound, cfg: dict) -> Compound:
     hw = params.load_facts(params.config_path("hardware.toml"))
     staged = [*refs.tyres(hw), *refs.chassis(hw, posts=False), refs.motor_barrel(hw)]
     return Compound(
-        children=[export.copy_part(p) for p in asm.children] + staged, label=f"{cfg.get('name', 'frame_rev3')}_system"
+        children=[export.copy_part(p) for p in asm.children or [asm]] + staged,
+        label=f"{cfg.get('name', 'frame_rev3')}_system",
     )

@@ -111,3 +111,22 @@ def test_check_without_a_folder_checks_each_view_folder(tmp_path):
     assert cad_views.main(['--root', str(repo), 'check']) == 0
     (repo / 'sub' / 'views' / 'x.png').write_bytes(b'new')
     assert cad_views.main(['--root', str(repo), 'check']) == 1
+
+
+def test_views_folder_without_a_stamp_is_stale(tmp_path):
+    """code-review 2026-12-05: a views/ folder with files but no stamp (deleted, or a new design) is found and
+    reported, not skipped."""
+    repo = _repo(tmp_path)
+    (repo / 'new' / 'views').mkdir(parents=True)
+    (repo / 'new' / 'views' / 'x.step').write_text('STEP\n')
+    assert cad_views.view_dirs(repo) == ['new/views', 'views']
+    assert cad_views.main(['--root', str(repo), 'check']) == 1
+
+
+def test_view_folder_spelling_does_not_change_the_stamp(tmp_path):
+    subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
+    (tmp_path / 'src' / 'views').mkdir(parents=True)
+    (tmp_path / 'src' / 'part.py').write_text('a = 1\n')
+    (tmp_path / 'src' / 'views' / 'part.step').write_text('STEP\n')
+    cad_views.stamp(tmp_path, './src/views/', ['src/*'])
+    assert cad_views.problems(tmp_path, 'src/views') == []
