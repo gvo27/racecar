@@ -128,7 +128,7 @@ The ranging specs of the M2M1 match the **RPLIDAR S1** core exactly (40 m, 9200 
 | Bottom countersunk holes | 4 × Ø2.40 through, Ø4.5 × 90° (M2.5) |
 | Bottom plate | ≈ 47 × 46 mm |
 | ⚠ Screw limit | **The 4 × M2.5 screws in the lidar bottom must be ≤ 6 mm long, or the internal module is damaged** |
-| Optical window | keep the emit/receive band on the rotating head unobstructed. Any cover needs SLAMTEC approval |
+| Optical window | From 43.40 to 74.90 mm above the bottom (DS fig 2‑3 with fig 5‑1). Keep the full band unobstructed. Any cover needs SLAMTEC approval |
 | Weight | TBD in DS. ~500 g reported [RET, unverified] |
 
 ## 9. Environmental [DS]
@@ -257,7 +257,7 @@ Validated: on all 24 captured M2M1 scans, `parse_scan` gives exactly the output 
 7. The USB‑A "5V DC" port is a power input. It is not a USB host/data port. Never connect a PC or Pi to it for data. Before you connect a supply for the first time, use a multimeter to check that the port does not source voltage.
 
 ## 13. Sources
-- M2M1 datasheet rev 1.1: https://cdn.sparkfun.com/assets/0/5/8/f/a/DS-15871-Slamtec_Mapper_Pro.pdf
+- M2M1 datasheet rev 1.1: local copy `docs/datasheets/DS-15871-Slamtec_Mapper_Pro.pdf` (downloaded 2026-12-01, SHA-256 `02a4c10bb9eacb65c89d4eae7b00961f60c07d3c6f09d0040dd1daa9ce67df3a`), source https://cdn.sparkfun.com/assets/0/5/8/f/a/DS-15871-Slamtec_Mapper_Pro.pdf
 - Mapper quick start (M1M1): https://cdn.sparkfun.com/assets/a/3/5/7/0/PM-15870-Slamtec_Mapper_Dev.pdf
 - Mapper quick start (M2M3): https://gargantua.ai/wp-content/uploads/2025/01/SQ108_SLAMTEC_MAPPER_Kit_usermanual_M2M3_v1.0_en.pdf
 - RPLIDAR S1 user manual v1.1: https://cdn.sparkfun.com/assets/f/7/1/4/4/LM601_SLAMTEC_rplidarkit_usermanual_S1_v1.1_en.pdf

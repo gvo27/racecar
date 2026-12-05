@@ -21,7 +21,7 @@ A 1:10 Tamiya TT-02 made into a self-driving research platform. A Raspberry Pi 5
 
 | Command | Task |
 | --- | --- |
-| `make open` / `make close` | Start / end a Claude Code session (git sync, dev tools, plugins, report of open work) |
+| `make open` / `make close` | Start / end a Claude Code session (git sync, dev tools, plugins, smoke check, next step of each plan, report of open work). Enable a plugin for one session: `claude plugin install <plugin> --scope local`, then `/reload-plugins` |
 | `make car-up` | Start the car stack (micro-ROS agent, supervisor, lidar driver). Safe to run again |
 | `make car-ps` | Wait until each service is `healthy`. Then switch the ESC on |
 | `make teleop` | Drive over SSH (arrows, space = brake, `x` = disarm + quit) |

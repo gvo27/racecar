@@ -18,10 +18,10 @@ paths:
 When you work on a file in a folder of the table:
 1. Look for the skills of the plugin in your skill list. If they are there, do nothing more.
 2. If they are not there, tell the user which plugin the folder needs. Ask the user to enable it for this session.
-3. If the user agrees, run `claude plugin enable <plugin> --scope local`.
+3. If the user agrees, run `claude plugin install <plugin> --scope local`. The command also enables the plugin.
 4. Tell the user to type `/reload-plugins`. You cannot type it.
 
-Local scope writes `.claude/settings.local.json`. Git ignores that file, but it lasts across sessions. A local enable is for this session only: `make close` (target `plugins-reset`) removes all local enables, so the next session starts with the project default set. Do not change `enabledPlugins` in `.claude/settings.json` for one session.
+Local scope writes `.claude/settings.local.json`. Git ignores that file, but it lasts across sessions. A local enable is for this session only: `make close` removes each local entry set to `true` and keeps each entry set to `false`. Do not change `enabledPlugins` in `.claude/settings.json` for one session.
 
 To disable the plugin again, run `claude plugin disable <plugin> --scope local`, then `/reload-plugins`.
 

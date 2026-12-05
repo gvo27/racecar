@@ -10,6 +10,7 @@ firmware/esp32/compile_commands.json
 .pio-core/
 .cache/
 .pytest_cache/
+.ruff_cache/
 pcb/*/.history/
 deploy/car/.env.generated
 build/

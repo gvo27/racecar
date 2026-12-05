@@ -1,0 +1,57 @@
+# Progress: mechanical-frame-rev3
+
+## Current state
+- Verified now: the plan and the 9 approved features. The owner authorized the implementation on 2026-12-01. No rev3 model, config or test exists.
+- Active feature: none. All features are `not_started`.
+- Blocker: none.
+- Next step: start `gate-framework` on branch `mech-frame-rev3-build` (PR into `mech-frame-rev3`). After the owner merges that PR, plan the rangefinder mount (issue #35).
+
+## Session log
+
+### 2026-12-01 (authorization)
+- Goal: record the cable hole request and the authorization.
+- Done: the owner asked for 2 or 3 JST holes on the center line, away from the edges, and one central USB-A and Ethernet hole near the Pi and the power board. The owner confirmed that the deck center can be wider inside the footprint. Changed `cable-holes`, `deck-lock` and `vehicle-fit` from the owner message. Set all features to `not_started`.
+- Verification run: `make checks` and `make context`.
+- Commits: branch `mech-frame-rev3`.
+- Risk: the plan-view estimate puts the Pi and the board across the center line, so the free center line is short.
+- Next step: see "Current state".
+
+### 2026-12-01 (lug nut method)
+- Goal: the owner asked for a longer deck inside the top-view footprint. The owner also asked for the lug nut method with store parts, and an issue for the rangefinder mount.
+- Done: changed the lock to four fixed M4 studs (bolt, washer and hex nut on the shelf). The deck has clearance holes, pockets for the stud nuts, and slots at the rear. The deck goes onto all studs at the same time. The deck length can go to 268 mm (printed on the bed diagonal). Opened issue #35 for the LIDAR-Lite v4 mount. Changed `deck-lock`, `components`, `anchor-pair` and `owner-fit` from the owner message.
+- Verification run: `make checks` and `make context` (results in PR #34).
+- Commits: branch `mech-frame-rev3`.
+- Risk: a longer deck does not add room between the nut pairs. The stud nut can loosen if a wing nut turns the stud. Not tested.
+- Next step: see "Current state".
+
+### 2026-12-01 (owner answers)
+- Goal: update the plan with the owner answers. The owner said: do not implement before authorization.
+- Done: recorded the approval of the feature list. Changed the features with the owner answers (approved by the same owner message): battery out of scope, so `vehicle-fit` checks deck removal and not a battery path. The lock has no anti-turn feature, because a wrench holds the head in the free zone below the shelf. The deck stays 80 mm wide or less. The cable holes serve the servo, the motor and a future encoder. The lidar ports point to the center, so the ears lie along X. The wing nut is a store part.
+- Verification run: `make checks` and `make context` (results in PR #34).
+- Commits: branch `mech-frame-rev3`.
+- Risk: the lidar with the ears along X needs about 20 mm more length (estimate). The plug sizes, the wing nut and the wrench are not measured.
+- Next step: see "Current state".
+
+### 2026-12-01 (plan)
+- Goal: write the rev3 plan from the owner message. The owner approved the repo update and the start of the plan.
+- Done: saved the anchor STL (same bytes as the upload) and the datasheet PDF. Measured the anchor. Read the lidar drawing (pages 8, 9, 13). The owner chose the official lidar values: 3.20 mm holes, not 4 mm. Reviewed upstream check frameworks. Did a plan-view estimate of the layout. Wrote the proposed feature list, which replaces the staged steps. The staged notes are in git history.
+- Verification run: mesh measurement in the CAD image (watertight, circle fit residual 0.0 mm). `make checks` and `make context` (results in PR #34). No model exists, so `make mech-check` was not run for rev3.
+- Commits: branch `mech-frame-rev3`.
+- Risk: no measured height, vehicle width or plug size. The layout is an estimate, with little room near the wing nuts. No independent review ran.
+- Next step: see "Current state".
+
+### 2026-12-01
+- Goal: skill `setup-shop` and migration tasks 1 to 3 of the PR #34 comment, before the rev3 plan. The owner dropped tasks 4 to 6.
+- Done: updated `scripts/open.py` and `scripts/close.py` from the templates. `close.py` replaces `plugins_reset.py` (archived with its test). Added `CONTEXT_ARGS`. `CONTEXT_CHECK` reads `CLAUDE_CONFIG_DIR`. Added tests for the new steps. The owner sent the anchor design (STL) and the rev3 requirements in the session. They are not in the repo yet, and no work on them started.
+- Verification run: the 12 new tests failed with the old scripts and pass with the new scripts. `make checks`: 312 passed. `make context`: no findings. The runs of `make open` and `make close` are in PR #34.
+- Commits: branch `mech-frame-rev3`.
+- Risk: no independent review ran. The owner inputs are only in the session until the plan starts.
+- Next step: see "Current state".
+
+### 2026-11-30
+- Goal: start the multi-session workflow (user skill `engineering-workflow`) for rev3. Scaffolding only, no plan of the work.
+- Done: moved the staged plan file to this folder as `README.md`. Added `features.json` (empty) and this file. Added the target `make smoke`. The migration tasks for the repo are in a comment on the rev3 draft PR.
+- Verification run: `make smoke`, `make checks` and `make context` (results in the draft PR).
+- Commits: branch `mech-frame-rev3`.
+- Risk: the steps and the verification improvements in `README.md` are staged notes. The owner did not approve them as features.
+- Next step: see "Current state".
