@@ -12,13 +12,16 @@ SHA = '0123456789abcdef0123456789abcdef01234567'
 
 def test_only_iso_images_of_view_folders():
     names = [
-        'mechanical/views/frame_rev3_iso.png',
-        'mechanical/views/frame_rev3.step',
+        'mechanical/src/frame_rev3/views/frame_rev3_iso.png',
+        'mechanical/src/frame_rev3/views/frame_rev3.step',
         'pcb/views/src_iso.png',
         'docs/pcb/power_architecture.png',
         'mechanical/src/rccar_mech/render.py',
     ]
-    assert pr_status.changed_views(names) == ['mechanical/views/frame_rev3_iso.png', 'pcb/views/src_iso.png']
+    assert pr_status.changed_views(names) == [
+        'mechanical/src/frame_rev3/views/frame_rev3_iso.png',
+        'pcb/views/src_iso.png',
+    ]
 
 
 def test_body_embeds_each_image_at_the_commit():

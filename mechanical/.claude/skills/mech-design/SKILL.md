@@ -22,9 +22,9 @@ Project rules: `.claude/rules/mechanical.md`. Conventions (units, frame, labels,
 3. Write the acceptance criteria of the model before the geometry: holes (position, diameter), clearances, envelopes that must stay free, maximum height, bed fit.
 
 ## Workflow
-1. **Test first.** Add the model test in `mechanical/tests/` and the `acceptance()` criteria in the model module. Run `make mech-test`. The new test must fail.
-2. **Parameters.** Put each design choice in `mechanical/config/<model>.toml`. Put each fact in a fact file with `status` and `source`. Code reads both. No dimension constants in code.
-3. **Model.** One module in `mechanical/src/rccar_mech/models/` with `build(cfg)`, `acceptance(asm, cfg)` and `STL_TOLERANCE`. Make each feature a function that returns a solid. Give each printed part a unique label and a color. Give each reference envelope a label with the `ref_` prefix.
+1. **Test first.** Add the model test in `mechanical/src/<design>/tests/` (a reusable check: a suite in `mechanical/tests/suites/`, bound by the design test) and the `acceptance()` criteria in the model module. Run `make mech-test`. The new test must fail.
+2. **Parameters.** Put each design choice in `mechanical/src/<design>/config/<model>.toml`. Put each fact in a fact file with `status` and `source`. Code reads both. No dimension constants in code.
+3. **Model.** One module in the design folder `mechanical/src/<design>/` (listed in its `MODELS`) with `build(cfg)`, `acceptance(asm, cfg)` and `STL_TOLERANCE`. Put a reusable part, gate or component in the library `mechanical/src/rccar_mech/`, never a design import there. Make each feature a function that returns a solid. Give each printed part a unique label and a color. Give each reference envelope a label with the `ref_` prefix.
 4. **Modules, not branches.** A part that can change its type (for example the chassis interface) is a function per type with the same return contract. The model selects the type from the design file.
 5. **Checks.** Run `make mech-check MODEL=<model>`. Exit 0: no errors. Exit 1: check errors. Fix them in the geometry (rule: `.claude/rules/mechanical.md`, "Checks"). Exit 2: the tool could not run. That is not a check result: find the cause. Read each warning and report it.
 6. **Look at it.** Open the PNG and the SVG files of `build/mech/<model>/` with the Read tool. A check that passes on a wrong shape is the most common failure. Compare the picture with the intent.

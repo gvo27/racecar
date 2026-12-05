@@ -11,7 +11,7 @@ Workflow: skill `mech-design` (`mechanical/.claude/skills/mech-design/SKILL.md`)
 ## Sources and generated files
 - The Python model is the source. SolidWorks is for review only. A change found in SolidWorks goes back into the model.
 - Run the tools only through `make cad-image` and the `make mech-*` targets. Never use the host python for them.
-- Put each fact in a fact file (`print.toml`, `hardware.toml`) with `status` and `source`. Put each design choice in `mechanical/config/<model>.toml`. Never write a number of a part, a board or the chassis as a constant in code.
+- Put each fact in a fact file (`print.toml`, `hardware.toml`) with `status` and `source`. Put each design choice in the design file of the model (`mechanical/src/<design>/config/<model>.toml`). Never write a number of a part, a board or the chassis as a constant in code.
 - Read the rev3 board geometry from `pcb/src/rc_power_board.kicad_pcb`. Never copy its hole positions.
 - Never invent a dimension. An unknown value is `assumed`, with a source that says who must measure it.
 - Do not commit generated files (`build/mech/`). Exceptions: `make mech-release` writes the files of an approved release, and `make views` writes the views for human viewing (`docs/mechanical/handoff.md`).
@@ -19,7 +19,8 @@ Workflow: skill `mech-design` (`mechanical/.claude/skills/mech-design/SKILL.md`)
 
 ## Checks
 - Never weaken a check, a tolerance or an acceptance criterion to make a model pass. Find the cause in the geometry. A limit change needs a statement of the owner.
-- Each model has acceptance criteria in its `acceptance()` and a test in `mechanical/tests/`. Write the failing test first.
+- Each model has acceptance criteria in its `acceptance()` and a test in `mechanical/src/<design>/tests/`. Write the failing test first.
+- Keep each design in its own folder `mechanical/src/<design>/`. Put design-specific code, design files, tests and views there. Never import a design from `rccar_mech` or `tests/suites`.
 - Each printed part keeps a unique label. A reference envelope (not printed) has the `ref_` prefix.
 
 ## Design invariants

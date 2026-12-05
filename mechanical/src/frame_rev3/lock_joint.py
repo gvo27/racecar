@@ -2,6 +2,6 @@
 small test joint of the fastener swap (only [profile.components] changes). Not printed for the car.
 Parameters: config/lock_joint.toml."""
 
-from rccar_mech.models.lock_coupon import STL_TOLERANCE, acceptance, build
+from frame_rev3.lock_coupon import STL_TOLERANCE, acceptance, build
 
 __all__ = ["STL_TOLERANCE", "acceptance", "build"]

@@ -1,4 +1,4 @@
-"""Gates of the rev3 frame. They read the parts of the assembly by label and the facts of the components.
+"""Gates of a frame on the owner anchors (first design: frame_rev3). They read the parts of the assembly by label and the facts of the components.
 Expected values come from the facts, the owner STL and the design file, never from the layout code of the model.
 
 Labels: anchor_front, anchor_rear, deck (printed), ref_chassis_zone_<front|rear> (chassis and its bolts and nuts

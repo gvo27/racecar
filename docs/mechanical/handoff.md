@@ -2,13 +2,13 @@
 
 1. Claude changes a model on the Linux VM and runs `make mech-test` and `make mech-check MODEL=<model>`.
 2. Claude opens a PR. CI (`.github/workflows/mechanical.yml`) builds and checks each model again. It uploads the outputs as the run artifact `mech-outputs` (30 days).
-3. The owner imports `mechanical/views/<model>.step` of the PR branch (or `<model>.step` of the run artifact `mech-outputs`) in SolidWorks on the Win11 workstation:
+3. The owner imports `mechanical/src/<design>/views/<model>.step` of the PR branch (or `<model>.step` of the run artifact `mech-outputs`) in SolidWorks on the Win11 workstation:
    - Units: mm. Keep the STEP coordinates (see `conventions.md`).
    - Check the part names and colors, the fit to the reference envelopes (`ref_*`), and the printability.
    - Write the findings as a PR comment. A change goes back into the Python model, not into SolidWorks.
 4. After the owner approves a design, Claude runs `make mech-release MODEL=<model> REV=<rev>`. It copies the checked files to `docs/mechanical/releases/<rev>/`. A release is frozen. A new change makes a new revision.
 
-Generated files stay out of git, except an approved release and the views. The views are in `mechanical/views/` for each model of `VIEW_MODELS` (Makefile): the assembly STEP (for viewing), one STEP for each printed part (for printing), the iso image and the labeled views. `make views` writes them before each push of a CAD change, and `make checks` fails when they are stale. Git LFS is not used: one release is a few MB.
+Generated files stay out of git, except an approved release and the views. The views are in `mechanical/src/<design>/views/` for each model of each design of `VIEW_DESIGNS` (Makefile): the assembly STEP, the full-system STEP on a staged chassis (for viewing), one STEP for each printed part (for printing), the iso images and the labeled views. The staged chassis (tyres, battery and holder, motor barrel) uses the `assumed` values of `hardware.toml`. It is not a fit check. `make views` writes them before each push of a CAD change, and `make checks` fails when they are stale. Git LFS is not used: one release is a few MB.
 
 ## What the owner measures
 The car values in the models are `assumed` until the owner measures them. Give each value with the date. Frame rev3 (`mechanical/config/hardware.toml`; each assumed fit value has a `<key>_range` until it is measured):

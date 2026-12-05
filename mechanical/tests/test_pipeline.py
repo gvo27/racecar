@@ -169,3 +169,8 @@ def test_cli_build_writes_the_system_view(tmp_path, monkeypatch):
     step = tmp_path / "test_bracket_system.step"
     assert step.exists() and (tmp_path / "test_bracket_system_iso.png").stat().st_size > 0
     assert len(import_step(step).solids()) == 2
+
+
+def test_cli_list_prints_each_model(capsys):
+    assert cli.main(["list"]) == 0
+    assert capsys.readouterr().out.split() == models.names()

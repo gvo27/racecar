@@ -85,7 +85,7 @@ def test_no_model_name_in_code_or_facts():
     """Name rule (.claude/rules/rangefinder.md): code and facts use "rangefinder", not the model name. A path to the
     datasheet files is permitted (file paths are out of the scope of the writing rules)."""
     root = pathlib.Path(__file__).resolve().parents[1]
-    files = [*root.glob("src/**/*.py"), *root.glob("config/*.toml")]
+    files = [*root.glob("src/**/*.py"), *root.glob("config/*.toml"), *root.glob("src/*/config/*.toml")]
 
     def text(f):
         return re.sub(r"docs/datasheets/[^\"\n]*", "", f.read_text()).lower()

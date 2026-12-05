@@ -5,8 +5,8 @@ import pytest
 from build123d import Box, Pos
 from suites.anchor_extension import AnchorExtensionSuite
 
+from frame_rev3 import frame_rev3 as model
 from rccar_mech import frame_gates, models
-from rccar_mech.models import frame_rev3 as model
 from rccar_mech.parts import anchor as anchor_part
 
 

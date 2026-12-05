@@ -1,4 +1,5 @@
-"""Command line: build, check and diff one model. Make targets: mech-build, mech-check, mech-diff.
+"""Command line: build, check and diff one model, list the models. Make targets: mech-build, mech-check, mech-diff,
+mech-imgdiff, mech-list.
 
 Exit codes: 0 = no errors (diff: same), 1 = check errors (diff: different), 2 = the command could not run.
 """
@@ -36,7 +37,7 @@ def printed(asm: Compound) -> Compound:
 
 def run_checks(name: str, asm: Compound, cfg: dict, out_dir: Path) -> list[gates.GateResult]:
     """Run the gates of the profile of the model (base gates without a profile)."""
-    reg = components.COMPONENTS  # the import registers the rev3 components
+    reg = components.COMPONENTS  # the import registers the components
     prof = gates.load_profile(cfg, reg)
     facts = _facts()
     ctx = gates.Context(name, asm, cfg, facts, reg.resolve(prof.components, facts), out_dir)
@@ -147,6 +148,11 @@ def cmd_imgdiff(a) -> int:
     return 0 if d["same"] else 1
 
 
+def cmd_list(a) -> int:
+    print("\n".join(models.names()))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="rccar_mech")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -168,6 +174,7 @@ def main(argv=None) -> int:
     p.add_argument("a")
     p.add_argument("b")
     p.set_defaults(fn=cmd_imgdiff)
+    sub.add_parser("list", help="print the model names (library and design packages)").set_defaults(fn=cmd_list)
     a = ap.parse_args(argv)
     try:
         return a.fn(a)

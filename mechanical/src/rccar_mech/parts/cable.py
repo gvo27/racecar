@@ -1,4 +1,4 @@
-"""Cable holes of the rev3 deck: a rounded slot for each hole of the design file, sized for the whole plug of its
+"""Cable holes of a deck: a rounded slot for each hole of the design file, sized for the whole plug of its
 connector component (not only the wire). Car frame."""
 
 from build123d import Pos, Rot, Shape, SlotCenterToCenter, extrude

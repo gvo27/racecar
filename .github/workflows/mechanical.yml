@@ -51,7 +51,7 @@ jobs:
       - name: Build + check each model
         run: |
           rc=0
-          for m in $(ls mechanical/src/rccar_mech/models/*.py | xargs -n1 basename | sed 's/\.py$//' | grep -v '^_'); do
+          for m in $(make -s mech-list); do
             make mech-check MODEL=$m || rc=1
           done
           exit $rc
@@ -62,13 +62,13 @@ jobs:
       - name: Views in git are current
         run: |
           rc=0
-          for f in mechanical/views/*_iso.png; do
+          for f in mechanical/src/*/views/*_iso.png; do
             n=$(basename "$f"); built=$(ls build/mech/*/"$n" 2>/dev/null | head -1)
-            make mech-imgdiff A="$f" B="$built" || { echo "::error file=$f::not the image of this build: run make views and commit mechanical/views"; rc=1; }
+            make mech-imgdiff A="$f" B="$built" || { echo "::error file=$f::not the image of this build: run make views and commit the views folder"; rc=1; }
           done
-          for f in mechanical/views/*.step; do
+          for f in mechanical/src/*/views/*.step; do
             n=$(basename "$f"); built=$(ls build/mech/*/"$n" 2>/dev/null | head -1)
-            make mech-diff A="$f" B="$built" || { echo "::error file=$f::not the geometry of this build: run make views and commit mechanical/views"; rc=1; }
+            make mech-diff A="$f" B="$built" || { echo "::error file=$f::not the geometry of this build: run make views and commit the views folder"; rc=1; }
           done
           exit $rc
 

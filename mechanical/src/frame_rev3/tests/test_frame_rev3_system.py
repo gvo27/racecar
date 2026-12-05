@@ -4,8 +4,8 @@ staged chassis. Rev3 does not use the body posts (plan README of rev3), so the v
 
 import pytest
 
+from frame_rev3 import frame_rev3 as model
 from rccar_mech import models, params, refs
-from rccar_mech.models import frame_rev3 as model
 
 STAGED = {
     "ref_wheel_fl",

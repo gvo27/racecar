@@ -1,9 +1,10 @@
-"""Shared fixtures. The full frame_rev3 build (deck, payload, holes, labels) takes seconds: build it once."""
+"""Shared fixtures of the library tests and the design tests. The full frame_rev3 build (deck, payload, holes,
+labels) takes seconds: build it once."""
 
 import pytest
 
+from frame_rev3 import frame_rev3 as model
 from rccar_mech import models
-from rccar_mech.models import frame_rev3 as model
 
 
 @pytest.fixture(scope="session")

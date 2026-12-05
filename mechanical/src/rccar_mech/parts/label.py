@@ -1,4 +1,4 @@
-"""Printed hole-size labels of the rev3 deck: text engraved in the deck top. The font is a file of the pinned
+"""Printed hole-size labels of a deck: text engraved in the deck top. The font is a file of the pinned
 matplotlib package (the same glyphs on each build). Car frame."""
 
 import os

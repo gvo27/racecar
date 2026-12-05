@@ -1,4 +1,4 @@
-"""Payload of the rev3 deck: board standoffs, the lidar seat, and the reference envelopes of the boards, the lidar
+"""Payload of a deck: board standoffs, the lidar seat, and the reference envelopes of the boards, the lidar
 and the lidar screws. Values: the components and the design file. Car frame, z_top = deck top."""
 
 import math

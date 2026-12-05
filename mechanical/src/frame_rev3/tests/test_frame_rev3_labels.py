@@ -5,8 +5,8 @@ import re
 
 import pytest
 
+from frame_rev3 import frame_rev3 as model
 from rccar_mech import frame_gates
-from rccar_mech.models import frame_rev3 as model
 from rccar_mech.parts import label as label_part
 
 ROLES = ("lock.deck", "board.power", "board.compute", "sensor.lidar", "screw.lidar")

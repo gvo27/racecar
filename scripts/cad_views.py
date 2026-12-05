@@ -1,10 +1,12 @@
 """CAD views for human viewing: the STEP file and the iso image of each CAD project, kept in git.
 
-A view folder (for example mechanical/views) holds the views and a stamp (inputs.json). The stamp has the
+A view folder (for example mechanical/src/frame_rev3/views) holds the views and a stamp (inputs.json). The stamp has the
 sha256 of each input file (the CAD sources, git-tracked or not ignored) and of each view file.
 
-  stamp DIR GLOB...   write DIR/inputs.json (make views runs it after it writes the views)
-  check DIR...        exit 1 if an input or a view changed, is new or was removed after the stamp
+  stamp DIR GLOB...   write DIR/inputs.json (make views runs it after it writes the views). A glob that starts
+                      with ! excludes the files that it matches. The files of DIR are never inputs.
+  check [DIR...]      exit 1 if an input or a view changed, is new or was removed after the stamp. Without DIR:
+                      each view folder of the repo (a views/ folder with inputs.json)
 
 Standard library only. Run: uv run --no-project python scripts/cad_views.py ...
 """
@@ -24,13 +26,30 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _files(root: Path, globs: list[str]) -> list[str]:
-    """Files of the work tree that git tracks or does not ignore, that match one of the globs."""
+def _tree(root: Path) -> set[str]:
+    """Files of the work tree that git tracks or does not ignore."""
     out = subprocess.run(
         ['git', '-C', str(root), 'ls-files', '--cached', '--others', '--exclude-standard'],
         check=True, capture_output=True, text=True,
     ).stdout.splitlines()
-    return sorted(f for f in set(out) if (root / f).is_file() and any(fnmatch.fnmatch(f, g) for g in globs))
+    return {f for f in out if (root / f).is_file()}
+
+
+def _files(root: Path, globs: list[str], view_dir: str) -> list[str]:
+    """Files of the work tree that match a glob and no !glob, outside view_dir."""
+    take = [g for g in globs if not g.startswith('!')]
+    drop = [g[1:] for g in globs if g.startswith('!')] + [f'{view_dir}/*']
+    return sorted(
+        f for f in _tree(root)
+        if any(fnmatch.fnmatch(f, g) for g in take) and not any(fnmatch.fnmatch(f, g) for g in drop)
+    )
+
+
+def view_dirs(root: Path) -> list[str]:
+    """Each view folder of the repo: a views/ folder with a stamp."""
+    return sorted(
+        str(Path(f).parent) for f in _tree(root) if Path(f).name == STAMP and Path(f).parent.name == 'views'
+    )
 
 
 def _views(root: Path, view_dir: str) -> dict[str, str]:
@@ -39,7 +58,7 @@ def _views(root: Path, view_dir: str) -> dict[str, str]:
 
 
 def stamp(root: Path, view_dir: str, globs: list[str]) -> None:
-    inputs = {f: _sha(root / f) for f in _files(root, globs)}
+    inputs = {f: _sha(root / f) for f in _files(root, globs, view_dir)}
     data = {'globs': globs, 'inputs': inputs, 'views': _views(root, view_dir)}
     (root / view_dir / STAMP).write_text(json.dumps(data, indent=1, sort_keys=True) + '\n')
 
@@ -49,7 +68,7 @@ def problems(root: Path, view_dir: str) -> list[str]:
     if not path.is_file():
         return [f'{view_dir}/{STAMP}: missing']
     data = json.loads(path.read_text())
-    now = {f: _sha(root / f) for f in _files(root, data['globs'])}
+    now = {f: _sha(root / f) for f in _files(root, data['globs'], view_dir)}
     out = []
     for kind, old, new in (('input', data['inputs'], now), ('view', data['views'], _views(root, view_dir))):
         for f in sorted(old.keys() | new.keys()):
@@ -69,14 +88,14 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser('stamp', help='write DIR/inputs.json')
     s.add_argument('dir')
     s.add_argument('globs', nargs='+')
-    c = sub.add_parser('check', help='exit 1 if a view folder is stale')
-    c.add_argument('dirs', nargs='+')
+    c = sub.add_parser('check', help='exit 1 if a view folder is stale (default: each view folder)')
+    c.add_argument('dirs', nargs='*')
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
     if a.cmd == 'stamp':
         stamp(root, a.dir, a.globs)
         return 0
-    found = [f'{d}: {p}' for d in a.dirs for p in problems(root, d)]
+    found = [f'{d}: {p}' for d in a.dirs or view_dirs(root) for p in problems(root, d)]
     for line in found:
         print(f'cad-views: {line}')
     if found:
