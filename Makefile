@@ -65,7 +65,7 @@ COMPOSE  := docker compose -f deploy/car/compose.yaml --env-file deploy/car/.env
 .PHONY: help open close context checks smoke msgs-sync config-check check-host setup clean build pcb-rules pcb-sch pcb-all flash monitor fw-image config models compiledb unit check-dev dev-setup \
         ros-image ros-test ros-test-image ros-test-run ros-shell car-up car-down car-ps car-logs car-pull \
         car-shutdown install-host teleop calibrate tune test rangefinder viz lidar-imu lidar-snapshot lidar-record mcu unit-run \
-        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-imgdiff mech-release views mech-views pcb-views views-check pr-status erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom \
+        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-imgdiff mech-release views mech-views pcb-views views-check pr-status erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom deck-image deck-renders deck \
         _kicad-cfg _clean-build _pcb-view _need-config _need-stack _need-stack-down _need-drivers-down
 
 help:            ## list targets (grouped in README.md)
@@ -425,6 +425,21 @@ compiledb:       ## firmware compile_commands.json for clangd, env FW_ENV (docke
 	  sh -c 'cp -a /opt/platformio/. /seed/'; }
 	docker run --rm --user $(shell id -u):$(shell id -g) -v "$(CURDIR)":"$(CURDIR)" -w "$(CURDIR)/$(FW_DIR)" \
 	  -e PLATFORMIO_CORE_DIR="$(CURDIR)/.pio-core" $(FW_IMAGE) pio run -e $(FW_ENV) -t compiledb
+
+# ---- presentations (docs/presentations/<deck>; docker, no hardware) ----------------------------
+DECK_DIR  := docs/presentations/2026-12-progress
+DECK_RUN   = docker run --rm --user $(shell id -u):$(shell id -g) -v "$(CURDIR)":"$(CURDIR)" -w "$(CURDIR)" rccar-deck:local
+deck-image:      ## build the deck tools image (docs/presentations/2026-12-progress/tools/deck.Dockerfile -> rccar-deck:local): pyvista, python-pptx, LibreOffice
+	docker build -t rccar-deck:local -f $(DECK_DIR)/tools/deck.Dockerfile $(DECK_DIR)/tools
+
+deck-renders: _kicad-cfg  ## make the deck images: KiCad renders, frame renders, toolpath plot -> <deck>/img (needs network and the source branches)
+	$(DECK_DIR)/tools/renders.sh
+
+deck:            ## build docs/presentations/2026-12-progress/progress.pptx + talking-points.md, then render the slides to build/deck/qa/ (LibreOffice)
+	$(DECK_RUN) python $(DECK_DIR)/build_deck.py
+	@mkdir -p build/deck/qa
+	$(DECK_RUN) sh -c 'soffice -env:UserInstallation=file:///tmp/lo --headless --convert-to pdf --outdir build/deck/qa $(DECK_DIR)/progress.pptx >/dev/null && pdftoppm -jpeg -r 80 build/deck/qa/progress.pdf build/deck/qa/slide'
+	@echo "deck: slides in build/deck/qa/"
 
 # ---- dev ------------------------------------------------------------------------------------
 unit-run:        ## run deploy/tests (pytest) in an already built ROS test image, repo mounted read-only
