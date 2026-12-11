@@ -1,7 +1,8 @@
-"""Export each part of the frame_rev3 full-system view as one STL, plus a JSON manifest.
+"""Export each part of a frame model (default: the frame_rev3 full-system view) as one STL, plus a JSON manifest.
 
 Run in the CAD image (rccar-cad:local) with PYTHONPATH=<checkout of mech-design-folders>/mechanical/src.
-Usage: python export_parts.py <out_dir>. The manifest lists label, color and STL file per part.
+Usage: python export_parts.py <out_dir> [model]. Default model: frame_rev3. A model without system_view
+(frame_rev1, frame_rev2) gives its build assembly. The manifest lists label, color and STL file per part.
 """
 
 import json
@@ -14,9 +15,10 @@ from rccar_mech import models
 
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
-asm, cfg = models.build("frame_rev3", {})
-mod = models.module("frame_rev3")
-system = mod.system_view(asm, cfg)
+model = sys.argv[2] if len(sys.argv) > 2 else "frame_rev3"
+asm, cfg = models.build(model, {})
+mod = models.module(model)
+system = mod.system_view(asm, cfg) if hasattr(mod, "system_view") else asm
 
 
 def leaves(shape, path=""):

@@ -65,7 +65,7 @@ COMPOSE  := docker compose -f deploy/car/compose.yaml --env-file deploy/car/.env
 .PHONY: help open close context checks smoke msgs-sync config-check check-host setup clean build pcb-rules pcb-sch pcb-all flash monitor fw-image config models compiledb unit check-dev dev-setup \
         ros-image ros-test ros-test-image ros-test-run ros-shell car-up car-down car-ps car-logs car-pull \
         car-shutdown install-host teleop calibrate tune test rangefinder viz lidar-imu lidar-snapshot lidar-record mcu unit-run \
-        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-imgdiff mech-release views mech-views pcb-views views-check pr-status erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom deck-image deck-renders deck \
+        drivers-stop drivers-start lidar-hw-test kicad-image cad-image mech-test mech-build mech-check mech-diff mech-imgdiff mech-release views mech-views pcb-views views-check pr-status erc pcb-build pcb-route pcb-check pcb-mill-check pcb-review pcb-fab pcb-test pcb-gate bom deck-image deck-renders deck frame-deck-renders frame-deck \
         _kicad-cfg _clean-build _pcb-view _need-config _need-stack _need-stack-down _need-drivers-down
 
 help:            ## list targets (grouped in README.md)
@@ -440,6 +440,16 @@ deck:            ## build docs/presentations/2026-12-progress/progress.pptx + ta
 	@mkdir -p build/deck/qa
 	$(DECK_RUN) sh -c 'soffice -env:UserInstallation=file:///tmp/lo --headless --convert-to pdf --outdir build/deck/qa $(DECK_DIR)/progress.pptx >/dev/null && pdftoppm -jpeg -r 80 build/deck/qa/progress.pdf build/deck/qa/slide'
 	@echo "deck: slides in build/deck/qa/"
+
+FRAME_DECK := docs/presentations/2026-12-frame-cad
+frame-deck-renders:  ## make the frame CAD deck images: drawings, renders of frame rev1-rev3 -> <deck>/img (worktrees in build/framedeck)
+	$(FRAME_DECK)/tools/renders.sh
+
+frame-deck:      ## build docs/presentations/2026-12-frame-cad/frame_cad.pptx from its skeleton, then render the slides to build/framedeck/qa/
+	$(DECK_RUN) python $(FRAME_DECK)/build_deck.py
+	@mkdir -p build/framedeck/qa
+	$(DECK_RUN) sh -c 'soffice -env:UserInstallation=file:///tmp/lo --headless --convert-to pdf --outdir build/framedeck/qa $(FRAME_DECK)/frame_cad.pptx >/dev/null && pdftoppm -jpeg -r 80 build/framedeck/qa/frame_cad.pdf build/framedeck/qa/slide'
+	@echo "frame-deck: slides in build/framedeck/qa/"
 
 # ---- dev ------------------------------------------------------------------------------------
 unit-run:        ## run deploy/tests (pytest) in an already built ROS test image, repo mounted read-only
